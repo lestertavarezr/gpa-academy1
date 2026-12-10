@@ -115,8 +115,13 @@ test.describe('laboratorio', () => {
     await page.getByTestId('slider-acercar').fill('6');
     await page.getByTestId('vuelta-simple-1').click();
     await page.getByTestId('vuelta-simple-2').click();
+    page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     await page.getByTestId('btn-aguja').click();
-    await expect(page.getByTestId('aguja')).toBeVisible();
+    try { await expect(page.getByTestId('aguja')).toBeVisible(); } catch (e) {
+      // Diagnóstico temporal para el CI: qué hay en pantalla cuando la aguja no aparece.
+      console.log('DIAG', JSON.stringify(await page.evaluate(() => ({ ids: [...document.querySelectorAll('[data-testid]')].map((n) => n.getAttribute('data-testid')), texto: document.body.innerText.slice(0, 1800) }))));
+      throw e;
+    }
     await page.getByTestId('btn-guardar').click();
     const score = await page.getByTestId('puntaje-oficial').innerText();
     expect(parseFloat(score.replace(',', '.'))).toBeGreaterThanOrEqual(95);
