@@ -9,6 +9,26 @@ const Z = OVERLAY_Z;
 /** La profundidad se dibuja comprimida (0,22×) para que la aguja no quede oculta bajo la piel opaca. */
 const DEPTH_VIS = 0.22;
 
+const threadMaterial = new THREE.MeshPhysicalMaterial({ color: '#15306a', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+const needleMaterial = new THREE.MeshPhysicalMaterial({ color: '#e9edf5', metalness: 1, roughness: 0.16 });
+
+/** Hilo como tubo con brillo (no una línea plana). */
+function Thread({ points }: { points: [number, number, number][] }) {
+  const geo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 48, 0.13, 8, false), [points]);
+  return <mesh geometry={geo} material={threadMaterial} castShadow />;
+}
+
+/** Aguja curva de punta fina, orientada según el avance. */
+function Needle({ at, heading }: { at: [number, number, number]; heading: number }) {
+  return (
+    <group position={at} rotation={[0, 0, heading]}>
+      <mesh rotation={[Math.PI / 2, 0, -Math.PI / 2 - 0.9]} position={[-0.6, 0, 1.1]} material={needleMaterial} castShadow>
+        <torusGeometry args={[1.9, 0.11, 10, 40, 1.8]} />
+      </mesh>
+    </group>
+  );
+}
+
 export function SutureScene({ def, passes, pending, loops, approach, reference, showCompare, needleT }: {
   def: SutureCaseDef; passes: SPass[]; pending: Vec2 | null; loops: number[]; approach: number; reference: SPass[] | null; showCompare: boolean; needleT: number | null;
 }) {
@@ -22,11 +42,12 @@ export function SutureScene({ def, passes, pending, loops, approach, reference, 
     const i = Math.min(passes.length - 1, Math.floor(needleT));
     const f = needleT >= passes.length ? 1 : needleT - i;
     const path = pathOf(passes[i]);
-    return path[Math.min(path.length - 1, Math.round(f * (path.length - 1)))];
+    const j = Math.min(path.length - 1, Math.round(f * (path.length - 1))), j0 = Math.max(0, j - 1), j1 = Math.min(path.length - 1, j0 + 1);
+    return { at: path[j], heading: Math.atan2(path[j1][1] - path[j0][1], path[j1][0] - path[j0][0]) };
   })();
   return (
     <group>
-      {!circle && e > 0 && <mesh geometry={woundGeo} position={[0, 0, -0.6]}><meshStandardMaterial color="#4a0f1a" roughness={0.6} /></mesh>}
+      {!circle && e > 0 && <mesh geometry={woundGeo} position={[0, 0, -6.5]}><meshStandardMaterial color="#4a0f1a" roughness={0.5} /></mesh>}
       {!circle && <>
         <Line points={[[-WOUND_HALF, e, Z + 0.2], [WOUND_HALF, e, Z + 0.2]]} color="#5a1a1a" lineWidth={2} />
         <Line points={[[-WOUND_HALF, -e, Z + 0.2], [WOUND_HALF, -e, Z + 0.2]]} color="#5a1a1a" lineWidth={2} />
@@ -35,14 +56,14 @@ export function SutureScene({ def, passes, pending, loops, approach, reference, 
       {showCompare && reference && reference.map((p, i) => <Line key={`r${i}`} points={needlePath(p).map((q) => [q.x, q.y, Z + 1.1 + q.z * DEPTH_VIS] as [number, number, number])} color="#e6c56a" lineWidth={2} dashed dashSize={1.2} gapSize={0.8} />)}
       {passes.map((p, i) => (
         <group key={i}>
-          <Line points={pathOf(p)} color="#0B1E3D" lineWidth={3} />
-          <mesh position={surf(p.entry)}><sphereGeometry args={[0.8, 16, 16]} /><meshPhysicalMaterial color="#0B1E3D" roughness={0.3} clearcoat={0.8} /></mesh>
-          <mesh position={surf(p.exit)}><sphereGeometry args={[0.8, 16, 16]} /><meshPhysicalMaterial color="#00C2D1" roughness={0.3} clearcoat={0.8} /></mesh>
+          <Thread points={pathOf(p)} />
+          <mesh position={surf(p.entry)} castShadow><sphereGeometry args={[0.8, 24, 24]} /><meshPhysicalMaterial color="#15306a" roughness={0.2} clearcoat={1} clearcoatRoughness={0.1} /></mesh>
+          <mesh position={surf(p.exit)} castShadow><sphereGeometry args={[0.8, 24, 24]} /><meshPhysicalMaterial color="#00C2D1" roughness={0.2} clearcoat={1} clearcoatRoughness={0.1} /></mesh>
           {loops.includes(i) && <mesh position={surf(p.exit)}><torusGeometry args={[1.5, 0.14, 8, 24]} /><meshStandardMaterial color="#C9A227" emissive="#C9A227" emissiveIntensity={0.4} /></mesh>}
         </group>
       ))}
       {pending && <mesh position={surf(pending)}><sphereGeometry args={[0.9, 16, 16]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.3} /></mesh>}
-      {needle && <mesh position={needle}><capsuleGeometry args={[0.28, 2.2, 6, 12]} /><meshPhysicalMaterial color="#e6c56a" metalness={0.9} roughness={0.2} /></mesh>}
+      {needle && <Needle at={needle.at} heading={needle.heading} />}
     </group>
   );
 }

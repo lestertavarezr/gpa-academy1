@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { deg, MODE_LABEL, type Mode } from '@gpa/shared';
 import { DEMO } from '../../lib/api';
+import { PathNext } from '../../pages/PathPage';
 import { Badge, Button, Notice, Panel } from '../../components/ui';
-import { ControlsTable, ModeBar, PlayBar, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle } from '../../components/lab';
+import { ControlsTable, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
+import { easeInOut } from './motion';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
 import { useFlapSimulator } from './useSimulator';
 import { FlapPlan } from './plan';
@@ -13,17 +15,20 @@ export function FlapLab({ id, initialMode }: { id: string; initialMode: Mode }) 
   const webgl = webglAvailable();
   const [view, setView] = useState<'3d' | 'plano'>(webgl ? '3d' : 'plano');
   const [stageFailed, setStageFailed] = useState(false);
+  const [quality, setQuality] = useState<QualityChoice>('auto');
   const { def, mode, saved } = sim;
   const activeView = view === '3d' && webgl && !stageFailed ? '3d' : 'plano';
   const locked = !!saved;
   const showHint = sim.mode === 'guiado' || (sim.mode === 'practica' && sim.help);
   const canRef = sim.revealed;
+  const ek = easeInOut(sim.anim.k);
+  const anim = { ...sim.anim, k: ek };
   const t0 = sim.design?.pieces[0]?.transform;
   const indicator = t0 && (sim.anim.kind === 'transfer' || sim.anim.k > 0)
-    ? t0.kind === 'rotate' ? `Giro: ${Math.abs(deg(t0.angle) * sim.anim.k).toFixed(0)}° (${t0.angle < 0 ? 'horario' : 'antihorario'})` : `${def.indicator === 'avance' ? 'Avance' : 'Desplazamiento'}: ${(Math.hypot(t0.vec.x, t0.vec.y) * sim.anim.k).toFixed(1).replace('.', ',')} mm`
+    ? t0.kind === 'rotate' ? `Giro: ${Math.abs(deg(t0.angle) * ek).toFixed(0)}° (${t0.angle < 0 ? 'horario' : 'antihorario'})` : `${def.indicator === 'avance' ? 'Avance' : 'Desplazamiento'}: ${(Math.hypot(t0.vec.x, t0.vec.y) * ek).toFixed(1).replace('.', ',')} mm`
     : null;
   const nextMark = sim.marks.length < def.markCount ? def.markLabels[sim.marks.length] : null;
-  const planProps = { def, marks: sim.marks, design: sim.design, refDesign: sim.refDesign, refMarks: sim.refMarks, showRef: canRef, showCompare: sim.compare && canRef, anim: sim.anim };
+  const planProps = { def, marks: sim.marks, design: sim.design, refDesign: sim.refDesign, refMarks: sim.refMarks, showRef: canRef, showCompare: sim.compare && canRef, anim };
   const choices = def.paramChoices?.angle;
   const h = def.view.half;
 
@@ -32,13 +37,13 @@ export function FlapLab({ id, initialMode }: { id: string; initialMode: Mode }) 
       <div className="space-y-3 xl:sticky xl:top-4 xl:self-start">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ModeBar mode={mode} onChange={sim.changeMode} locked={sim.actions.length > 0 || !!saved} />
-          <ViewToggle view={activeView} onChange={setView} webgl={webgl && !stageFailed} />
+          <div className="flex flex-wrap items-center gap-3">{activeView === '3d' && <QualitySelect value={quality} onChange={setQuality} />}<ViewToggle view={activeView} onChange={setView} webgl={webgl && !stageFailed} /></div>
         </div>
         {(!webgl || stageFailed) && <Notice tone="warn" title="Vista 3D no disponible">Tu navegador no pudo iniciar WebGL. El laboratorio funciona igual sobre el plano 2D.</Notice>}
         <div className="relative aspect-square max-h-[72vh] w-full overflow-hidden rounded-2xl border hairline bg-[#071426] sm:aspect-[4/3] xl:max-h-[calc(100vh-15rem)]" data-testid="escenario">
           {activeView === '3d' ? (
             <SceneBoundary onError={() => setStageFailed(true)} fallback={<div className="p-6 text-sm text-slate-300">No se pudo iniciar la vista 3D.</div>}>
-              <Stage size={Math.max(48, h * 4)} target={[def.view.cx, def.view.cy]} distance={h * 3.3} onPick={locked ? undefined : sim.pick}>
+              <Stage size={Math.max(56, h * 2.2)} target={[def.view.cx, def.view.cy]} distance={h * 3.6} quality={quality} onPick={locked ? undefined : sim.pick}>
                 <FlapScene {...planProps} />
               </Stage>
             </SceneBoundary>
@@ -99,7 +104,7 @@ export function FlapLab({ id, initialMode }: { id: string; initialMode: Mode }) 
         </div>
       </div>
 
-      {saved && <div className="xl:col-span-2"><Panel title="Resultado del intento"><ResultCard ev={saved.evaluation} officialScore={saved.attempt.score ?? saved.evaluation.score} officialMatchesPreview={Math.abs((saved.attempt.score ?? 0) - sim.preview.score) < 0.5} attemptId={saved.attempt.id} /></Panel></div>}
+      {saved && <div className="space-y-4 xl:col-span-2"><PathNext id={id} refreshKey={saved.attempt.id} /><Panel title="Resultado del intento"><ResultCard ev={saved.evaluation} officialScore={saved.attempt.score ?? saved.evaluation.score} officialMatchesPreview={Math.abs((saved.attempt.score ?? 0) - sim.preview.score) < 0.5} attemptId={saved.attempt.id} /></Panel></div>}
     </div>
   );
 }

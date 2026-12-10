@@ -17,6 +17,6 @@ export function sutureSteps(spec: SutureSpec, sub: SutureSubmission, st: Session
   steps.push({ id: 'confirmar', label: 'Confirmar las pasadas', done: marksDone && st.confirmed });
   if (spec.approach) steps.push({ id: 'acercar', label: 'Acercar los bordes', done: sub.approach !== null });
   if (n > 0) steps.push({ id: 'nudo', label: 'Dar las vueltas del nudo', done: sub.knot.length >= need });
-  steps.push({ id: 'mover', label: 'Animar la aguja', done: marksDone && st.moved });
+  steps.push({ id: 'mover', label: n > 0 ? 'Animar la aguja' : 'Cerrar el nudo', done: marksDone && st.moved });
   return steps;
 }

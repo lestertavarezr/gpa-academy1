@@ -68,9 +68,9 @@ export function makeSkinMaps(size = 2048): SkinMaps {
       const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
       nor.img.data[i] = (-dx * inv * 0.5 + 0.5) * 255; nor.img.data[i + 1] = (-dy * inv * 0.5 + 0.5) * 255; nor.img.data[i + 2] = (inv * 0.5 + 0.5) * 255; nor.img.data[i + 3] = 255;
       const hv = h[yy + x], lv = low[yy + x];
-      const shade = 0.93 + (lv - 0.5) * 0.16 + hv * 0.12;
-      const red = (lv - 0.45) * 0.1;
-      col.img.data[i] = Math.min(255, (222 + red * 255) * shade); col.img.data[i + 1] = Math.min(255, (172 - red * 90) * shade); col.img.data[i + 2] = Math.min(255, (146 - red * 60) * shade); col.img.data[i + 3] = 255;
+      const shade = 0.97 + (lv - 0.5) * 0.08 + hv * 0.10;
+      const red = (lv - 0.45) * 0.14;
+      col.img.data[i] = Math.min(255, (231 + red * 255) * shade); col.img.data[i + 1] = Math.min(255, (176 - red * 90) * shade); col.img.data[i + 2] = Math.min(255, (148 - red * 60) * shade); col.img.data[i + 3] = 255;
       const r = Math.max(0, Math.min(1, 0.58 + hv * 0.25 - 0.05)) * 255;
       rou.img.data[i] = r; rou.img.data[i + 1] = r; rou.img.data[i + 2] = r; rou.img.data[i + 3] = 255;
     }

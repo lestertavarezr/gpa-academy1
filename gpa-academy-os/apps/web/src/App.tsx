@@ -5,6 +5,7 @@ import { Spinner } from './components/ui';
 import { useAuth } from './lib/auth';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { DashboardPage } from './pages/DashboardPage';
+import { PathPage } from './pages/PathPage';
 import { CohortPage, EvaluationsPage, LaboratoryPage, LibraryPage, ProgressPage, TechniquePage, UnderDevelopmentPage } from './pages/StudyPages';
 
 // Three.js solo se descarga al abrir un simulador.
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/registro" element={<RegisterPage />} />
       <Route path="/app" element={<Protected />}>
         <Route index element={<DashboardPage />} />
+        <Route path="ruta" element={<PathPage />} />
         <Route path="anatomia" element={<UnderDevelopmentPage title="Anatomía 3D" what="Un visor anatómico con capas (piel, fascia, músculo, vasos, nervios) para estudiar la región antes de operar." covers="Hoy el laboratorio trabaja sobre una figura plana de práctica; no hay modelos anatómicos." />} />
         <Route path="tecnicas" element={<LibraryPage />} />
         <Route path="tecnicas/:id" element={<TechniquePage />} />

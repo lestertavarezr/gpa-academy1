@@ -3,6 +3,7 @@ import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, ResponsiveContai
 import { Bar, Notice, PageHeader, Panel, Spinner, Stat, fmtScore } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
+import { usePathProgress } from './PathPage';
 import { MODE_NAME, type Analytics } from '../lib/types';
 
 const axis = { stroke: '#7d93b8', fontSize: 11 };
@@ -12,6 +13,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { data, error, loading } = useFetch<{ analytics: Analytics }>('/api/me/analytics');
   const a = data?.analytics;
+  const path = usePathProgress();
   return (
     <>
       <PageHeader title={`Hola, ${user?.name.split(' ')[0] ?? ''}`} subtitle="Tu actividad en el laboratorio de simulación. Los minutos suman la duración de los intentos completados (tope de dos horas por intento); no se cronometra el tiempo con la página abierta." />
@@ -59,6 +61,7 @@ export function DashboardPage() {
             </Panel>
             <Panel title="Empieza aquí">
               <div className="grid gap-3 sm:grid-cols-2">
+                <Link to="/app/ruta" className="rounded-xl border border-gold/40 bg-gold/10 p-4 transition-colors hover:bg-gold/20 sm:col-span-2" data-testid="tarjeta-ruta"><div className="font-display font-semibold">Ruta de aprendizaje</div><p className="mt-1 text-sm text-slate-300">{path.progress.mastered} de {path.progress.total} técnicas dominadas · de lo más básico a lo más complejo.</p></Link>
                 <Link to="/app/laboratorio" className="rounded-xl border border-cyan/30 bg-cyan/10 p-4 transition-colors hover:bg-cyan/20"><div className="font-display font-semibold">Laboratorio de simulación</div><p className="mt-1 text-sm text-slate-300">Colgajos ({a.byModule.colgajos?.attempts ?? 0} intentos) y suturas ({a.byModule.suturas?.attempts ?? 0}).</p></Link>
                 <Link to="/app/tecnicas" className="rounded-xl border hairline bg-white/5 p-4 transition-colors hover:bg-white/10"><div className="font-display font-semibold">Biblioteca de técnicas</div><p className="mt-1 text-sm text-slate-300">74 fichas: 55 interactivas y 19 de catálogo.</p></Link>
                 <Link to="/app/evaluaciones" className="rounded-xl border hairline bg-white/5 p-4 transition-colors hover:bg-white/10"><div className="font-display font-semibold">Evaluaciones</div><p className="mt-1 text-sm text-slate-300">Tus intentos en modo evaluación.</p></Link>

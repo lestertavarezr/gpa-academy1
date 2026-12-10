@@ -1,6 +1,6 @@
 # Estado
 
-Última verificación: `npm run typecheck`, `npm test` (169 pruebas) y `npm run build` limpios; Playwright 12/12 contra la app corriendo con PostgreSQL 16 real.
+Última verificación: `npm run typecheck`, `npm test` (179 pruebas) y `npm run build` limpios; Playwright 14/14 contra la app corriendo con PostgreSQL 16 real.
 
 ## Hecho
 
@@ -10,6 +10,8 @@
 - Motor común (modos, acciones, puntaje 0,22/0,43/0,25/0,10, saltos de secuencia, ayudas).
 - Colgajos: 28 interactivos + 11 de catálogo. Suturas: 27 interactivas + 8 de catálogo. Biblioteca de **74** fichas con búsqueda y filtros (especialidad, región, dificultad, tipo, formato) y ficha con descripción, pasos, notas y referencias.
 - Visor 3D procedural con PBR, ACES, SMAA y, en `high`, MSAA×2, N8AO, Bloom y viñeta; calidad adaptativa expuesta en `document.body.dataset.render`; plano 2D de respaldo si falla WebGL.
+- **Ruta de aprendizaje** de 10 niveles con las 55 técnicas interactivas, avance por escalones (guiado 60 / práctica 70 / evaluación 80), siguiente paso recomendado y resumen tras cada intento. Orden y umbrales **pendientes de revisión por el cirujano responsable**.
+- Visor 3D con bloque de tejido en capas, sombras, lecho cruento, guía de arco/sector con el ángulo en vivo, colgajo con espesor, hilo y aguja con volumen, y selector manual de calidad.
 - Panel, Evaluaciones, Mi progreso y Cohorte con aviso de datos de ejemplo.
 - Menú lateral (escritorio) y desplegable (móvil).
 - CI en GitHub Actions.
@@ -20,7 +22,7 @@
 - **Contenido clínico**: 100 % *pendiente* de revisión por experto; los mm son de una figura de práctica; la referencia de cada ficha puede decir "referencia pendiente de revisión" en lugar de inventar una cita.
 - **Colgajos "añadidos"**: ajuste a una construcción de referencia, no simulación del tejido. Solapamiento inicial en O-Z (≈ 0,27), Karapandzic (≈ 0,10) y Webster 30° (≈ 0,02).
 - **Suturas**: geometría de pasadas sobre herida lineal; profundidad dibujada comprimida en 3D; el acercamiento es un índice, no una fuerza.
-- **Calidad 3D**: los umbrales de fps son los del gobernador, medidos sobre el hardware que tenga cada usuario. En este entorno de pruebas (renderizado por software) el visor se queda en `reduced`/`balanced`, así que **el nivel `high` no se ha visto en pantalla aquí**; su código y parámetros están, pero no hay captura que lo demuestre.
+- **Calidad 3D**: los umbrales de fps los decide el gobernador según el hardware de cada usuario. Aquí el render es por software (muy lento), así que solo se ha comprobado que el nivel `high` se dibuja bien fijándolo a mano con el selector; **su fluidez en una GPU real no está medida**.
 - **Video de evidencia**: armado con capturas periódicas (el grabador de Playwright no funcionó con el Chromium de este entorno); es de baja fluidez.
 - **bcryptjs** en lugar de bcrypt nativo (mismo formato de hash).
 

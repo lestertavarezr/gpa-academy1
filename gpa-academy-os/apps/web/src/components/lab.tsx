@@ -23,6 +23,18 @@ export function ViewToggle({ view, onChange, webgl }: { view: '3d' | 'plano'; on
   );
 }
 
+export type QualityChoice = 'auto' | 'reduced' | 'balanced' | 'high';
+const QUALITY_LABEL: Record<QualityChoice, string> = { auto: 'Auto', high: 'Alta', balanced: 'Media', reduced: 'Baja' };
+export function QualitySelect({ value, onChange }: { value: QualityChoice; onChange: (q: QualityChoice) => void }) {
+  return (
+    <label className="inline-flex items-center gap-2 text-xs text-slate-300">Calidad 3D
+      <select data-testid="calidad-3d" value={value} onChange={(e) => onChange(e.target.value as QualityChoice)} className="rounded-md border border-white/15 bg-black/30 px-2 py-1.5 text-xs text-white focus:border-cyan focus:outline-none">
+        {(['auto', 'high', 'balanced', 'reduced'] as QualityChoice[]).map((q) => <option key={q} value={q}>{QUALITY_LABEL[q]}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function StepList({ steps, hint }: { steps: StepStatus[]; hint?: ReactNode }) {
   const active = steps.findIndex((s) => !s.done);
   return (

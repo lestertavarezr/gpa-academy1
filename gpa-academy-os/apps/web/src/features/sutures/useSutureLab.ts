@@ -73,13 +73,22 @@ export function useSutureLab(id: string, initialMode: Mode) {
   const clearAll = () => { if (saved) return; setPasses([]); setPending(null); setLoops([]); setAnim(IDLE); record({ t: 'marcar' }); };
   const toggleLoop = (i: number) => { if (!saved) setLoops((l) => (l.includes(i) ? l.filter((j) => j !== i) : [...l, i].sort((a, b) => a - b))); };
   const review = () => record({ t: 'revisar' });
-  const confirm = () => { if (full || total === 0) record({ t: 'confirmar' }); };
+  const need = KNOT_TURNS[knot];
+  const confirm = () => { if (full || (total === 0 && turns.length >= need)) record({ t: 'confirmar' }); };
   const askHelp = () => { if (mode === 'practica') { setHelp(true); record({ t: 'ayuda' }); } };
   const setApproachMm = (v: number) => { if (!saved) setApproach(clamp(Math.round(v * 10) / 10, 0, GAP0 + 2)); };
-  const addTurn = (t: KnotTurn) => { if (!saved && turns.length < KNOT_TURNS[knot] + 1) setTurns((x) => [...x, t]); };
+  const addTurn = (t: KnotTurn) => {
+    if (saved || turns.length >= need + 1) return;
+    setTurns((x) => [...x, t]);
+    if (total === 0) record({ t: 'marcar' }); // en la técnica "nudo" las vueltas son lo único que se marca
+  };
   const undoTurn = () => { if (!saved) setTurns((x) => x.slice(0, -1)); };
   const chooseKnot = (k: KnotKind) => { if (saved || mode === 'evaluacion') return; setKnotKind(k); setTurns([]); };
-  const play = () => { if (!passes.length) return; record({ t: 'mover' }); setAnim((a) => ({ ...a, t: 0, running: true, paused: false })); };
+  const play = () => {
+    if (total === 0) { if (turns.length >= need) record({ t: 'mover' }); return; } // sin aguja que animar: cerrar el nudo
+    if (!passes.length) return;
+    record({ t: 'mover' }); setAnim((a) => ({ ...a, t: 0, running: true, paused: false }));
+  };
   const pause = () => setAnim((a) => ({ ...a, paused: true }));
   const resume = () => setAnim((a) => ({ ...a, paused: false }));
   const resetAnim = () => setAnim((a) => ({ ...a, t: 0, running: false, paused: false }));

@@ -116,3 +116,19 @@ describe('geometría y puntaje de suturas', () => {
     expect(r.score).toBeLessThanOrEqual(100);
   });
 });
+
+describe('técnica "nudo" (solo vueltas): la secuencia que emite la interfaz', () => {
+  // La interfaz registra "marcar" por cada vuelta, luego confirmar y "Cerrar el nudo" (mover).
+  const turns = [{ kind: 'doble', dir: 1 }, { kind: 'simple', dir: -1 }];
+  const acts = [{ t: 'revisar' }, { t: 'marcar' }, { t: 'marcar' }, { t: 'confirmar' }, { t: 'mover' }] as const;
+  it('alcanza puntaje alto en evaluación y completa todos los pasos', () => {
+    const ev = evaluateSutureAttempt('nudo', 'evaluacion', { passes: [], loops: [], approach: null, knot: turns }, [...acts]);
+    expect(ev.stepsCompleted).toBe(ev.stepsTotal);
+    expect(ev.score).toBeGreaterThanOrEqual(95);
+    expect(ev.steps.map((s) => s.label)).toContain('Cerrar el nudo');
+  });
+  it('sin la acción de marcar, confirmar no cuenta y el cierre de nudo se penaliza', () => {
+    const ev = evaluateSutureAttempt('nudo', 'evaluacion', { passes: [], loops: [], approach: null, knot: turns }, [{ t: 'revisar' }, { t: 'confirmar' }, { t: 'mover' }]);
+    expect(ev.score).toBeLessThan(95);
+  });
+});

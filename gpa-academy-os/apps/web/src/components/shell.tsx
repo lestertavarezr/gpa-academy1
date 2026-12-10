@@ -6,6 +6,7 @@ import { Badge, Button } from './ui';
 
 const NAV: { to: string; label: string; wip?: boolean; staff?: boolean; end?: boolean; icon: string }[] = [
   { to: '/app', label: 'Panel', end: true, icon: 'M3 12l9-8 9 8M5 10v10h14V10' },
+  { to: '/app/ruta', label: 'Ruta de aprendizaje', icon: 'M5 19a2 2 0 100-4 2 2 0 000 4zM19 9a2 2 0 100-4 2 2 0 000 4zM7 17h6a3 3 0 000-6h-2a3 3 0 010-6h6' },
   { to: '/app/anatomia', label: 'Anatomía 3D', wip: true, icon: 'M12 3a5 5 0 015 5c0 4-5 6-5 13M12 3a5 5 0 00-5 5c0 4 5 6 5 13' },
   { to: '/app/tecnicas', label: 'Biblioteca de técnicas', icon: 'M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z' },
   { to: '/app/instrumentos', label: 'Instrumental quirúrgico', wip: true, icon: 'M14 4l6 6-9 9-3-3zM4 20l4-4' },

@@ -53,6 +53,29 @@ async function sutureScene(page) {
   await page.waitForTimeout(3500);
 }
 
+// Ruta de aprendizaje con un estudiante nuevo que domina la primera técnica (el nudo) en evaluación.
+async function rutaShots(page, tag) {
+  const email = `evidencia.${Date.now()}@gpa.example`;
+  await page.goto(`${BASE}/registro`);
+  await page.getByLabel('Nombre completo').fill('Residente de demostración');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill('ClaveSegura-2026');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.waitForURL('**/app');
+  await page.goto(`${BASE}/app/laboratorio/nudo?modo=evaluacion`);
+  await page.getByTestId('vista-plano').click();
+  await page.getByTestId('btn-revisar').click();
+  await page.getByTestId('vuelta-doble-1').click();
+  await page.getByTestId('vuelta-simple-2').click();
+  await page.getByTestId('btn-confirmar').click();
+  await page.getByTestId('btn-aguja').click();
+  await page.getByTestId('btn-guardar').click();
+  await page.getByTestId('ruta-tras-guardar').waitFor();
+  await page.goto(`${BASE}/app/ruta`);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}${tag}-6-ruta-de-aprendizaje.png` });
+}
+
 async function run(tag, ctxOpts) {
   const browser = await chromium.launch(launch);
   const ctx = await browser.newContext({ ...ctxOpts, deviceScaleFactor: 2 });
@@ -70,6 +93,9 @@ async function run(tag, ctxOpts) {
   await page.screenshot({ path: `${OUT}${tag}-4-sutura-punto-simple-3d.png` });
   await page.goto(`${BASE}/app/tecnicas/diep`); await page.waitForTimeout(1000);
   await page.screenshot({ path: `${OUT}${tag}-5-ficha-catalogo.png` });
+  await page.getByRole('button', { name: /Cerrar sesión|Menú/ }).first().click().catch(() => {});
+  await ctx.clearCookies();
+  await rutaShots(page, tag);
   await browser.close();
 }
 

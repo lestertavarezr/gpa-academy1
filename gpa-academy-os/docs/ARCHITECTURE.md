@@ -53,25 +53,31 @@ Los POST exigen `Content-Type: application/json`.
 
 Tablas: `users`, `sessions`, `procedures`, `attempts`. Los datos de ejemplo llevan `is_example = true`; el seed solo borra y recrea intentos de ejemplo y nunca toca intentos reales ni usuarios.
 
-## Visor 3D (`apps/web/src/features/scene`)
+## Visor 3D (`apps/web/src/features/scene`, `flaps/scene.tsx`, `sutures/scene.tsx`)
 
 - Plano de la figura en un grupo con rotación `[-π/2, 0, 0]`: (x, y, altura) del plano → mundo (x, z_arriba, −y). Los clics usan `worldToLocal`, con filtro `delta > 4` para no confundir orbitar con marcar.
-- Piel: plano de 48×48 desplazado por `skinHeight` (suma de senos), `MeshPhysicalMaterial` con mapas de color, rugosidad y relieve **procedurales** (2048 px; 1024 en pantallas angostas) generados en canvas.
-- Luz principal, luz de borde dorada (`#e6c56a`, 0,22) y entorno de `Lightformer`; tonemapping ACES Filmic.
-- **Niveles de calidad** (`document.body.dataset.render`):
-  - `reduced`: dpr 1; SMAA + tonemapping. Es el inicio en pantallas < 640 px y no sube.
-  - `balanced`: dpr hasta 1,5; SMAA + tonemapping. Es el inicio en escritorio.
-  - `high`: dpr hasta 2; añade MSAA×2, N8AO (`halfRes`, radio 0,12, intensidad 0,22), Bloom (umbral 0,9, intensidad 0,18) y Viñeta (offset 0,2, oscuridad 0,45). Se entra solo tras unos 45 fps sostenidos durante unos segundos y se sale por debajo de 30 fps.
-  - Bajada a `reduced` si hay menos de ~22 fps sostenidos.
+- **Bloque de tejido en capas**: la piel es un plano desplazado por `skinHeight` (suma de senos) con `MeshPhysicalMaterial` y mapas de color, rugosidad y relieve **procedurales** (2048 px; 1024 en pantallas angostas). Sus bordes se cierran con caras laterales que muestran **piel, grasa subcutánea y músculo** siguiendo el relieve (colores didácticos, no histológicos). En suturas, cada mitad es un bloque propio, así que el corte de la herida deja ver las capas.
+- **Escenario**: fondo en degradado (esfera con textura generada en canvas), sombra de contacto bajo el bloque, luz principal rasante con sombras suaves (`PCFSoftShadowMap`, solo desde nivel medio), luz de borde dorada y entorno de `Lightformer`; tonemapping ACES Filmic.
+- **Colgajos**: la pieza es un sólido extruido con bisel (se levanta con una elevación `sin(πk)·3,4` y proyecta sombra); donde estaba queda un **lecho cruento** rojo; al asentarse, su borde pasa a línea de sutura punteada. El movimiento usa *easing* (`easeInOut`). Una guía dorada dibuja el **arco y el sector barridos** con el ángulo en vivo (giro) o la flecha con los mm (avance/desplazamiento), con el pivote marcado. El plano 2D usa el mismo *easing*.
+- **Suturas**: hilo como tubo brillante, aguja curva metálica orientada según el avance, marcas con barniz. La profundidad se dibuja comprimida (0,22×).
+- **Niveles de calidad** (`document.body.dataset.render`), con selector manual **Calidad 3D: Auto / Alta / Media / Baja** en cada laboratorio:
+  - `reduced` (Baja): dpr 1, sin sombras; SMAA + tonemapping. Es el inicio en pantallas < 640 px y no sube sola.
+  - `balanced` (Media): dpr hasta 1,5, sombras 1024; SMAA + tonemapping. Inicio en escritorio.
+  - `high` (Alta): dpr hasta 2, sombras 2048; añade MSAA×2, N8AO (`halfRes`, radio 0,12, intensidad 0,22), Bloom (umbral 0,9, intensidad 0,18) y Viñeta (offset 0,2, oscuridad 0,45).
+  - En **Auto** el gobernador sube a `high` tras ~45 fps sostenidos, baja de `high` por debajo de 30 fps y cae a `reduced` por debajo de ~22 fps. Con un nivel fijo el gobernador se desactiva.
 - Si WebGL no está disponible o la escena falla, un límite de errores deja el **plano 2D** (SVG) funcionando con las mismas reglas.
 - Three.js, R3F y postprocesado van en un *chunk* aparte que solo se descarga al abrir un simulador (`React.lazy`).
 
+## Ruta de aprendizaje
+
+Ver [LEARNING_PATH.md](LEARNING_PATH.md). El avance es una función pura de `packages/shared` (`computePathProgress`) sobre los intentos del usuario.
+
 ## Navegación
 
-`/` → `/app`; `/entrar`, `/registro`; `/app` (Panel), `/app/anatomia` (en desarrollo), `/app/tecnicas`, `/app/tecnicas/:id`, `/app/instrumentos` (en desarrollo), `/app/laboratorio`, `/app/laboratorio/:id`, `/app/animaciones` (en desarrollo), `/app/evaluaciones`, `/app/progreso`, `/app/cohorte` (solo instructor/admin). Cualquier otra ruta → `/app`. `/app` exige sesión. Menú lateral en escritorio y desplegable en móvil.
+`/` → `/app`; `/entrar`, `/registro`; `/app` (Panel), `/app/anatomia` (en desarrollo), `/app/ruta` (ruta de aprendizaje), `/app/tecnicas`, `/app/tecnicas/:id`, `/app/instrumentos` (en desarrollo), `/app/laboratorio`, `/app/laboratorio/:id`, `/app/animaciones` (en desarrollo), `/app/evaluaciones`, `/app/progreso`, `/app/cohorte` (solo instructor/admin). Cualquier otra ruta → `/app`. `/app` exige sesión. Menú lateral en escritorio y desplegable en móvil.
 
 ## Pruebas
 
-- **Vitest** (169): motor compartido (flaps 72 + encuadre 30, suturas 41, biblioteca 4) e integración de la API contra PostgreSQL real (22).
-- **Playwright** (12): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil.
+- **Vitest** (179): motor compartido (flaps 72 + encuadre 30, suturas 43, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (22).
+- **Playwright** (14): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
 - **CI**: `.github/workflows/gpa-academy-os.yml` (PostgreSQL 16 como servicio): tipos, Vitest, build, Playwright.

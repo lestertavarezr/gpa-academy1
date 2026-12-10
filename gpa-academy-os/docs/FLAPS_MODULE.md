@@ -36,6 +36,10 @@ Cada colgajo es un `FlapModel` (`types.ts`): `caseDef` (defecto, formas fijas, v
 - Un diseño corrupto, vacío, con marcas fuera de rango o con parámetros hostiles no rompe la evaluación (`sanitizeMarks`).
 - Encuadre: defecto, marcas de referencia, incisiones y piezas en posición final caben en la vista del plano (`view.test.ts`, 30 casos).
 
+## Visualización
+
+La vista 3D muestra el colgajo como un sólido con espesor que se levanta y proyecta sombra, deja un lecho cruento donde estaba, y termina con su borde en línea de sutura punteada. Una guía dorada dibuja el arco y el sector barridos con el ángulo en vivo (giro) o la flecha con los mm (avance). Es una representación didáctica del movimiento rígido; no modela el tejido.
+
 ## Límites explícitos
 
 - Los milímetros son valores de una **figura de práctica**, no medidas clínicas ni recomendaciones.
