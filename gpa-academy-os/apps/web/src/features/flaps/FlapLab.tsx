@@ -10,10 +10,10 @@ import { useFlapSimulator } from './useSimulator';
 import { FlapPlan } from './plan';
 import { FlapScene } from './scene';
 
-export function FlapLab({ id, initialMode }: { id: string; initialMode: Mode }) {
+export function FlapLab({ id, initialMode, initialView = '3d' }: { id: string; initialMode: Mode; initialView?: '3d' | 'plano' }) {
   const sim = useFlapSimulator(id, initialMode);
   const webgl = webglAvailable();
-  const [view, setView] = useState<'3d' | 'plano'>(webgl ? '3d' : 'plano');
+  const [view, setView] = useState<'3d' | 'plano'>(webgl ? initialView : 'plano');
   const [stageFailed, setStageFailed] = useState(false);
   const [quality, setQuality] = useState<QualityChoice>('auto');
   const { def, mode, saved } = sim;

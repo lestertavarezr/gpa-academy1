@@ -9,10 +9,10 @@ import { useSutureLab } from './useSutureLab';
 import { SuturePlan } from './plan';
 import { SutureScene } from './scene';
 
-export function SutureLab({ id, title, initialMode }: { id: string; title: string; initialMode: Mode }) {
+export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: string; title: string; initialMode: Mode; initialView?: '3d' | 'plano' }) {
   const sim = useSutureLab(id, initialMode);
   const webgl = webglAvailable();
-  const [view, setView] = useState<'3d' | 'plano'>(webgl ? '3d' : 'plano');
+  const [view, setView] = useState<'3d' | 'plano'>(webgl ? initialView : 'plano');
   const [stageFailed, setStageFailed] = useState(false);
   const [quality, setQuality] = useState<QualityChoice>('auto');
   const { def, mode, saved } = sim;

@@ -15,7 +15,7 @@ test.describe('ruta de aprendizaje', () => {
     await expect(page.getByTestId('paso-nudo')).toBeVisible();
 
     // Evaluación del nudo (en evaluación el nudo es del cirujano: una vuelta doble y una simple de sentido contrario)
-    await page.goto('/app/laboratorio/nudo?modo=evaluacion');
+    await page.goto('/app/laboratorio/nudo?modo=evaluacion&vista=plano');
     await page.getByTestId('vista-plano').click();
     await page.getByTestId('btn-revisar').click();
     await page.getByTestId('vuelta-doble-1').click();

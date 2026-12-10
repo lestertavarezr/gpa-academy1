@@ -56,7 +56,7 @@ test.describe('biblioteca', () => {
 test.describe('laboratorio', () => {
   test('colgajo de Limberg de punta a punta en el plano, con puntaje del servidor', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/limberg');
+    await page.goto('/app/laboratorio/limberg?vista=plano');
     await page.getByTestId('vista-plano').click();
     await expect(page.getByTestId('consigna')).toContainText('rombo');
     await page.getByTestId('btn-revisar').click();
@@ -79,7 +79,7 @@ test.describe('laboratorio', () => {
 
   test('evaluación: sin pistas ni referencia hasta guardar; entrega vacía = 0', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/limberg?modo=evaluacion');
+    await page.goto('/app/laboratorio/limberg?modo=evaluacion&vista=plano');
     await page.getByTestId('vista-plano').click();
     await expect(page.getByTestId('pista')).toHaveCount(0);
     await expect(page.getByTestId('btn-comparar')).toBeDisabled();
@@ -91,7 +91,7 @@ test.describe('laboratorio', () => {
 
   test('práctica: la pista solo aparece al pedir ayuda contextual', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/limberg?modo=practica');
+    await page.goto('/app/laboratorio/limberg?modo=practica&vista=plano');
     await page.getByTestId('vista-plano').click();
     await expect(page.getByTestId('pista')).toHaveCount(0);
     await page.getByTestId('btn-ayuda').click();
@@ -100,7 +100,7 @@ test.describe('laboratorio', () => {
 
   test('sutura punto simple: pasadas, acercamiento, nudo cuadrado y aguja', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/punto-simple');
+    await page.goto('/app/laboratorio/punto-simple?vista=plano');
     await page.getByTestId('vista-plano').click();
     await page.getByTestId('btn-revisar').click();
     await page.getByTestId('btn-comparar').click();
@@ -115,13 +115,8 @@ test.describe('laboratorio', () => {
     await page.getByTestId('slider-acercar').fill('6');
     await page.getByTestId('vuelta-simple-1').click();
     await page.getByTestId('vuelta-simple-2').click();
-    page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     await page.getByTestId('btn-aguja').click();
-    try { await expect(page.getByTestId('aguja')).toBeVisible(); } catch (e) {
-      // Diagnóstico temporal para el CI: qué hay en pantalla cuando la aguja no aparece.
-      console.log('DIAG', JSON.stringify(await page.evaluate(() => ({ ids: [...document.querySelectorAll('[data-testid]')].map((n) => n.getAttribute('data-testid')), texto: document.body.innerText.slice(0, 1800) }))));
-      throw e;
-    }
+    await expect(page.getByTestId('aguja')).toBeVisible();
     await page.getByTestId('btn-guardar').click();
     const score = await page.getByTestId('puntaje-oficial').innerText();
     expect(parseFloat(score.replace(',', '.'))).toBeGreaterThanOrEqual(95);
@@ -129,7 +124,7 @@ test.describe('laboratorio', () => {
 
   test('sutura: repetir el sentido del nudo es nudo de abuela y no se acredita', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/nudo');
+    await page.goto('/app/laboratorio/nudo?vista=plano');
     await page.getByTestId('vista-plano').click();
     await page.getByRole('button', { name: 'Nudo cuadrado' }).click();
     await page.getByTestId('vuelta-simple-1').click();
