@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/shell';
 import { Spinner } from './components/ui';
@@ -36,7 +36,7 @@ export default function App() {
         <Route path="tecnicas/:id" element={<TechniquePage />} />
         <Route path="instrumentos" element={<UnderDevelopmentPage title="Instrumental quirúrgico" what="Un catálogo visual del instrumental con su uso, sus partes y la forma correcta de sujetarlo." />} />
         <Route path="laboratorio" element={<LaboratoryPage />} />
-        <Route path="laboratorio/:id" element={<SimulatorPage />} />
+        <Route path="laboratorio/:id" element={<Suspense fallback={<Spinner label="Cargando el simulador…" />}><SimulatorPage /></Suspense>} />
         <Route path="animaciones" element={<UnderDevelopmentPage title="Animaciones" what="Secuencias animadas de cada procedimiento, reproducibles paso a paso." covers="Las animaciones que sí existen hoy son las del laboratorio: incisión y transferencia del colgajo, y recorrido de la aguja." />} />
         <Route path="evaluaciones" element={<EvaluationsPage />} />
         <Route path="progreso" element={<ProgressPage />} />

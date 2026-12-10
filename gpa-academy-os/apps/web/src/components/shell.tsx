@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_LABEL, useAuth } from '../lib/auth';
+import { DEMO } from '../lib/api';
 import { Badge, Button } from './ui';
 
 const NAV: { to: string; label: string; wip?: boolean; staff?: boolean; end?: boolean; icon: string }[] = [
@@ -68,6 +69,7 @@ export function Shell() {
             <div className="mt-3 border-t hairline pt-3"><UserBox onLogout={out} /></div>
           </div>
         )}
+        {DEMO && <div role="note" className="border-b border-gold/30 bg-gold/10 px-4 py-2 text-center text-xs text-gold-200" data-testid="aviso-demo"><b>Modo demostración:</b> no hay servidor ni base de datos. Todo ocurre en tu navegador y se pierde al recargar la página; el puntaje lo calcula el mismo motor, pero sin valor de autoridad.</div>}
         <main className={`mx-auto w-full flex-1 px-4 py-6 ${labRoute ? 'max-w-[1600px]' : 'max-w-7xl'} sm:px-6`}><Outlet /></main>
         <footer className="border-t hairline px-6 py-4 text-center text-xs text-slate-500">GPA Academy · Santo Domingo, República Dominicana · Simulación educativa: no sustituye la formación quirúrgica.</footer>
       </div>

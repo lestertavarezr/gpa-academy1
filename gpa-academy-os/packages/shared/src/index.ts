@@ -6,3 +6,5 @@ export * from './flaps';
 export * from './sutures';
 export * from './library';
 export * from './attempt';
+export * from './analytics';
+export * from './examples';

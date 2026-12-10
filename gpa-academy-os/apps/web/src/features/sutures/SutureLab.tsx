@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GAP0, KNOT_LABEL, KNOT_TURNS, MODE_LABEL, referenceSubmission, type Mode } from '@gpa/shared';
+import { DEMO } from '../../lib/api';
 import { Badge, Button, Notice, Panel } from '../../components/ui';
 import { ControlsTable, ModeBar, PlayBar, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle } from '../../components/lab';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
@@ -122,7 +123,7 @@ export function SutureLab({ id, title, initialMode }: { id: string; title: strin
           </div>
         </Panel>
 
-        {sim.showMeasures && <Panel title="Controles"><ControlsTable controls={sim.preview.checks} compact /><p className="mt-2 text-[11px] text-slate-500">Vista previa del navegador; el puntaje válido lo calcula el servidor.</p></Panel>}
+        {sim.showMeasures && <Panel title="Controles"><ControlsTable controls={sim.preview.checks} compact /><p className="mt-2 text-[11px] text-slate-500">{DEMO ? 'Vista previa en tu navegador (modo demostración, sin servidor).' : 'Vista previa del navegador; el puntaje válido lo calcula el servidor.'}</p></Panel>}
 
         <div className="flex flex-wrap items-center gap-2">
           {!saved ? <Button onClick={sim.save} disabled={sim.busy} data-testid="btn-guardar">{sim.busy ? 'Guardando…' : 'Guardar intento'}</Button> : <Button variant="ghost" onClick={sim.restart} data-testid="btn-nuevo">Nuevo intento</Button>}

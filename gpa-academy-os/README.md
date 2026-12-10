@@ -52,6 +52,10 @@ Contraseña de desarrollo para las tres: `GpaDemo-2026`
 
 Son datos de **ejemplo** (`is_example`): la interfaz los rotula como tales. El registro público solo crea estudiantes. La contraseña de ejemplo es solo para desarrollo local; no uses estas cuentas en un despliegue real.
 
+### Modo demostración (sin servidor)
+
+`npm run build:demo` compila la interfaz con una API **en memoria dentro del navegador** (`apps/web/src/lib/demoApi.ts`) y deja una carpeta estática en `apps/web/dist-demo/`, útil para publicar una prueba sin PostgreSQL ni API. Usa el mismo motor de `packages/shared` (puntaje, sesión, analítica, datos de ejemplo), pero **no hay servidor**: los datos se pierden al recargar, la navegación no cambia la URL y el puntaje no tiene valor de autoridad. La interfaz lo avisa con un banner.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -62,6 +66,7 @@ Son datos de **ejemplo** (`is_example`): la interfaz los rotula como tales. El r
 | `npm test` | Vitest: motor compartido + integración de la API contra PostgreSQL real |
 | `npm run test:e2e` | Playwright (levanta la app si no está corriendo; `PW_CHROMIUM=/ruta/chromium` para usar un Chromium instalado) |
 | `npm run build` | Compilación de producción |
+| `npm run build:demo` | Compilación estática en modo demostración (ver arriba) |
 | `node scripts/capture-evidence.mjs` | Regenera capturas y video en `docs/evidence/` |
 
 ## Estructura

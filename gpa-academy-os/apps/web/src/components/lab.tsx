@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { MODE_HELP, MODE_LABEL, MODES, type Control, type AttemptEvaluation, type Mode, type StepStatus } from '@gpa/shared';
+import { DEMO } from '../lib/api';
 import { Badge, Bar, Button, Notice, Tabs, fmtScore } from './ui';
 
 export const SIM_DISCLAIMER = 'Comportamiento simulado: el laboratorio compara tus marcas con una construcción geométrica sobre una figura de práctica. No reproduce la biomecánica real del tejido y los milímetros no son medidas clínicas.';
@@ -66,8 +67,8 @@ export function ResultCard({ ev, officialScore, officialMatchesPreview, attemptI
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-4 border-cyan bg-cyan/10"><span data-testid="puntaje-oficial" className="font-display text-3xl font-semibold font-data">{fmtScore(officialScore)}</span><span className="text-[10px] uppercase tracking-wider text-slate-400">de 100</span></div>
         <div className="min-w-0 text-sm text-slate-300">
-          <div className="font-display text-lg text-white">Puntaje oficial (servidor)</div>
-          {officialMatchesPreview !== null && <div className="text-xs text-slate-400">{officialMatchesPreview ? 'Coincide con la vista previa de tu navegador.' : 'Difiere de la vista previa: el número válido es el del servidor.'}</div>}
+          <div className="font-display text-lg text-white">{DEMO ? 'Puntaje (calculado en tu navegador)' : 'Puntaje oficial (servidor)'}</div>
+          {officialMatchesPreview !== null && <div className="text-xs text-slate-400">{DEMO ? 'Modo demostración: no hay servidor; es el mismo motor que usaría la API.' : officialMatchesPreview ? 'Coincide con la vista previa de tu navegador.' : 'Difiere de la vista previa: el número válido es el del servidor.'}</div>}
           {attemptId && <div className="text-xs text-slate-500">Intento {attemptId.slice(0, 8)} guardado.</div>}
         </div>
       </div>

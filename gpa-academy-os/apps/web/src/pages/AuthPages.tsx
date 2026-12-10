@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/shell';
 import { Button, Field, inputCls, Notice, Spinner } from '../components/ui';
+import { DEMO } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 function Frame({ title, subtitle, children, footer }: { title: string; subtitle: string; children: React.ReactNode; footer: React.ReactNode }) {
@@ -44,6 +45,17 @@ export function LoginPage() {
         {err && <Notice tone="error">{err}</Notice>}
         <Button type="submit" className="w-full" disabled={busy || !email || !password}>{busy ? 'Entrando…' : 'Entrar'}</Button>
       </form>
+      {DEMO && (
+        <div className="mt-5 rounded-xl border border-gold/30 bg-gold/10 p-4 text-sm" data-testid="demo-accesos">
+          <div className="font-medium text-gold-200">Modo demostración: entra con una cuenta de ejemplo</div>
+          <div className="mt-1 text-xs text-slate-300">Contraseña de todas: <span className="font-data">GpaDemo-2026</span></div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[['estudiante@gpa.example', 'Estudiante'], ['instructor@gpa.example', 'Instructor'], ['admin@gpa.example', 'Administración']].map(([m, l]) => (
+              <Button key={m} type="button" size="sm" variant="ghost" onClick={() => { setEmail(m); setPassword('GpaDemo-2026'); }}>{l}</Button>
+            ))}
+          </div>
+        </div>
+      )}
     </Frame>
   );
 }

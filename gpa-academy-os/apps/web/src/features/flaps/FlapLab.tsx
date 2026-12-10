@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { deg, MODE_LABEL, type Mode } from '@gpa/shared';
+import { DEMO } from '../../lib/api';
 import { Badge, Button, Notice, Panel } from '../../components/ui';
 import { ControlsTable, ModeBar, PlayBar, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle } from '../../components/lab';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
@@ -88,7 +89,7 @@ export function FlapLab({ id, initialMode }: { id: string; initialMode: Mode }) 
         {sim.showMeasures && (
           <Panel title="Medidas (mm de la figura de práctica)">
             <ControlsTable controls={sim.preview.checks} compact />
-            <p className="mt-2 text-[11px] text-slate-500">Vista previa del navegador; el puntaje válido lo calcula el servidor.</p>
+            <p className="mt-2 text-[11px] text-slate-500">{DEMO ? 'Vista previa en tu navegador (modo demostración, sin servidor).' : 'Vista previa del navegador; el puntaje válido lo calcula el servidor.'}</p>
           </Panel>
         )}
 
