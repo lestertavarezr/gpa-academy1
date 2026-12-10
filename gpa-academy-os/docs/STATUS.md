@@ -1,0 +1,38 @@
+# Estado
+
+Última verificación: `npm run typecheck`, `npm test` (169 pruebas) y `npm run build` limpios; Playwright 12/12 contra la app corriendo con PostgreSQL 16 real.
+
+## Hecho
+
+- Monorepo (`apps/web`, `apps/api`, `packages/shared`), `npm run start:local` de un solo comando, docker-compose de PostgreSQL 16, migraciones SQL con registro en `schema_migrations`, seed repetible.
+- Auth con tres roles, bcrypt coste 10, token opaco (solo SHA-256 en base), cookie HttpOnly/SameSite=Lax/7 días (`Secure` en producción), registro público solo estudiantes, límite de 25 accesos/min/IP.
+- API completa (salud, auth, procedimientos, intentos con repetición de acciones y reevaluación geométrica en servidor, analítica, cohorte).
+- Motor común (modos, acciones, puntaje 0,22/0,43/0,25/0,10, saltos de secuencia, ayudas).
+- Colgajos: 28 interactivos + 11 de catálogo. Suturas: 27 interactivas + 8 de catálogo. Biblioteca de **74** fichas con búsqueda y filtros (especialidad, región, dificultad, tipo, formato) y ficha con descripción, pasos, notas y referencias.
+- Visor 3D procedural con PBR, ACES, SMAA y, en `high`, MSAA×2, N8AO, Bloom y viñeta; calidad adaptativa expuesta en `document.body.dataset.render`; plano 2D de respaldo si falla WebGL.
+- Panel, Evaluaciones, Mi progreso y Cohorte con aviso de datos de ejemplo.
+- Menú lateral (escritorio) y desplegable (móvil).
+- CI en GitHub Actions.
+
+## Hecho, con límites explícitos
+
+- **Puntaje**: la lista de acciones la manda el cliente y podría fabricarse; la parte geométrica sí se reevalúa en el servidor (ver README).
+- **Contenido clínico**: 100 % *pendiente* de revisión por experto; los mm son de una figura de práctica; la referencia de cada ficha puede decir "referencia pendiente de revisión" en lugar de inventar una cita.
+- **Colgajos "añadidos"**: ajuste a una construcción de referencia, no simulación del tejido. Solapamiento inicial en O-Z (≈ 0,27), Karapandzic (≈ 0,10) y Webster 30° (≈ 0,02).
+- **Suturas**: geometría de pasadas sobre herida lineal; profundidad dibujada comprimida en 3D; el acercamiento es un índice, no una fuerza.
+- **Calidad 3D**: los umbrales de fps son los del gobernador, medidos sobre el hardware que tenga cada usuario. En este entorno de pruebas (renderizado por software) el visor se queda en `reduced`/`balanced`, así que **el nivel `high` no se ha visto en pantalla aquí**; su código y parámetros están, pero no hay captura que lo demuestre.
+- **Video de evidencia**: armado con capturas periódicas (el grabador de Playwright no funcionó con el Chromium de este entorno); es de baja fluidez.
+- **bcryptjs** en lugar de bcrypt nativo (mismo formato de hash).
+
+## Pendiente
+
+- **Anatomía 3D**, **Instrumental quirúrgico** y **Animaciones**: solo existe la pantalla "En desarrollo".
+- Revisión por expertos del contenido clínico y de las referencias bibliográficas de cada ficha.
+- Modelos 3D/HDRI externos (carpeta reservada: `apps/web/public/models/`).
+- Medir el rendimiento del nivel `high` en GPU real y ajustar umbrales.
+- Prueba de accesibilidad completa (hay roles ARIA y foco visible, pero no se ha auditado con lector de pantalla).
+- Antes de un despliegue real: HTTPS, `NODE_ENV=production`, `TRUST_PROXY` según el proxy, rotación de la contraseña de ejemplo o no sembrar cuentas de ejemplo, límite de intentos en almacén compartido si hay varias instancias.
+
+## Evidencia
+
+Capturas de escritorio (1440×900) y móvil (390×844), panel, biblioteca, un colgajo (Limberg), una sutura (punto simple) y una ficha de catálogo (DIEP), más un video corto: [docs/evidence/](evidence/). Se regeneran con `node scripts/capture-evidence.mjs`.

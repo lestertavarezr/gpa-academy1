@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { GAP0, KNOT_LABEL, KNOT_TURNS, MODE_LABEL, referenceSubmission, type Mode } from '@gpa/shared';
+import { Badge, Button, Notice, Panel } from '../../components/ui';
+import { ControlsTable, ModeBar, PlayBar, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle } from '../../components/lab';
+import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
+import { useSutureLab } from './useSutureLab';
+import { SuturePlan } from './plan';
+import { SutureScene } from './scene';
+
+export function SutureLab({ id, title, initialMode }: { id: string; title: string; initialMode: Mode }) {
+  const sim = useSutureLab(id, initialMode);
+  const webgl = webglAvailable();
+  const [view, setView] = useState<'3d' | 'plano'>(webgl ? '3d' : 'plano');
+  const [stageFailed, setStageFailed] = useState(false);
+  const { def, mode, saved } = sim;
+  const activeView = view === '3d' && webgl && !stageFailed ? '3d' : 'plano';
+  const locked = !!saved;
+  const showHint = mode === 'guiado' || (mode === 'practica' && sim.help);
+  const circle = def.layout === 'circle';
+  const reference = sim.revealed ? sim.reference.passes : null;
+  const needleT = sim.anim.running || sim.anim.t > 0 ? sim.anim.t : null;
+  const need = KNOT_TURNS[sim.knot];
+  const props = { def, passes: sim.passes, pending: sim.pending, loops: sim.loops, approach: sim.approachMm, reference, showCompare: sim.compare && sim.revealed, needleT };
+  const half = def.view.half;
+  const nextText = sim.total === 0 ? null : sim.full ? null : sim.pending ? `Pasada ${sim.passes.length + 1}: marca la salida` : `Pasada ${sim.passes.length + 1}: marca la entrada`;
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="space-y-3 xl:sticky xl:top-4 xl:self-start">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ModeBar mode={mode} onChange={sim.changeMode} locked={sim.actions.length > 0 || !!saved} />
+          <ViewToggle view={activeView} onChange={setView} webgl={webgl && !stageFailed} />
+        </div>
+        {(!webgl || stageFailed) && <Notice tone="warn" title="Vista 3D no disponible">Tu navegador no pudo iniciar WebGL. El laboratorio funciona igual sobre el plano 2D.</Notice>}
+        <div className="relative aspect-square max-h-[72vh] w-full overflow-hidden rounded-2xl border hairline bg-[#071426] sm:aspect-[4/3] xl:max-h-[calc(100vh-15rem)]" data-testid="escenario">
+          {activeView === '3d' ? (
+            <SceneBoundary onError={() => setStageFailed(true)} fallback={<div className="p-6 text-sm text-slate-300">No se pudo iniciar la vista 3D.</div>}>
+              <Stage size={56} target={[0, 0]} distance={half * 3.3} onPick={locked ? undefined : sim.pick}
+                split={circle ? undefined : { gap: GAP0 }} offsetFor={circle ? undefined : (side) => -side * (sim.approachMm / 2)}>
+                <SutureScene {...props} />
+              </Stage>
+            </SceneBoundary>
+          ) : (
+            <div className="h-full w-full p-2"><SuturePlan {...props} locked={locked} onPick={sim.pick} /></div>
+          )}
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
+            {nextText && !locked && <span className="rounded-full bg-black/60 px-3 py-1 text-xs text-cyan-100 backdrop-blur" data-testid="siguiente-marca">{nextText} ({sim.passes.length}/{sim.total})</span>}
+            {def.approach && <span className="rounded-full bg-gold/90 px-3 py-1 text-xs font-semibold text-ink font-data" data-testid="indicador">Separación: {(GAP0 - sim.approachMm).toFixed(1).replace('.', ',')} mm</span>}
+          </div>
+          {activeView === '3d' && <div className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">Clic: entrada y salida · arrastrar: orbitar · rueda: zoom</div>}
+        </div>
+        <PlayBar kind={sim.anim.running ? 'Aguja' : null} running={sim.anim.running} paused={sim.anim.paused} onPause={sim.pause} onResume={sim.resume} onReset={sim.resetAnim} speed={sim.anim.speed} onSpeed={sim.setSpeed} label="Animación de la aguja" />
+        <p className="text-xs text-slate-400">{SIM_DISCLAIMER} En la vista 3D la profundidad se dibuja comprimida; el valor del modelo es el del control.</p>
+      </div>
+
+      <div className="space-y-4">
+        <Panel title={<span>{title} <Badge tone="gold">{MODE_LABEL[mode]}</Badge></span>}>
+          <p className="text-sm leading-relaxed text-slate-200" data-testid="consigna">{def.instruction}</p>
+        </Panel>
+
+        <Panel title="Pasos">
+          <StepList steps={sim.preview.steps} hint={showHint ? def.hint : undefined} />
+          {mode === 'practica' && !sim.help && !locked && <Button size="sm" variant="ghost" className="mt-3" onClick={sim.askHelp} data-testid="btn-ayuda">Pedir ayuda contextual</Button>}
+          {mode === 'evaluacion' && !locked && <p className="mt-3 text-xs text-slate-500">Evaluación: sin pistas ni referencia hasta guardar.</p>}
+        </Panel>
+
+        {def.passCount > 0 && (
+          <Panel title="Pasadas">
+            <div className="space-y-3 text-sm">
+              <label className="block"><span className="flex justify-between text-slate-300"><span>Ángulo de entrada (modelo)</span><span className="font-data">{sim.angle}°</span></span>
+                <input type="range" min={10} max={90} step={5} value={sim.angle} onChange={(e) => sim.setAngle(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-angulo" /></label>
+              <label className="block"><span className="flex justify-between text-slate-300"><span>Profundidad (modelo)</span><span className="font-data">{sim.depth.toFixed(1).replace('.', ',')} mm</span></span>
+                <input type="range" min={0.5} max={8} step={0.5} value={sim.depth} onChange={(e) => sim.setDepth(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-profundidad" /></label>
+              <p className="text-[11px] text-slate-500">Los valores se fijan al registrar cada pasada. Para cambiarlos en una pasada, deshazla y vuelve a marcarla.</p>
+              {sim.passes.length > 0 && (
+                <ul className="space-y-1" aria-label="Pasadas registradas">
+                  {sim.passes.map((p, i) => (
+                    <li key={i} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs">
+                      <span className="font-data text-slate-200">{i + 1}. {Math.round(p.angle)}° · {p.depth.toFixed(1).replace('.', ',')} mm</span>
+                      {def.loopCount > 0 && <label className="flex items-center gap-1.5 text-slate-300"><input type="checkbox" checked={sim.loops.includes(i)} onChange={() => sim.toggleLoop(i)} disabled={locked} data-testid={`bucle-${i}`} />Pasar por el bucle</label>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Panel>
+        )}
+
+        {def.approach && (
+          <Panel title="Acercar los bordes">
+            <label className="block text-sm"><span className="flex justify-between text-slate-300"><span>Acercamiento</span><span className="font-data">{sim.approachMm.toFixed(1).replace('.', ',')} mm</span></span>
+              <input type="range" min={0} max={GAP0 + 2} step={0.1} value={sim.approachMm} onChange={(e) => sim.setApproachMm(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-acercar" /></label>
+            <p className="mt-1 text-[11px] text-slate-500">Separación inicial {GAP0} mm. El número no son newtons: es un índice del dibujo. {sim.approach === null ? 'Aún no registrado: mueve el control.' : 'Registrado.'}</p>
+          </Panel>
+        )}
+
+        <Panel title={`Nudo (${need} vueltas)`}>
+          {def.knotChoices && <div className="mb-3 flex gap-2" role="group" aria-label="Tipo de nudo">{def.knotChoices.map((k) => <button key={k} aria-pressed={sim.knot === k} onClick={() => sim.chooseKnot(k)} disabled={locked} className={`rounded-md px-2.5 py-1 text-xs ${sim.knot === k ? 'bg-cyan text-ink' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>{KNOT_LABEL[k]}</button>)}</div>}
+          {!def.knotChoices && <p className="mb-2 text-xs text-slate-400">{KNOT_LABEL[sim.knot]}{mode === 'evaluacion' && sim.spec.knotChoice ? ' (fijo en evaluación)' : ''}</p>}
+          <div className="flex flex-wrap gap-2">
+            {sim.knot === 'aberdeen'
+              ? <Button size="sm" variant="ghost" onClick={() => sim.addTurn({ kind: 'bucle', dir: 1 })} disabled={locked} data-testid="vuelta-bucle">Añadir bucle</Button>
+              : <>
+                <Button size="sm" variant="ghost" onClick={() => sim.addTurn({ kind: 'simple', dir: 1 })} disabled={locked} data-testid="vuelta-simple-1">Simple ↻</Button>
+                <Button size="sm" variant="ghost" onClick={() => sim.addTurn({ kind: 'simple', dir: -1 })} disabled={locked} data-testid="vuelta-simple-2">Simple ↺</Button>
+                <Button size="sm" variant="ghost" onClick={() => sim.addTurn({ kind: 'doble', dir: 1 })} disabled={locked} data-testid="vuelta-doble-1">Doble ↻</Button>
+                <Button size="sm" variant="ghost" onClick={() => sim.addTurn({ kind: 'doble', dir: -1 })} disabled={locked} data-testid="vuelta-doble-2">Doble ↺</Button>
+              </>}
+            <Button size="sm" variant="ghost" onClick={sim.undoTurn} disabled={locked || !sim.turns.length}>Quitar última</Button>
+          </div>
+          <p className="mt-2 font-data text-xs text-slate-300" data-testid="vueltas">{sim.turns.length ? sim.turns.map((t) => `${t.kind === 'doble' ? 'doble' : t.kind === 'bucle' ? 'bucle' : 'simple'}${t.kind === 'bucle' ? '' : t.dir === 1 ? ' ↻' : ' ↺'}`).join(' → ') : 'Sin vueltas registradas.'}</p>
+        </Panel>
+
+        <Panel title="Acciones">
+          <div className="grid grid-cols-2 gap-2">
+            <Button size="sm" variant="ghost" onClick={sim.review} disabled={locked} data-testid="btn-revisar">Revisar herida</Button>
+            <Button size="sm" variant="ghost" onClick={sim.undoPass} disabled={locked || (!sim.passes.length && !sim.pending)}>Deshacer pasada</Button>
+            <Button size="sm" variant="ghost" onClick={sim.clearAll} disabled={locked || !sim.passes.length}>Limpiar pasadas</Button>
+            <Button size="sm" onClick={sim.confirm} disabled={locked || (def.passCount > 0 && !sim.full)} data-testid="btn-confirmar">Confirmar pasadas</Button>
+            <Button size="sm" variant="ghost" onClick={sim.play} disabled={!sim.passes.length} data-testid="btn-aguja">Animar la aguja</Button>
+            <Button size="sm" variant="ghost" onClick={() => sim.setCompare(!sim.compare)} disabled={!sim.revealed} aria-pressed={sim.compare} data-testid="btn-comparar" title={sim.revealed ? undefined : mode === 'evaluacion' ? 'Disponible tras guardar' : 'Pide ayuda para ver la referencia'}>{sim.compare ? 'Ocultar comparación' : 'Comparar'}</Button>
+          </div>
+        </Panel>
+
+        {sim.showMeasures && <Panel title="Controles"><ControlsTable controls={sim.preview.checks} compact /><p className="mt-2 text-[11px] text-slate-500">Vista previa del navegador; el puntaje válido lo calcula el servidor.</p></Panel>}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!saved ? <Button onClick={sim.save} disabled={sim.busy} data-testid="btn-guardar">{sim.busy ? 'Guardando…' : 'Guardar intento'}</Button> : <Button variant="ghost" onClick={sim.restart} data-testid="btn-nuevo">Nuevo intento</Button>}
+          {sim.error && <span className="text-sm text-danger" role="alert">{sim.error}</span>}
+        </div>
+      </div>
+
+      {saved && <div className="xl:col-span-2"><Panel title="Resultado del intento"><ResultCard ev={saved.evaluation} officialScore={saved.attempt.score ?? saved.evaluation.score} officialMatchesPreview={Math.abs((saved.attempt.score ?? 0) - sim.preview.score) < 0.5} attemptId={saved.attempt.id} /></Panel></div>}
+    </div>
+  );
+}
+export default SutureLab;
+void referenceSubmission;
