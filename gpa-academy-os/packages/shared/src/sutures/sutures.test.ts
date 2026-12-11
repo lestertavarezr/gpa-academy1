@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUTURE_CATALOG, SUTURE_SPECS, checkKnot, evaluateSutureAttempt, referenceSubmission, effectiveKnot, countCrossings, GAP0 } from '../index';
+import { SUTURE_CATALOG, SUTURE_SPECS, checkKnot, evaluateSutureAttempt, sutureCaseDef, referenceSubmission, effectiveKnot, countCrossings, GAP0 } from '../index';
 import { v } from '../geometry/math';
 import type { SessionAction } from '../common/types';
 import type { SutureSubmission } from './types';
@@ -130,5 +130,20 @@ describe('técnica "nudo" (solo vueltas): la secuencia que emite la interfaz', (
   it('sin la acción de marcar, confirmar no cuenta y el cierre de nudo se penaliza', () => {
     const ev = evaluateSutureAttempt('nudo', 'evaluacion', { passes: [], loops: [], approach: null, knot: turns }, [{ t: 'revisar' }, { t: 'confirmar' }, { t: 'mover' }]);
     expect(ev.score).toBeLessThan(95);
+  });
+});
+
+describe('tejido que se dibuja bajo cada técnica', () => {
+  it('Kessler y Kessler modificado se dibujan sobre un tendón seccionado; el resto sobre piel', () => {
+    expect(sutureCaseDef('kessler', 'guiado')?.tissue).toBe('tendon');
+    expect(sutureCaseDef('kessler-modificado', 'guiado')?.tissue).toBe('tendon');
+    for (const id of Object.keys(SUTURE_SPECS).filter((i) => i !== 'kessler' && i !== 'kessler-modificado')) expect(sutureCaseDef(id, 'guiado')?.tissue, id).toBe('piel');
+  });
+  it('el cambio de tejido no altera la figura ni el puntaje de la referencia', () => {
+    for (const id of ['kessler', 'kessler-modificado']) {
+      const spec = SUTURE_SPECS[id];
+      const ev = evaluateSutureAttempt(id, 'guiado', referenceSubmission(spec), [{ t: 'revisar' }, { t: 'marcar' }, { t: 'confirmar' }, { t: 'mover' }]);
+      expect(ev.score).toBeGreaterThanOrEqual(99);
+    }
   });
 });

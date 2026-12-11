@@ -54,9 +54,10 @@ export function useSutureLab(id: string, initialMode: Mode) {
   const full = passes.length >= total && total > 0;
   const approachMm = approach ?? 0;
 
-  const pick = (p: Vec2) => {
+  /** `inTissue`: el clic viene de la escena 3D, que ya da coordenadas del tejido; el plano 2D da coordenadas de pantalla (con los bordes desplazados). */
+  const pick = (p: Vec2, inTissue = false) => {
     if (saved || total === 0 || full) return;
-    const q = viewToTissue(p, approachMm);
+    const q = inTissue ? p : viewToTissue(p, approachMm);
     setAnim(IDLE);
     if (!pending) { setPending(q); return; }
     setPasses((x) => [...x, { entry: pending, exit: q, angle, depth }]);

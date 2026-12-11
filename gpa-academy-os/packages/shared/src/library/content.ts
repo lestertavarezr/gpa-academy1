@@ -77,8 +77,8 @@ export const TEXTS: Record<string, TechniqueText> = {
   'continua-aberdeen': T('Sutura continua que termina con nudo de Aberdeen.', ['Marca cinco pasadas.', 'Registra tres bucles seguidos.'], ['Tres bucles didácticos, no un recuento clínico.'], ['Aberdeen: año pendiente.']),
   retencion: T('Sutura de retención de puntos amplios.', ['Marca tres puntos amplios.'], ['10 mm y 18 mm son medidas de la figura.'], [PENDING]),
   polea: T('Sutura con un par lejos-cerca para la tensión.', ['Marca una pasada lejana.', 'Marca una cercana.'], ['Un par lejos-cerca; sin ventaja mecánica.'], [PENDING]),
-  kessler: T('Sutura central de tendón con cruces y bloqueos.', ['Marca los cruces y las pasadas del mismo lado.', 'Registra los bloqueos.'], ['Sin tendón: aproxima el patrón de cruces y bloqueos de la figura.'], ['Kessler y Nissim, 1969.']),
-  'kessler-modificado': T('Variante del Kessler. No cambia la figura.', ['Igual que el Kessler.'], ['No cambia la figura del Kessler; no se inventa otra diferencia.'], ['Kessler y Nissim, 1969.']),
+  kessler: T('Sutura central de tendón con cruces y bloqueos.', ['Marca los cruces y las pasadas del mismo lado.', 'Registra los bloqueos.'], ['El tendón dibujado es didáctico (dos cabos de un tendón seccionado): solo se evalúa el patrón geométrico de cruces y bloqueos de la figura, no la reparación del tendón real.'], ['Kessler y Nissim, 1969.']),
+  'kessler-modificado': T('Variante del Kessler. No cambia la figura.', ['Igual que el Kessler.'], ['No cambia la figura del Kessler; no se inventa otra diferencia. El tendón dibujado es solo didáctico.'], ['Kessler y Nissim, 1969.']),
   bunnell: T('Sutura de tendón con cruces en diagonal.', ['Marca cuatro diagonales que forman dos cruces.'], ['Dos cruces; sin tendón.'], ['Bunnell, Surgery of the Hand, edición pendiente.']),
   'anastomosis-tt': T('Anastomosis término-terminal con bordes enfrentados.', ['Marca cuatro puntos con bordes enfrentados.'], ['Sin flujo ni luz vascular.'], [PENDING]),
   // ---- Suturas solo catálogo ----

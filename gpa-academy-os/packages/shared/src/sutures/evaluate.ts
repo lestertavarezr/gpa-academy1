@@ -125,9 +125,9 @@ export function sutureCaseDef(id: string, mode: Mode, requestedKnot?: KnotKind):
   const circle = spec.layout === 'circle';
   return {
     id, title: id, instruction: spec.instruction, hint: spec.hint, layout: spec.layout, passCount: spec.passes.length, loopCount: loopCountOf(spec), knot,
-    knotChoices: spec.knotChoice && mode !== 'evaluacion' ? ['surgeon', 'square'] : undefined, approach: spec.approach,
+    knotChoices: spec.knotChoice && mode !== 'evaluacion' ? ['surgeon', 'square'] : undefined, approach: spec.approach, tissue: spec.tissue ?? 'piel',
     wound: { half: WOUND_HALF, gap: GAP0 }, reference, steps,
-    view: circle ? { cx: 0, cy: 0, half: 14 } : { cx: 0, cy: 0, half: Math.max(26, ...spec.passes.map((p) => EDGE + p.dEntry + 4)) },
+    view: circle ? { cx: 0, cy: 0, half: 14 } : { cx: 0, cy: 0, half: spec.tissue === 'tendon' ? 32 : Math.max(26, ...spec.passes.map((p) => EDGE + p.dEntry + 4)) },
   };
 }
 void v; void dist; void polylineLength;

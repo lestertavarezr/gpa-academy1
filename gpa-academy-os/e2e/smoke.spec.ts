@@ -162,3 +162,34 @@ test.describe('3D y adaptación', () => {
     await ctx.close();
   });
 });
+
+test.describe('diseño del laboratorio', () => {
+  for (const id of ['limberg', 'kessler']) {
+    test(`${id}: las acciones y las medidas quedan pegadas al simulador`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/app/laboratorio/${id}?vista=plano`);
+      await page.getByTestId('btn-revisar').click();
+      const stage = (await page.getByTestId('escenario').boundingBox())!;
+      const actions = (await page.getByTestId('acciones').boundingBox())!;
+      const measures = (await page.getByTestId('medidas').boundingBox())!;
+      expect(actions.y - (stage.y + stage.height), 'acciones justo debajo de la escena').toBeLessThan(90);
+      expect(measures.y - (actions.y + actions.height), 'medidas justo debajo de las acciones').toBeLessThan(30);
+      // y en la misma columna que la escena (no en la columna de la derecha)
+      expect(Math.abs(actions.x - stage.x)).toBeLessThan(4);
+      expect(Math.abs(measures.x - stage.x)).toBeLessThan(4);
+    });
+  }
+
+  test('Kessler: sin bloque de piel, con un tendón seccionado en el plano y en 3D', async ({ page }) => {
+    await login(page);
+    await page.goto('/app/laboratorio/kessler?vista=plano');
+    await expect(page.getByTestId('consigna')).toContainText('tendón seccionado');
+    await expect(page.getByTestId('tendon-plano')).toBeVisible();
+    await page.getByRole('button', { name: 'Revisar el tendón' }).click();
+    await page.goto('/app/laboratorio/kessler');
+    await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
+    // otra técnica de sutura sigue sobre piel (el plano no dibuja tendón)
+    await page.goto('/app/laboratorio/punto-simple?vista=plano');
+    await expect(page.getByTestId('tendon-plano')).toHaveCount(0);
+  });
+});

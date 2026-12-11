@@ -23,6 +23,8 @@ Cada técnica es un `SutureSpec` (`specs.ts`): lista de pasadas con posición `x
 
 ## Visualización
 
+- **Tejido por técnica**: la mayoría se dibuja sobre un bloque de piel en capas. **Kessler** y **Kessler modificado** (misma figura) se dibujan sobre **un tendón seccionado**: dos cabos fibrosos con los extremos deshilachados sobre un campo estéril, sin bloque de piel. "Acercar los cabos" junta los extremos; en 3D la cámara mira el tendón de lado. Es un dibujo didáctico (`SutureSpec.tissue = 'tendon'`): **la figura se evalúa igual que antes, como geometría de pasadas**, no como reparación de un tendón real. Bunnell sigue sobre piel.
+
 - Plano 2D (SVG) y 3D. En 3D la profundidad del modelo se dibuja **comprimida (0,22×)** para que la aguja no quede oculta bajo la piel opaca; el valor real es el del control.
 - Al acercar los bordes, cada mitad de la piel se desplaza hacia la línea central y los puntos viajan con su tejido.
 - El trayecto de la aguja es `needlePath`: arco cuyo abrupto depende del ángulo del modelo; no es física de la aguja.
@@ -36,6 +38,6 @@ Cada técnica es un `SutureSpec` (`specs.ts`): lista de pasadas con posición `x
 ## Límites explícitos
 
 - Valores de figura de práctica; no son recomendaciones de distancia al borde, profundidad ni espaciado.
-- Sin tendón, intestino ni vaso: Kessler, Bunnell, Lembert, Cushing, Connell, Parker-Kerr y anastomosis se evalúan como **geometría de pasadas** sobre una herida lineal.
+- Sin comportamiento real de tendón, intestino ni vaso (el tendón del Kessler es solo un dibujo): Kessler, Bunnell, Lembert, Cushing, Connell, Parker-Kerr y anastomosis se evalúan como **geometría de pasadas** sobre una herida lineal.
 - "Ventaja mecánica" de la polea y "tensión" no se simulan.
 - Revisión por experto de **todo** el contenido: *pendiente*.

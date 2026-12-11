@@ -150,9 +150,13 @@ export interface StageProps {
   onReady?: () => void;
   /** 'auto' deja decidir al gobernador de fps; los otros niveles lo fijan. */
   quality?: Quality | 'auto';
+  /** Sin bloque de piel ni sombra de contacto: la escena trae su propio tejido (p. ej. un tendón). */
+  bare?: boolean;
+  /** Giro de la cámara alrededor del eje vertical (rad): 0 mira a lo largo del eje Y del plano; π/2 mira de lado. */
+  azimuth?: number;
 }
 
-export function Stage({ children, size = 48, target = [0, 0], distance = 56, onPick, split, offsetFor, onReady, quality: qualityProp = 'auto' }: StageProps) {
+export function Stage({ children, size = 48, target = [0, 0], distance = 56, onPick, split, offsetFor, onReady, quality: qualityProp = 'auto', bare = false, azimuth = 0 }: StageProps) {
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const [auto, setAuto] = useState<Quality>(narrow ? 'reduced' : 'balanced');
   const quality: Quality = qualityProp === 'auto' ? auto : qualityProp;
@@ -169,7 +173,7 @@ export function Stage({ children, size = 48, target = [0, 0], distance = 56, onP
       data-testid="visor-3d"
       shadows={shadowsOn}
       dpr={dpr}
-      camera={{ fov: 34, near: 1, far: 700, position: [target[0], distance * 0.82, -target[1] + distance * 0.62] }}
+      camera={{ fov: 34, near: 1, far: 700, position: [target[0] + distance * 0.62 * Math.sin(azimuth), distance * 0.82, -target[1] + distance * 0.62 * Math.cos(azimuth)] }}
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.74 }}
       onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.shadowMap.type = THREE.PCFSoftShadowMap; onReady?.(); }}
     >
@@ -190,11 +194,15 @@ export function Stage({ children, size = 48, target = [0, 0], distance = 56, onP
         </Environment>
         {/* Plano de la figura: X→x, Y→−z (mirando desde arriba, +Y queda hacia el fondo), Z→altura. */}
         <group rotation={[-Math.PI / 2, 0, 0]}>
-          <mesh position={[0, 0, -SLAB_DEPTH - 0.1]} renderOrder={-1}>
-            <planeGeometry args={[size * 1.7, size * 1.7]} />
-            <meshBasicMaterial map={blob} transparent depthWrite={false} />
-          </mesh>
-          <SkinPlane size={size} split={split} onPick={onPick} offsetFor={offsetFor} />
+          {!bare && (
+            <>
+              <mesh position={[0, 0, -SLAB_DEPTH - 0.1]} renderOrder={-1}>
+                <planeGeometry args={[size * 1.7, size * 1.7]} />
+                <meshBasicMaterial map={blob} transparent depthWrite={false} />
+              </mesh>
+              <SkinPlane size={size} split={split} onPick={onPick} offsetFor={offsetFor} />
+            </>
+          )}
           {children}
         </group>
       </Suspense>

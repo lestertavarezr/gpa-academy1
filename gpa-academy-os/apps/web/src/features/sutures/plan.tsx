@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { EDGE, GAP0, WOUND_HALF, needlePath, type SPass, type SutureCaseDef, type Vec2 } from '@gpa/shared';
-import { tissueToView, viewToTissue } from './useSutureLab';
+import { tissueToView } from './useSutureLab';
+import { TENDON } from './tendon';
 
 export interface SPlanProps {
   def: SutureCaseDef;
+  tissue?: 'piel' | 'tendon';
   passes: SPass[];
   pending: Vec2 | null;
   loops: number[];
@@ -17,7 +19,7 @@ export interface SPlanProps {
 
 const V = (p: Vec2, a: number) => tissueToView(p, a);
 
-export function SuturePlan({ def, passes, pending, loops, approach, reference, showCompare, needleT, locked, onPick }: SPlanProps) {
+export function SuturePlan({ def, tissue = 'piel', passes, pending, loops, approach, reference, showCompare, needleT, locked, onPick }: SPlanProps) {
   const ref = useRef<SVGSVGElement>(null);
   const { cx, cy, half } = def.view;
   const circle = def.layout === 'circle';
@@ -41,10 +43,11 @@ export function SuturePlan({ def, passes, pending, loops, approach, reference, s
 
   return (
     <svg ref={ref} data-testid="plano" viewBox={`${cx - half} ${-(cy + half)} ${half * 2} ${half * 2}`} role="img" aria-label={`Plano de la sutura: ${def.title}`}
-      className="h-full w-full touch-none select-none rounded-2xl" style={{ background: 'radial-gradient(circle at 40% 35%, #e7b99d, #c98f72)' }}
+      className="h-full w-full touch-none select-none rounded-2xl" style={{ background: tissue === 'tendon' ? 'radial-gradient(circle at 40% 35%, #2b7fa3, #17506d)' : 'radial-gradient(circle at 40% 35%, #e7b99d, #c98f72)' }}
       onClick={(ev) => { if (!locked) onPick(toPlan(ev)); }}>
       <g transform="scale(1,-1)">
-        {!circle && (<>
+        {tissue === 'tendon' && <TendonPlan e={e} />}
+        {!circle && tissue !== 'tendon' && (<>
           <rect x={-WOUND_HALF - 6} y={Math.max(e, 0)} width={(WOUND_HALF + 6) * 2} height={half} fill="rgba(255,255,255,.07)" />
           <rect x={-WOUND_HALF - 6} y={-half} width={(WOUND_HALF + 6) * 2} height={half - Math.max(e, 0)} fill="rgba(0,0,0,.05)" />
           {e > 0 && <rect x={-WOUND_HALF} y={-e} width={WOUND_HALF * 2} height={e * 2} fill="rgba(80,10,20,.75)" />}
@@ -79,4 +82,25 @@ export function SuturePlan({ def, passes, pending, loops, approach, reference, s
     </svg>
   );
 }
-void GAP0; void viewToTissue;
+
+/** Dos cabos de un tendón seccionado, vistos desde arriba (los extremos deshilachados se dibujan en zigzag). */
+function TendonPlan({ e }: { e: number }) {
+  const x0 = TENDON.cx - TENDON.rx, x1 = TENDON.cx + TENDON.rx, far = EDGE + TENDON.length;
+  const zig = (sign: 1 | -1) => {
+    const pts: string[] = [];
+    for (let k = 0; k <= 14; k++) { const x = x0 + ((x1 - x0) * k) / 14; const jag = (k % 2 === 0 ? 0 : 0.9) + ((k * 37) % 5) * 0.12; pts.push(`${x.toFixed(2)},${(sign * (e - jag)).toFixed(2)}`); }
+    return pts;
+  };
+  const shape = (sign: 1 | -1) => `M${x0},${sign * far} L${x1},${sign * far} L${[...zig(sign)].reverse().join(' L')} Z`;
+  return (
+    <g data-testid="tendon-plano">
+      {([1, -1] as const).map((sign) => (
+        <g key={sign}>
+          <path d={shape(sign)} fill="#efe4cc" stroke="#a89572" strokeWidth={0.4} strokeLinejoin="round" />
+          {Array.from({ length: 9 }, (_, i) => { const x = x0 + 1.4 + (i * (x1 - x0 - 2.8)) / 8; return <line key={i} x1={x} x2={x} y1={sign * (e + 1.5)} y2={sign * (far - 0.5)} stroke="rgba(150,125,85,.35)" strokeWidth={0.18} />; })}
+        </g>
+      ))}
+    </g>
+  );
+}
+void GAP0;

@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MODE_HELP, MODE_LABEL, MODES, type Control, type AttemptEvaluation, type Mode, type StepStatus } from '@gpa/shared';
 import { DEMO } from '../lib/api';
 import { Badge, Bar, Button, Notice, Tabs, fmtScore } from './ui';
@@ -19,6 +19,38 @@ export function ViewToggle({ view, onChange, webgl }: { view: '3d' | 'plano'; on
     <div className="inline-flex rounded-lg border hairline bg-black/30 p-0.5 text-xs" role="group" aria-label="Vista">
       <button data-testid="vista-3d" disabled={!webgl} title={webgl ? undefined : 'WebGL no está disponible en este navegador'} aria-pressed={view === '3d'} onClick={() => onChange('3d')} className={`rounded-md px-3 py-1.5 font-medium ${view === '3d' ? 'bg-cyan text-ink' : 'text-slate-300 hover:bg-white/10 disabled:text-slate-600'}`}>Vista 3D</button>
       <button data-testid="vista-plano" aria-pressed={view === 'plano'} onClick={() => onChange('plano')} className={`rounded-md px-3 py-1.5 font-medium ${view === 'plano' ? 'bg-cyan text-ink' : 'text-slate-300 hover:bg-white/10'}`}>Plano</button>
+    </div>
+  );
+}
+
+/** Botonera de acciones pegada al simulador (debajo de la escena). */
+export function ActionBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="rounded-xl border hairline bg-black/25 p-2.5" role="toolbar" aria-label="Acciones" data-testid="acciones">
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      {note && <p className="mt-2 text-[11px] text-slate-500">{note}</p>}
+    </div>
+  );
+}
+
+const MEASURES_FOOT = DEMO ? 'Vista previa en tu navegador (modo demostración, sin servidor).' : 'Vista previa del navegador; el puntaje válido lo calcula el servidor.';
+
+const fmtVal = (c: Control) => (c.measured === null ? '—' : `${(Math.round(c.measured * 10) / 10).toString().replace('.', ',')}${c.unit ? ' ' + c.unit : ''}`);
+
+/** Medidas en fichas compactas justo debajo de las acciones: cerca del simulador y sin taparlo. */
+export function MeasuresStrip({ controls, title = 'Medidas' }: { controls: Control[]; title?: string }) {
+  const ok = controls.filter((c) => c.achieved).length;
+  return (
+    <div className="rounded-xl border hairline bg-black/25 p-2.5" data-testid="medidas">
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-300"><span>{title}</span><span className="font-data font-normal normal-case text-slate-400">{ok}/{controls.length} en banda</span></div>
+      <ul className="flex flex-wrap gap-1.5" aria-label={title}>
+        {controls.map((c) => (
+          <li key={c.id} data-testid={`control-${c.id}`} title={c.label} className={`flex max-w-full items-baseline gap-1.5 rounded-md border px-2 py-1 text-[11px] leading-tight ${c.measured === null ? 'border-white/10 text-slate-400' : c.achieved ? 'border-ok/40 bg-ok/10 text-slate-100' : 'border-gold/40 bg-gold/10 text-gold-100'}`}>
+            <span className="truncate">{c.label}</span><b className="shrink-0 font-data font-medium">{fmtVal(c)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[10px] text-slate-500">{MEASURES_FOOT}</p>
     </div>
   );
 }

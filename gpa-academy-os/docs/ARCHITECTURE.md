@@ -60,6 +60,8 @@ Tablas: `users`, `sessions`, `procedures`, `attempts`. Los datos de ejemplo llev
 - **Escenario**: fondo en degradado (esfera con textura generada en canvas), sombra de contacto bajo el bloque, luz principal rasante con sombras suaves (`PCFSoftShadowMap`, solo desde nivel medio), luz de borde dorada y entorno de `Lightformer`; tonemapping ACES Filmic.
 - **Colgajos**: la pieza es un sólido extruido con bisel (se levanta con una elevación `sin(πk)·3,4` y proyecta sombra); donde estaba queda un **lecho cruento** rojo; al asentarse, su borde pasa a línea de sutura punteada. El movimiento usa *easing* (`easeInOut`). Una guía dorada dibuja el **arco y el sector barridos** con el ángulo en vivo (giro) o la flecha con los mm (avance/desplazamiento), con el pivote marcado. El plano 2D usa el mismo *easing*.
 - **Suturas**: hilo como tubo brillante, aguja curva metálica orientada según el avance, marcas con barniz. La profundidad se dibuja comprimida (0,22×).
+- **Disposición del laboratorio**: bajo la escena van la barra de animación, la barra de **acciones** (con *Guardar intento*) y las **medidas** en fichas compactas; la consigna y los pasos quedan en la columna derecha. La columna de la escena es fija (*sticky*) en pantallas anchas.
+- **Tendón (Kessler)**: `sutures/tendon.tsx` construye dos cabos de sección achatada con textura de fibras procedural, extremos seccionados con fibrillas sueltas y un campo estéril; el `Stage` se usa con `bare` (sin bloque de piel) y `azimuth` para mirar de lado. Los clics en 3D llegan en coordenadas del tejido y los del plano 2D en coordenadas de pantalla.
 - **Niveles de calidad** (`document.body.dataset.render`), con selector manual **Calidad 3D: Auto / Alta / Media / Baja** en cada laboratorio:
   - `reduced` (Baja): dpr 1, sin sombras; SMAA + tonemapping. Es el inicio en pantallas < 640 px y no sube sola.
   - `balanced` (Media): dpr hasta 1,5, sombras 1024; SMAA + tonemapping. Inicio en escritorio.
@@ -78,6 +80,6 @@ Ver [LEARNING_PATH.md](LEARNING_PATH.md). El avance es una función pura de `pac
 
 ## Pruebas
 
-- **Vitest** (179): motor compartido (flaps 72 + encuadre 30, suturas 43, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (22).
-- **Playwright** (14): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
+- **Vitest** (181): motor compartido (flaps 72 + encuadre 30, suturas 45, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (22).
+- **Playwright** (17): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, la disposición del laboratorio (acciones y medidas pegadas al simulador), el tendón del Kessler, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
 - **CI**: `.github/workflows/gpa-academy-os.yml` (PostgreSQL 16 como servicio): tipos, Vitest, build, Playwright.

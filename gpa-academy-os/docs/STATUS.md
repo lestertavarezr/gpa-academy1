@@ -1,6 +1,6 @@
 # Estado
 
-Última verificación: `npm run typecheck`, `npm test` (179 pruebas) y `npm run build` limpios; Playwright 14/14 contra la app corriendo con PostgreSQL 16 real.
+Última verificación: `npm run typecheck`, `npm test` (181 pruebas) y `npm run build` limpios; Playwright 17/17 contra la app corriendo con PostgreSQL 16 real.
 
 ## Hecho
 
@@ -12,6 +12,7 @@
 - Visor 3D procedural con PBR, ACES, SMAA y, en `high`, MSAA×2, N8AO, Bloom y viñeta; calidad adaptativa expuesta en `document.body.dataset.render`; plano 2D de respaldo si falla WebGL.
 - **Ruta de aprendizaje** de 10 niveles con las 55 técnicas interactivas, avance por escalones (guiado 60 / práctica 70 / evaluación 80), siguiente paso recomendado y resumen tras cada intento. Orden y umbrales **pendientes de revisión por el cirujano responsable**.
 - Visor 3D con bloque de tejido en capas, sombras, lecho cruento, guía de arco/sector con el ángulo en vivo, colgajo con espesor, hilo y aguja con volumen, y selector manual de calidad.
+- Laboratorios con las **acciones y las medidas pegadas al simulador**; el Kessler se dibuja sobre un **tendón seccionado** (sin bloque de piel).
 - Panel, Evaluaciones, Mi progreso y Cohorte con aviso de datos de ejemplo.
 - Menú lateral (escritorio) y desplegable (móvil).
 - CI en GitHub Actions.

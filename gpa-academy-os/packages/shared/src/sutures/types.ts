@@ -47,6 +47,8 @@ export interface SutureSpec {
   /** Número de cruces entre segmentos de pasada que exige la figura (ocho, Bunnell). */
   crossings?: number;
   circle?: { radius: number; step: number; arc: number };
+  /** Tejido que se dibuja bajo la figura; por omisión, piel. */
+  tissue?: 'piel' | 'tendon';
   instruction: string;
   hint: string;
 }
@@ -62,6 +64,7 @@ export interface SutureCaseDef {
   knot: KnotKind;
   knotChoices?: KnotKind[];
   approach: boolean;
+  tissue: 'piel' | 'tendon';
   /** Mitad de la longitud dibujada de la herida y separación inicial entre bordes. */
   wound: { half: number; gap: number };
   reference: SutureSubmission;
