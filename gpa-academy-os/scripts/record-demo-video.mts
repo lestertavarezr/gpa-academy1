@@ -71,7 +71,7 @@ const OVERLAY_JS = String.raw`(function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();`;
 const setCaption = (t: string) => page.evaluate((x) => { const c = document.getElementById('gpa-cap'); if (c) { c.textContent = x; c.style.display = x ? 'block' : 'none'; } }, t);
-const setCard = (html: string) => page.evaluate((x) => { const c = document.getElementById('gpa-card'); if (c) { c.innerHTML = x; c.style.display = x ? 'flex' : 'none'; } }, html);
+const setCard = (html: string) => page.evaluate((x) => { const c = document.getElementById('gpa-card'); const u = document.getElementById('gpa-cur'); if (c) { c.innerHTML = x; c.style.display = x ? 'flex' : 'none'; } if (u && x) u.style.display = 'none'; }, html);
 const cap = async (t: string, sec = 0) => { await setCaption(t); if (sec) await hold(sec); };
 
 // ---------------------------------------------------------------- ratón
@@ -108,6 +108,12 @@ async function dragRange(sel: string, target: number, max: number, steps = 24) {
   for (let i = 1; i <= steps; i++) { const x = x0 + ((x1 - x0) * i) / steps; await page.mouse.move(x, b.y + b.height / 2); mx = x; await page.waitForTimeout(60); await shot(1 / 20); }
   await page.mouse.up();
   await loc.fill(String(target)); await page.waitForTimeout(80); await shot(0.3);
+}
+/** Acerca (o aleja) la cámara 3D con la rueda, en pasos suaves. */
+async function zoom(notches: number, dir: 1 | -1 = -1) {
+  const b = (await page.locator('canvas').boundingBox())!;
+  await moveTo(b.x + b.width / 2, b.y + b.height / 2, 8);
+  for (let i = 0; i < notches; i++) { await page.mouse.wheel(0, dir * 110); await page.waitForTimeout(60); await shot(1 / 12); }
 }
 /** Giro suave de la cámara 3D arrastrando sobre la escena. */
 async function orbit(dx: number, dy: number, steps: number) {
@@ -210,12 +216,12 @@ async function main() {
     await cap('Vista 3D del tejido en capas', 0);
     await click('[data-testid=vista-3d]');
     await cut(async () => { await page.getByTestId('calidad-3d').selectOption('high'); await page.waitForTimeout(9000); });
-    await hold(2.4);
+    await zoom(4); await hold(2);
     await cap('Al acercar los bordes la herida se cierra', 0);
     await dragRange('[data-testid=slider-acercar]', 6, 8, 22);
     await hold(1.6);
     await cap('Los hilos y la aguja se ven en el modelo; los milímetros son de una figura de práctica', 0);
-    await orbit(-150, -40, 26); await hold(1.6);
+    await orbit(-110, 45, 26); await hold(1.6);
     await cap('Nudo cuadrado: dos vueltas simples en sentido opuesto', 0);
     await click(knotButtons('simple', 1)); await click(knotButtons('simple', -1)); await hold(0.8);
     await click('[data-testid=btn-guardar]'); await page.getByTestId('resultado').waitFor({ timeout: 30000 });
@@ -249,11 +255,11 @@ async function main() {
     await cap('', 0); await click('[data-testid=btn-confirmar]'); await hold(0.4);
     await click('[data-testid=vista-3d]');
     await cut(async () => { await page.getByTestId('calidad-3d').selectOption('high'); await page.waitForTimeout(9000); });
-    await cap('Dos cabos de tendón con los extremos deshilachados y las pasadas del Kessler', 0); await hold(3);
-    await orbit(-120, -20, 24); await hold(1.2);
+    await cap('Dos cabos de tendón con los extremos deshilachados y las pasadas del Kessler', 0); await zoom(4); await hold(3);
+    await orbit(-90, 35, 24); await hold(1.2);
     await cap('Acercar los cabos cierra la separación', 0);
     await dragRange('[data-testid=slider-acercar]', 6, 8, 22); await hold(2);
-    await orbit(180, 30, 24); await hold(1.4);
+    await orbit(140, -20, 24); await hold(1.4);
     await cap('Es un dibujo didáctico: la figura se evalúa como geometría de pasadas, no como reparación real', 0); await hold(3);
   }
 
