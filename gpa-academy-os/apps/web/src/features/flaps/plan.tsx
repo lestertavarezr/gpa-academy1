@@ -1,0 +1,87 @@
+import { useRef, useState } from 'react';
+import { applyToPoly, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
+
+const path = (pts: Vec2[], close = true) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + (close ? ' Z' : '');
+
+export interface PlanProps {
+  def: FlapCaseDef;
+  marks: Vec2[];
+  design: FlapDesign | null;
+  refDesign: FlapDesign | null;
+  refMarks: Vec2[];
+  showRef: boolean;
+  showCompare: boolean;
+  anim: { k: number; inc: number; kind: 'transfer' | 'incision' | null };
+  locked: boolean;
+  onPick: (p: Vec2) => void;
+  onMove: (i: number, p: Vec2, final: boolean) => void;
+}
+
+function Shape({ s }: { s: FixedShape }) {
+  if (s.kind === 'poly') return <path d={path(s.pts)} fill={s.role === 'defect' ? 'rgba(120,20,30,.55)' : 'rgba(255,255,255,.06)'} stroke={s.role === 'defect' ? '#ff8a8a' : '#9fb4d0'} strokeWidth={0.35} strokeDasharray={s.role === 'defect' ? '1.2 0.8' : undefined} />;
+  if (s.kind === 'circle') return <circle cx={s.pts[0].x} cy={s.pts[0].y} r={s.r} fill={s.role === 'defect' ? 'rgba(120,20,30,.55)' : 'none'} stroke={s.role === 'defect' ? '#ff8a8a' : '#9fb4d0'} strokeWidth={0.35} strokeDasharray={s.role === 'defect' ? '1.2 0.8' : '1 1'} />;
+  if (s.kind === 'line') return <path d={path(s.pts, false)} fill="none" stroke="#9fb4d0" strokeWidth={0.3} strokeDasharray="1.5 1" />;
+  return <circle cx={s.pts[0].x} cy={s.pts[0].y} r={0.7} fill={s.role === 'pivot' ? '#C9A227' : '#9fb4d0'} />;
+}
+
+export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, showCompare, anim, locked, onPick, onMove }: PlanProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const { cx, cy, half } = def.view;
+  const toPlan = (e: { clientX: number; clientY: number }): Vec2 => {
+    const svg = ref.current!;
+    const m = svg.getScreenCTM()!.inverse();
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    return { x: pt.x, y: -pt.y };
+  };
+  const labelAt = (i: number) => def.markLabels[Math.min(i, def.markLabels.length - 1)];
+  const grid: number[] = [];
+  for (let g = Math.ceil((cx - half) / 5) * 5; g <= cx + half; g += 5) grid.push(g);
+  const gridY: number[] = [];
+  for (let g = Math.ceil((cy - half) / 5) * 5; g <= cy + half; g += 5) gridY.push(g);
+  const k = anim.kind === 'transfer' ? anim.k : design && anim.kind === null && anim.k > 0 ? anim.k : 0;
+  const incFrac = anim.kind === 'incision' ? anim.inc : anim.kind === 'transfer' ? 1 : 0;
+  const fs = half / 22;
+
+  return (
+    <svg ref={ref} data-testid="plano" viewBox={`${cx - half} ${-(cy + half)} ${half * 2} ${half * 2}`} role="img" aria-label={`Plano del caso: ${def.title}`}
+      className="h-full w-full touch-none select-none rounded-2xl bg-[#d8a78c]/90"
+      style={{ background: 'radial-gradient(circle at 40% 35%, #e7b99d, #c98f72)' }}
+      onPointerMove={(e) => { if (drag !== null && !locked) onMove(drag, toPlan(e), false); }}
+      onPointerUp={(e) => { if (drag !== null) { if (!locked) onMove(drag, toPlan(e), true); setDrag(null); } }}
+      onPointerLeave={() => { if (drag !== null) setDrag(null); }}
+      onClick={(e) => { if (!locked && drag === null && (e.target as Element).getAttribute('data-hit') !== 'mark') onPick(toPlan(e)); }}>
+      <g transform="scale(1,-1)">
+        {grid.map((x) => <line key={`x${x}`} x1={x} x2={x} y1={cy - half} y2={cy + half} stroke="rgba(7,20,38,.12)" strokeWidth={x % 10 === 0 ? 0.18 : 0.08} />)}
+        {gridY.map((y) => <line key={`y${y}`} y1={y} y2={y} x1={cx - half} x2={cx + half} stroke="rgba(7,20,38,.12)" strokeWidth={y % 10 === 0 ? 0.18 : 0.08} />)}
+        {def.fixed.map((s) => <Shape key={s.id} s={s} />)}
+        {showRef && showCompare && refDesign && (<g data-testid="comparar-ref" opacity={0.95}>
+          {refDesign.incisions.map((l, i) => <path key={`ri${i}`} d={path(l, false)} fill="none" stroke="#C9A227" strokeWidth={0.5} strokeDasharray="2 1.2" />)}
+          {refDesign.pieces.map((p) => <path key={p.id} d={path(applyToPoly(p.poly, p.transform, 1))} fill="rgba(201,162,39,.25)" stroke="#C9A227" strokeWidth={0.4} strokeDasharray="2 1.2" />)}
+        </g>)}
+        {showRef && !showCompare && refMarks.map((m, i) => <circle key={`rm${i}`} cx={m.x} cy={m.y} r={1.1} fill="none" stroke="#C9A227" strokeWidth={0.35} strokeDasharray="0.8 0.6" data-testid="marca-ref" />)}
+        {design && (<g>
+          {design.pieces.map((p) => <path key={`o${p.id}`} d={path(p.poly)} fill="rgba(0,194,209,.10)" stroke="#007f89" strokeWidth={0.3} strokeDasharray="1 0.8" />)}
+          {design.incisions.map((l, i) => {
+            const n = l.length; const upto = Math.max(1, Math.round((n - 1) * incFrac) + 1);
+            const pts = incFrac >= 1 ? l : l.slice(0, upto);
+            return <path key={`i${i}`} d={path(pts, false)} fill="none" stroke="#0B1E3D" strokeWidth={0.55} strokeLinecap="round" strokeLinejoin="round" />;
+          })}
+          {k > 0 && design.pieces.map((p) => <path key={`m${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="rgba(0,194,209,.38)" stroke="#00606a" strokeWidth={0.45} />)}
+        </g>)}
+        {marks.map((m, i) => (
+          <g key={`mk${i}`} data-testid={`marca-${i}`}>
+            <circle cx={m.x} cy={m.y} r={Math.max(1.6, half / 14)} fill="transparent" data-hit="mark" style={{ cursor: locked ? 'default' : 'grab' }}
+              onPointerDown={(e) => { if (locked) return; e.stopPropagation(); (e.target as Element).setPointerCapture?.(e.pointerId); setDrag(i); }} />
+            <circle cx={m.x} cy={m.y} r={0.95} fill="#0B1E3D" stroke="#fff" strokeWidth={0.3} pointerEvents="none" />
+            <g transform={`translate(${m.x + 1.4} ${m.y + 1.4}) scale(1,-1)`} pointerEvents="none"><text fontSize={fs * 1.15} fontWeight={600} fill="#0B1E3D" stroke="rgba(255,255,255,.8)" strokeWidth={fs * 0.28} paintOrder="stroke" fontFamily="IBM Plex Sans, sans-serif">{labelAt(i)}</text></g>
+          </g>
+        ))}
+        <g transform={`translate(${cx + half - 12.5} ${cy + half - 3.2})`}>
+          <line x2={10} stroke="#0B1E3D" strokeWidth={0.4} /><line y1={-0.7} y2={0.7} stroke="#0B1E3D" strokeWidth={0.4} /><line x1={10} x2={10} y1={-0.7} y2={0.7} stroke="#0B1E3D" strokeWidth={0.4} />
+          <g transform={`translate(0 1.9) scale(1,-1)`}><text fontSize={fs * 1.05} fill="#0B1E3D" fontFamily="IBM Plex Mono, monospace">10 mm</text></g>
+        </g>
+      </g>
+    </svg>
+  );
+}
