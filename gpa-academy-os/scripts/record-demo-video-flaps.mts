@@ -40,12 +40,17 @@ async function cut<T>(fn: () => Promise<T>): Promise<T> { recording = false; try
 /** Ejecuta `fn` con el reloj de la página detenido: cada `step()` avanza el tiempo del simulador un cuadro. */
 async function paused<T>(fn: (step: (ms: number) => Promise<void>) => Promise<T>): Promise<T> {
   const t = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(t + 50);
+  for (const lead of [400, 1500, 5000]) { try { await page.clock.pauseAt(t + lead); break; } catch (e) { if (lead === 5000) throw e; } }
   try { return await fn(async (ms) => { await page.clock.runFor(ms); await page.waitForTimeout(70); }); } finally { await page.clock.resume(); }
 }
-/** Graba una animación del simulador (incisión, transferencia) a `fps` cuadros por segundo, de forma determinista. */
-async function animate(ms: number, fps = 20) {
-  await paused(async (step) => { const n = Math.round((ms / 1000) * fps); for (let i = 0; i < n; i++) { await step(1000 / fps); await shot(1 / fps); } });
+/** Pulsa un botón (con el reloj ya detenido, para que la animación arranque en cero) y graba la animación a `fps` cuadros por segundo. */
+async function clickAnimate(sel: string, ms: number, fps = 20) {
+  await paused(async (step) => {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    await clickAt(b.x + b.width / 2, b.y + b.height / 2, 12);
+    const n = Math.round((ms / 1000) * fps);
+    for (let i = 0; i < n; i++) { await step(1000 / fps); await shot(1 / fps); }
+  });
 }
 
 // ------------------------------------------------------------ cursor, subtítulos, tarjetas y modo cine
@@ -160,8 +165,8 @@ async function placeMarks(id: string, captions: string[]) {
 }
 async function playTechnique(id: string, texts: { incision: string; transfer: string; end: string }) {
   await cap('Confirmar el diseño'); await click('[data-testid=btn-confirmar]'); await hold(0.5);
-  await cap(texts.incision); await click('[data-testid=btn-incision]'); await animate(2600, 20); await hold(1);
-  await cap(texts.transfer); await click('[data-testid=btn-transferir]'); await animate(3500, 20); await hold(2.6);
+  await cap(texts.incision); await clickAnimate('[data-testid=btn-incision]', 2600); await hold(1);
+  await cap(texts.transfer); await clickAnimate('[data-testid=btn-transferir]', 3500); await hold(2.6);
   await cap(texts.end); await orbit(-90, 22, 26); await hold(1.6);
   await cap('Comparar con la referencia: en dorado, el diseño correcto'); await click('[data-testid=btn-comparar]'); await hold(2.8);
   await click('[data-testid=btn-comparar]'); await hold(0.4);
