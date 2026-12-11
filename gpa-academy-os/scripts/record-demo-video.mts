@@ -204,8 +204,8 @@ async function main() {
     await placePasses('punto-simple');
     await cap('', 0); await click('[data-testid=btn-confirmar]'); await hold(0.4);
     await cap('La aguja recorre las pasadas (velocidad reducida)', 0);
-    await click('button:has-text("0,5×")'); await click('[data-testid=btn-aguja]');
-    await live(26, 0.5, async () => !(await page.evaluate(() => !!document.querySelector('[data-testid=aguja]') && !!document.querySelector('button[disabled]:has-text("Pausa")'))));
+    await click('button:has-text("0,5×")'); await click('[data-testid=btn-aguja]'); await page.waitForTimeout(300);
+    await live(40, 0.5, () => page.getByTestId('btn-pausa').isDisabled());
     await hold(0.6);
     await cap('Vista 3D del tejido en capas', 0);
     await click('[data-testid=vista-3d]');
