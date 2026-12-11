@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LEARNING_PATH, MODE_LABEL, STAGE_LABEL, STAGE_MIN, computePathProgress, type Mode, type StepProgress } from '@gpa/shared';
+import { LEARNING_PATH, MODE_LABEL, STAGE_LABEL, STAGE_MIN, computePathProgress, type Mode, type PathAttempt, type StepProgress } from '@gpa/shared';
 import { Badge, Bar, Button, Notice, PageHeader, Panel, Spinner, fmtScore } from '../components/ui';
 import { useFetch } from '../lib/useFetch';
-import type { AttemptDto, ProcedureCard } from '../lib/types';
+import type { ProcedureCard } from '../lib/types';
 
 const DIFF_TONE = { básica: 'ok', intermedia: 'gold', avanzada: 'cyan' } as const;
 const CTA: Record<Mode, string> = { guiado: 'Empezar en modo guiado', practica: 'Seguir en modo práctica', evaluacion: 'Presentar la evaluación' };
 
 export function usePathProgress(refresh?: string) {
-  const att = useFetch<{ attempts: AttemptDto[] }>(`/api/attempts${refresh ? `?r=${refresh}` : ''}`);
+  // El servidor agrega el mejor puntaje por técnica y modo: la ruta no depende del tope de intentos del historial.
+  const att = useFetch<{ attempts: PathAttempt[]; exampleCompleted: number }>(`/api/me/path-progress${refresh ? `?r=${refresh}` : ''}`);
   const progress = useMemo(() => computePathProgress(att.data?.attempts ?? []), [att.data]);
-  return { ...att, progress, exampleCount: (att.data?.attempts ?? []).filter((a) => a.isExample && a.status === 'completado').length };
+  return { ...att, progress, exampleCount: att.data?.exampleCompleted ?? 0 };
 }
 
 function Dots({ s }: { s: StepProgress }) {
@@ -92,7 +93,7 @@ export function PathPage() {
                           </div>
                           <Dots s={s} />
                           <div className="flex shrink-0 items-center gap-2">
-                            <Link to={`/app/tecnicas/${s.id}`} className="text-xs text-cyan-300 underline">Ficha</Link>
+                            <Link to={`/app/tecnicas/${s.id}`} className="inline-flex min-h-8 min-w-8 items-center justify-center px-1.5 text-xs text-cyan-300 underline">Ficha</Link>
                             <Link to={`/app/laboratorio/${s.id}?modo=${s.nextMode ?? 'practica'}`}><Button size="sm" variant={isNext ? 'primary' : 'ghost'}>{s.nextMode ? CTA[s.nextMode].replace('Empezar en modo guiado', 'Empezar').replace('Seguir en modo práctica', 'Practicar').replace('Presentar la evaluación', 'Evaluarme') : 'Repasar'}</Button></Link>
                           </div>
                         </li>

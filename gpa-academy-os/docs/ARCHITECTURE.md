@@ -43,11 +43,12 @@ Un *control* tiene banda de crédito completo y de crédito cero (`makeControl` 
 | `GET /api/procedures`, `/api/procedures/:id` | catálogo desde `shared`, sincronizado a la tabla `procedures` al arrancar; incluye el aviso de limitaciones |
 | `POST /api/attempts` | abre un intento (rechaza técnicas solo de catálogo con 422) |
 | `POST /api/attempts/:id/complete` | recibe `submission` + `actions`, **recalcula** y guarda; 409 si ya estaba completado |
-| `GET /api/attempts` | solo los del propio usuario (filtro `?mode=`) |
+| `GET /api/attempts` | solo los del propio usuario, completados por omisión (`?mode=`; `?estado=todos` incluye los sin guardar); máximo 300 |
+| `GET /api/me/path-progress` | mejor puntaje por técnica y modo, agregado en la base (sin el tope de 300); alimenta la ruta de aprendizaje |
 | `GET /api/me/analytics` | minutos (tope 2 h por intento), puntajes, habilidades, por modo y módulo |
 | `GET /api/instructor/students` | instructor/admin; 403 para estudiantes |
 
-Los POST exigen `Content-Type: application/json`.
+Los POST exigen `Content-Type: application/json`; las solicitudes de más de 512 KB reciben 413. Al arrancar y cada 6 horas se borran las sesiones vencidas y los intentos abiertos y nunca guardados de más de 7 días.
 
 ## Base de datos
 
@@ -80,6 +81,6 @@ Ver [LEARNING_PATH.md](LEARNING_PATH.md). El avance es una función pura de `pac
 
 ## Pruebas
 
-- **Vitest** (181): motor compartido (flaps 72 + encuadre 30, suturas 45, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (22).
+- **Vitest** (188): motor compartido (flaps 72 + encuadre 30, suturas 45, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (29).
 - **Playwright** (17): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, la disposición del laboratorio (acciones y medidas pegadas al simulador), el tendón del Kessler, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
 - **CI**: `.github/workflows/gpa-academy-os.yml` (PostgreSQL 16 como servicio): tipos, Vitest, build, Playwright.

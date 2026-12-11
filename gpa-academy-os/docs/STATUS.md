@@ -1,6 +1,6 @@
 # Estado
 
-Última verificación: `npm run typecheck`, `npm test` (181 pruebas) y `npm run build` limpios; Playwright 17/17 contra la app corriendo con PostgreSQL 16 real.
+Última verificación: `npm run typecheck`, `npm test` (188 pruebas) y `npm run build` limpios; Playwright 17/17 contra la app corriendo con PostgreSQL 16 real.
 
 ## Hecho
 
@@ -13,6 +13,7 @@
 - **Ruta de aprendizaje** de 10 niveles con las 55 técnicas interactivas, avance por escalones (guiado 60 / práctica 70 / evaluación 80), siguiente paso recomendado y resumen tras cada intento. Orden y umbrales **pendientes de revisión por el cirujano responsable**.
 - Visor 3D con bloque de tejido en capas, sombras, lecho cruento, guía de arco/sector con el ángulo en vivo, colgajo con espesor, hilo y aguja con volumen, y selector manual de calidad.
 - Laboratorios con las **acciones y las medidas pegadas al simulador**; el Kessler se dibuja sobre un **tendón seccionado** (sin bloque de piel).
+- **Auditoría de calidad** (recorrido de las 55 técnicas por la interfaz con la figura de referencia: todas puntúan 99–100; recorrido de todas las pantallas en escritorio y móvil y del 3D de las 55 sin errores). Corregido: animación que podía dejar la pantalla en blanco, aviso de error en español, mensajes de conexión, regreso al inicio de sesión al vencer la sesión, límite de cuerpo, contraseñas > 72 bytes, limpieza de sesiones e intentos abandonados, PostgreSQL de Docker solo en 127.0.0.1, progreso de la ruta sin el tope de 300 intentos, objetivos táctiles pequeños y un arranque local más claro (Docker apagado, puertos ocupados).
 - Panel, Evaluaciones, Mi progreso y Cohorte con aviso de datos de ejemplo.
 - Menú lateral (escritorio) y desplegable (móvil).
 - CI en GitHub Actions.
@@ -34,6 +35,7 @@
 - Modelos 3D/HDRI externos (carpeta reservada: `apps/web/public/models/`).
 - Medir el rendimiento del nivel `high` en GPU real y ajustar umbrales.
 - Prueba de accesibilidad completa (hay roles ARIA y foco visible, pero no se ha auditado con lector de pantalla).
+- **No hay todavía una ruta de producción**: `npm run build` genera la web, pero ningún proceso sirve la web compilada junto con la API (hoy se corre con el servidor de desarrollo). Falta un `start:prod` que sirva `apps/web/dist` con cabeceras de seguridad.
 - Antes de un despliegue real: HTTPS, `NODE_ENV=production`, `TRUST_PROXY` según el proxy, rotación de la contraseña de ejemplo o no sembrar cuentas de ejemplo, límite de intentos en almacén compartido si hay varias instancias.
 
 ## Evidencia

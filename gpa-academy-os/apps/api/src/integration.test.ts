@@ -5,7 +5,7 @@ import { createApp } from './app';
 import { connect } from './db/client';
 import { runMigrations } from './db/migrate';
 import { attempts, sessions, users } from './db/schema';
-import { purgeExpiredSessions } from './auth';
+import { purgeExpiredSessions, purgeStaleAttempts } from './auth';
 import { syncProcedures } from './procedures';
 import { seed, DEMO_PASSWORD } from './db/seed';
 
@@ -243,5 +243,50 @@ describe('roles y datos de ejemplo', () => {
     const left = await db.select().from(sessions).where(eq(sessions.userId, u.id));
     expect(left.some((x) => x.tokenHash === `vencida-${stamp}`)).toBe(false);
     expect(left.some((x) => x.tokenHash === `vigente-${stamp}`)).toBe(true);
+  });
+
+  describe('ruta de aprendizaje e historial', () => {
+    const c = new Client();
+    let uid = '';
+    it('prepara un estudiante con más de 300 intentos', async () => {
+      const r = await c.call('POST', '/api/auth/register', { name: 'Muchos intentos', email: `muchos.${stamp}@prueba.example`, password: 'ClaveSegura-2026' });
+      expect(r.status).toBe(201);
+      uid = r.json.user.id;
+      const old = new Date(Date.now() - 30 * 86400_000);
+      const rows: (typeof attempts.$inferInsert)[] = [{ userId: uid, procedureId: 'nudo', mode: 'evaluacion', status: 'completado', score: 91, startedAt: old, completedAt: old, durationSeconds: 60 }];
+      for (let i = 0; i < 310; i++) rows.push({ userId: uid, procedureId: 'punto-simple', mode: 'guiado', status: 'completado', score: 40 + (i % 20), startedAt: new Date(Date.now() - i * 1000), completedAt: new Date(), durationSeconds: 30 });
+      rows.push({ userId: uid, procedureId: 'continua', mode: 'guiado', status: 'completado', score: 100, isExample: true, startedAt: new Date(), completedAt: new Date(), durationSeconds: 30 });
+      rows.push({ userId: uid, procedureId: 'avance', mode: 'guiado', status: 'en-curso', startedAt: new Date() });
+      await db.insert(attempts).values(rows);
+    });
+    it('el progreso agregado ve el intento antiguo aunque el historial se corte en 300', async () => {
+      const hist = (await c.call('GET', '/api/attempts')).json.attempts;
+      expect(hist.length).toBe(300);
+      expect(hist.some((a: { procedureId: string }) => a.procedureId === 'nudo')).toBe(false); // el más viejo quedó fuera del historial…
+      const r = await c.call('GET', '/api/me/path-progress');
+      expect(r.status).toBe(200);
+      const best = r.json.attempts as { procedureId: string; mode: string; score: number }[];
+      expect(best.find((b) => b.procedureId === 'nudo' && b.mode === 'evaluacion')?.score).toBe(91); // …pero la ruta lo conserva
+      expect(best.find((b) => b.procedureId === 'punto-simple' && b.mode === 'guiado')?.score).toBe(59);
+      expect(best.some((b) => b.procedureId === 'continua')).toBe(false); // ejemplo: no cuenta
+      expect(best.some((b) => b.procedureId === 'avance')).toBe(false); // en curso: no cuenta
+      expect(r.json.exampleCompleted).toBe(1);
+    });
+    it('el historial omite los intentos sin guardar salvo que se pidan', async () => {
+      const normal = (await c.call('GET', '/api/attempts?mode=guiado')).json.attempts as { status: string }[];
+      expect(normal.every((a) => a.status === 'completado')).toBe(true);
+      const todos = (await c.call('GET', '/api/attempts?mode=guiado&estado=todos')).json.attempts as { procedureId: string }[];
+      expect(todos.some((a) => a.procedureId === 'avance')).toBe(true);
+    });
+    it('el mantenimiento borra solo los intentos sin guardar de más de 7 días', async () => {
+      const longAgo = new Date(Date.now() - 10 * 86400_000);
+      await db.insert(attempts).values([{ userId: uid, procedureId: 'avance', mode: 'practica', status: 'en-curso', startedAt: longAgo }, { userId: uid, procedureId: 'avance', mode: 'evaluacion', status: 'completado', score: 50, startedAt: longAgo, completedAt: longAgo, durationSeconds: 10 }]);
+      const n = await purgeStaleAttempts(db);
+      expect(n).toBeGreaterThanOrEqual(1);
+      const mine = await db.select().from(attempts).where(eq(attempts.userId, uid));
+      expect(mine.some((a) => a.status === 'en-curso' && a.startedAt.getTime() < Date.now() - 7 * 86400_000)).toBe(false);
+      expect(mine.some((a) => a.status === 'completado' && a.score === 50)).toBe(true); // los completados viejos se conservan
+      expect(mine.some((a) => a.procedureId === 'avance' && a.mode === 'guiado' && a.status === 'en-curso')).toBe(true); // el reciente se conserva
+    });
   });
 });

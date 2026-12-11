@@ -111,8 +111,15 @@ export function demoRequest(path: string, method: string, body: unknown): DemoRe
   }
   if (p === '/api/attempts' && method === 'GET') {
     const mode = url.searchParams.get('mode');
-    const rows = attempts.filter((a) => a.userId === me.id && (!mode || a.mode === mode)).sort((x, y) => y.startedAt.getTime() - x.startedAt.getTime());
+    const todos = url.searchParams.get('estado') === 'todos';
+    const rows = attempts.filter((a) => a.userId === me.id && (todos || a.status === 'completado') && (!mode || a.mode === mode)).sort((x, y) => y.startedAt.getTime() - x.startedAt.getTime());
     return ok({ attempts: rows.map(toApi) });
+  }
+  if (p === '/api/me/path-progress') {
+    const mine = attempts.filter((a) => a.userId === me.id && a.status === 'completado' && a.score !== null);
+    const best = new Map<string, number>();
+    for (const a of mine.filter((x) => !x.isExample)) { const k = `${a.procedureId}|${a.mode}`; best.set(k, Math.max(best.get(k) ?? 0, a.score!)); }
+    return ok({ attempts: [...best].map(([k, score]) => { const [procedureId, mode] = k.split('|'); return { procedureId, mode, status: 'completado', score, isExample: false }; }), exampleCompleted: mine.filter((x) => x.isExample).length });
   }
   if (p === '/api/me/analytics') return ok({ analytics: computeAnalytics(attempts.filter((a) => a.userId === me.id), moduleOf) });
 

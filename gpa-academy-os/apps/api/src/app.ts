@@ -115,7 +115,9 @@ export function createApp({ db, secureCookies = process.env.NODE_ENV === 'produc
 
   app.get('/api/attempts', auth, async (c) => {
     const mode = c.req.query('mode');
-    const rows = await db.select().from(attempts).where(and(eq(attempts.userId, c.get('user').id), mode && (MODES as string[]).includes(mode) ? eq(attempts.mode, mode as Mode) : undefined))
+    // Los intentos abandonados sin guardar no son historial: por omisión solo se listan los completados.
+    const all = c.req.query('estado') === 'todos';
+    const rows = await db.select().from(attempts).where(and(eq(attempts.userId, c.get('user').id), all ? undefined : eq(attempts.status, 'completado'), mode && (MODES as string[]).includes(mode) ? eq(attempts.mode, mode as Mode) : undefined))
       .orderBy(desc(attempts.startedAt)).limit(300);
     return c.json({ attempts: rows.map(toApi) });
   });
@@ -125,6 +127,15 @@ export function createApp({ db, secureCookies = process.env.NODE_ENV === 'produc
     if (!isUuid(id)) return c.json({ error: 'Intento no encontrado.' }, 404);
     const [a] = await db.select().from(attempts).where(and(eq(attempts.id, id), eq(attempts.userId, c.get('user').id))).limit(1);
     return a ? c.json({ attempt: toApi(a) }) : c.json({ error: 'Intento no encontrado.' }, 404);
+  });
+
+  // Mejor puntaje por técnica y modo (agregado en la base, sin el tope de 300 intentos del historial): alimenta la ruta de aprendizaje.
+  app.get('/api/me/path-progress', auth, async (c) => {
+    const uid = c.get('user').id;
+    const best = await db.select({ procedureId: attempts.procedureId, mode: attempts.mode, score: sql<number>`max(${attempts.score})` }).from(attempts)
+      .where(and(eq(attempts.userId, uid), eq(attempts.status, 'completado'), eq(attempts.isExample, false), sql`${attempts.score} is not null`)).groupBy(attempts.procedureId, attempts.mode);
+    const [ex] = await db.select({ n: sql<number>`count(*)::int` }).from(attempts).where(and(eq(attempts.userId, uid), eq(attempts.status, 'completado'), eq(attempts.isExample, true)));
+    return c.json({ attempts: best.map((b) => ({ procedureId: b.procedureId, mode: b.mode, status: 'completado', score: Number(b.score), isExample: false })), exampleCompleted: ex?.n ?? 0 });
   });
 
   app.get('/api/me/analytics', auth, async (c) => {

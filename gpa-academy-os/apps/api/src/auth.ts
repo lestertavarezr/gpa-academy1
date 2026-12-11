@@ -1,10 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, eq, gt, lt, lte } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Db } from './db/client';
-import { sessions, users, type User } from './db/schema';
+import { attempts, sessions, users, type User } from './db/schema';
 
 export const COOKIE = 'gpa_session';
 export const SESSION_DAYS = 7;
@@ -80,5 +80,11 @@ export function clientIp(c: Context): string {
 /** Borra las sesiones vencidas (la tabla no debe crecer sin límite). Devuelve cuántas se eliminaron. */
 export async function purgeExpiredSessions(db: Db): Promise<number> {
   const gone = await db.delete(sessions).where(lte(sessions.expiresAt, new Date())).returning({ id: sessions.id });
+  return gone.length;
+}
+
+/** Borra los intentos que se abrieron y nunca se guardaron en más de 7 días (no tienen puntaje ni historial). */
+export async function purgeStaleAttempts(db: Db, days = 7): Promise<number> {
+  const gone = await db.delete(attempts).where(and(eq(attempts.status, 'en-curso'), lt(attempts.startedAt, new Date(Date.now() - days * 86400_000)))).returning({ id: attempts.id });
   return gone.length;
 }
