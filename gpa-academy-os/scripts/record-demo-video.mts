@@ -52,8 +52,8 @@ const OVERLAY_JS = String.raw`(function () {
       "#gpa-cur{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;display:none;transform:translate(-5px,-3px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}",
       "#gpa-cur.dn svg{transform:scale(.78)}",
       "#gpa-cur.dn:after{content:'';position:absolute;left:-10px;top:-8px;width:34px;height:34px;border-radius:50%;background:rgba(230,197,106,.35);border:2px solid #e6c56a}",
-      "#gpa-cap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:2147483646;max-width:78%;text-align:center;padding:10px 20px;border-radius:14px;background:rgba(7,20,38,.9);border:1px solid rgba(0,194,209,.5);color:#fff;font:500 21px 'IBM Plex Sans',sans-serif;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}",
-      "#gpa-card{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px;background:radial-gradient(circle at 50% 38%,#16406a,#071426 70%);color:#fff;font-family:'Outfit','IBM Plex Sans',sans-serif}",
+      "#gpa-cap{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;max-width:78%;text-align:center;padding:10px 20px;border-radius:14px;background:rgba(7,20,38,.9);border:1px solid rgba(0,194,209,.5);color:#fff;font:500 21px 'IBM Plex Sans',sans-serif;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}",
+      "#gpa-card{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;pointer-events:none;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px;background:radial-gradient(circle at 50% 38%,#16406a,#071426 70%);color:#fff;font-family:'Outfit','IBM Plex Sans',sans-serif}",
       "#gpa-card h1{font-size:68px;font-weight:600;letter-spacing:.02em;margin:0} #gpa-card h1 b{color:#00C2D1}",
       "#gpa-card p{font-size:26px;margin:18px 0 0;color:#cfe6ff;max-width:980px;line-height:1.35;font-family:'IBM Plex Sans',sans-serif}",
       "#gpa-card small{margin-top:36px;font-size:17px;color:#e6c56a;max-width:940px;line-height:1.5;font-family:'IBM Plex Sans',sans-serif}"
@@ -269,7 +269,7 @@ async function main() {
   await browser.close();
 }
 
-await main();
+await main().catch(async (e) => { if (process.env.FAIL_SHOT) await page.screenshot({ path: process.env.FAIL_SHOT }).catch(() => {}); throw e; });
 log(`${frames.length} cuadros`);
 // ---------------------------------------------------------------- ensamblado
 const list = frames.map((f) => `file '${f.file}'\nduration ${Math.max(f.dur, 1 / 60).toFixed(4)}`).join('\n') + `\nfile '${frames[frames.length - 1].file}'\n`;
