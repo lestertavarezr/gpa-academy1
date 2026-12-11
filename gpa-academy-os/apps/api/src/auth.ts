@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Db } from './db/client';
@@ -75,4 +75,10 @@ export function clientIp(c: Context): string {
   if (xf) return xf;
   const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined;
   return env?.incoming?.socket?.remoteAddress ?? 'local';
+}
+
+/** Borra las sesiones vencidas (la tabla no debe crecer sin límite). Devuelve cuántas se eliminaron. */
+export async function purgeExpiredSessions(db: Db): Promise<number> {
+  const gone = await db.delete(sessions).where(lte(sessions.expiresAt, new Date())).returning({ id: sessions.id });
+  return gone.length;
 }

@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: gpa_local_dev
       POSTGRES_DB: gpa_academy
     ports:
-      - "54329:5432"
+      - "127.0.0.1:54329:5432" # solo accesible desde esta computadora (la contraseña de desarrollo es conocida)
     volumes:
       - gpa_pgdata:/var/lib/postgresql/data
     healthcheck:

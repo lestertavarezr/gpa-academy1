@@ -44,8 +44,9 @@ export function SutureScene({ def, tissue = 'piel', passes, pending, loops, appr
   const woundGeo = useMemo(() => new THREE.PlaneGeometry(60, Math.max(0.01, e * 2)), [e]);
   const needle = (() => {
     if (needleT === null || !passes.length) return null;
-    const i = Math.min(passes.length - 1, Math.floor(needleT));
-    const f = needleT >= passes.length ? 1 : needleT - i;
+    const i = Math.max(0, Math.min(passes.length - 1, Math.floor(needleT)));
+    if (!passes[i]) return null;
+    const f = needleT >= passes.length ? 1 : Math.max(0, needleT - i);
     const path = pathOf(passes[i]);
     const j = Math.min(path.length - 1, Math.round(f * (path.length - 1))), j0 = Math.max(0, j - 1), j1 = Math.min(path.length - 1, j0 + 1);
     return { at: path[j], heading: Math.atan2(path[j1][1] - path[j0][1], path[j1][0] - path[j0][0]) };

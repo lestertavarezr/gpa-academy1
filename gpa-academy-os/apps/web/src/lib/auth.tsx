@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, ApiError } from './api';
+import { api, ApiError, UNAUTHORIZED_EVENT } from './api';
 
 export type Role = 'student' | 'instructor' | 'admin';
 export interface AuthUser { id: string; email: string; name: string; role: Role; isExample: boolean }
@@ -20,6 +20,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     api<{ user: AuthUser }>('/api/auth/me').then((r) => setUser(r.user)).catch((e) => { if (!(e instanceof ApiError) || e.status !== 401) console.warn(e); }).finally(() => setLoading(false));
+  }, []);
+
+  // Si el servidor responde 401 en medio del uso, la sesión venció: se vuelve al inicio de sesión.
+  useEffect(() => {
+    const off = () => setUser(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, off);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, off);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => { setUser((await api<{ user: AuthUser }>('/api/auth/login', { method: 'POST', body: { email, password } })).user); }, []);

@@ -4,7 +4,8 @@ import { FLAP_MODELS, evaluateAttempt, referenceSubmission, SUTURE_SPECS } from 
 import { createApp } from './app';
 import { connect } from './db/client';
 import { runMigrations } from './db/migrate';
-import { attempts, users } from './db/schema';
+import { attempts, sessions, users } from './db/schema';
+import { purgeExpiredSessions } from './auth';
 import { syncProcedures } from './procedures';
 import { seed, DEMO_PASSWORD } from './db/seed';
 
@@ -216,5 +217,31 @@ describe('roles y datos de ejemplo', () => {
       codes.push(res.status);
     }
     expect(codes).toEqual([401, 401, 401, 429, 429]);
+  });
+
+  it('rechaza contraseñas de más de 72 bytes (bcrypt las truncaría en silencio)', async () => {
+    const c = new Client();
+    const r = await c.call('POST', '/api/auth/register', { name: 'Larga', email: `larga.${stamp}@prueba.example`, password: 'á'.repeat(40) });
+    expect(r.status).toBe(400);
+    expect(r.json.error).toMatch(/72 bytes/);
+    const ok = await c.call('POST', '/api/auth/register', { name: 'Justa', email: `justa.${stamp}@prueba.example`, password: 'a'.repeat(72) });
+    expect(ok.status).toBe(201);
+  });
+
+  it('corta cuerpos de más de 512 KB con 413', async () => {
+    const c = new Client();
+    const r = await c.call('POST', '/api/auth/login', { email: 'x@y.example', password: 'x'.repeat(600 * 1024) });
+    expect(r.status).toBe(413);
+  });
+
+  it('limpia las sesiones vencidas y respeta las vigentes', async () => {
+    const [u] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const past = new Date(Date.now() - 3600_000), future = new Date(Date.now() + 3600_000);
+    await db.insert(sessions).values([{ userId: u.id, tokenHash: `vencida-${stamp}`, expiresAt: past }, { userId: u.id, tokenHash: `vigente-${stamp}`, expiresAt: future }]);
+    const n = await purgeExpiredSessions(db);
+    expect(n).toBeGreaterThanOrEqual(1);
+    const left = await db.select().from(sessions).where(eq(sessions.userId, u.id));
+    expect(left.some((x) => x.tokenHash === `vencida-${stamp}`)).toBe(false);
+    expect(left.some((x) => x.tokenHash === `vigente-${stamp}`)).toBe(true);
   });
 });

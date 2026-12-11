@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { EDUCATIONAL_NOTICE, LIBRARY, LIBRARY_BY_ID, MODES, evaluateAttempt, moduleOf, sanitizeActions, type Mode } from '@gpa/shared';
 import { clientIp, createSession, destroySession, hashPassword, publicUser, rateLimiter, requireAuth, requireRole, verifyPassword, DUMMY_HASH, type Env } from './auth';
 import { computeAnalytics, MAX_ATTEMPT_SECONDS, type AttemptRow } from './analytics';
@@ -21,6 +22,8 @@ export function createApp({ db, secureCookies = process.env.NODE_ENV === 'produc
   const limit = rateLimiter(rateLimitPerMinute);
   const auth = requireAuth(db);
 
+  // Las entregas de intentos pesan unos pocos KB: 512 KB es de sobra y corta cuerpos abusivos.
+  app.use('/api/*', bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: 'La solicitud es demasiado grande.' }, 413) }));
   app.use('*', async (c, next) => {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
@@ -41,7 +44,9 @@ export function createApp({ db, secureCookies = process.env.NODE_ENV === 'produc
     const name = String(b.name ?? '').trim(), email = String(b.email ?? '').trim().toLowerCase(), password = String(b.password ?? '');
     if (name.length < 2 || name.length > 120) return c.json({ error: 'Escribe tu nombre (2 a 120 caracteres).' }, 400);
     if (!EMAIL.test(email) || email.length > 200) return c.json({ error: 'El correo no es válido.' }, 400);
-    if (password.length < 8 || password.length > 200) return c.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
+    if (password.length < 8) return c.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
+    // bcrypt solo usa los primeros 72 bytes: se rechaza en vez de truncar en silencio.
+    if (Buffer.byteLength(password, 'utf8') > 72) return c.json({ error: 'La contraseña es demasiado larga (máximo 72 bytes, unos 70 caracteres).' }, 400);
     const exists = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
     if (exists.length) return c.json({ error: 'Ya existe una cuenta con ese correo.' }, 409);
     // El alta pública solo crea estudiantes, aunque el cliente envíe otro rol.

@@ -99,7 +99,7 @@ export function useSutureLab(id: string, initialMode: Mode) {
     if (!anim.running) return;
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; // el sello de rAF puede ser anterior a performance.now(): nunca retroceder
       setAnim((a) => (!a.running || a.paused ? a : { ...a, t: Math.min(passes.length, a.t + (dt * a.speed) / 1.6), running: a.t + (dt * a.speed) / 1.6 < passes.length }));
       raf = requestAnimationFrame(tick);
     };

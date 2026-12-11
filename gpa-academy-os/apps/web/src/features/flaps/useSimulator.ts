@@ -77,7 +77,7 @@ export function useFlapSimulator(id: string, initialMode: Mode) {
     if (!anim.running) return;
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; // el sello de rAF puede ser anterior a performance.now(): nunca retroceder
       setAnim((a) => {
         if (!a.running || a.paused) return a;
         if (a.kind === 'incision') { const inc = Math.min(1, a.inc + (dt * a.speed) / 2.4); return { ...a, inc, running: inc < 1 }; }

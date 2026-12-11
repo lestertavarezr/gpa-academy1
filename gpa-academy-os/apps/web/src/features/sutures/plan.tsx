@@ -32,8 +32,9 @@ export function SuturePlan({ def, tissue = 'piel', passes, pending, loops, appro
   const e = EDGE - approach / 2;
   const needle = (() => {
     if (needleT === null || !passes.length) return null;
-    const i = Math.min(passes.length - 1, Math.floor(needleT));
-    const f = needleT >= passes.length ? 1 : needleT - i;
+    const i = Math.max(0, Math.min(passes.length - 1, Math.floor(needleT)));
+    if (!passes[i]) return null;
+    const f = needleT >= passes.length ? 1 : Math.max(0, needleT - i);
     const path = needlePath(passes[i]);
     const q = path[Math.min(path.length - 1, Math.round(f * (path.length - 1)))];
     const p = V({ x: q.x, y: q.y }, approach);
