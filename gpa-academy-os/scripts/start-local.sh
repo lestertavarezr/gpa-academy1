@@ -28,11 +28,25 @@ c.connect().then(()=>c.end()).then(()=>process.exit(0)).catch(()=>process.exit(1
 PORT_DB="$(node -p 'new URL(process.env.DATABASE_URL).port || 5432')"
 HOST_DB="$(node -p 'new URL(process.env.DATABASE_URL).hostname')"
 
+docker_up() { docker info >/dev/null 2>&1; }
+
 start_with_docker() {
-  command -v docker >/dev/null && docker info >/dev/null 2>&1 || return 1
+  command -v docker >/dev/null || return 1
+  if ! docker_up; then
+    # Docker está instalado pero apagado. En macOS se intenta abrir Docker Desktop y se espera a que responda.
+    if [ "$(uname)" = "Darwin" ] && [ -d "/Applications/Docker.app" ]; then
+      say "Docker está instalado pero apagado: abriendo Docker Desktop (puede tardar hasta 2 minutos)…"
+      open -a Docker >/dev/null 2>&1 || true
+      for _ in $(seq 1 60); do docker_up && break; sleep 2; done
+    fi
+    if ! docker_up; then
+      printf '\033[33m!\033[0m %s\n' "Docker está instalado pero no responde. Abre Docker Desktop, espera a que diga que está activo y vuelve a correr: npm run start:local" >&2
+      return 1
+    fi
+  fi
   say "Levantando PostgreSQL 16 con Docker Compose…"
   docker compose up -d db >/dev/null 2>&1 || docker-compose up -d db >/dev/null 2>&1 || return 1
-  for _ in $(seq 1 40); do db_ready && return 0; sleep 1; done
+  for _ in $(seq 1 60); do db_ready && return 0; sleep 1; done
   return 1
 }
 
@@ -65,8 +79,14 @@ start_with_local_postgres() {
 if db_ready; then
   say "PostgreSQL ya responde en $HOST_DB:$PORT_DB."
 else
-  start_with_docker || start_with_local_postgres || die "No pude levantar PostgreSQL. Instala Docker, o PostgreSQL 16 (initdb), o apunta DATABASE_URL a una base existente."
+  start_with_docker || start_with_local_postgres || die "No pude levantar PostgreSQL. Opciones: abre Docker Desktop y reintenta; o instala PostgreSQL 16 (en macOS: brew install postgresql@16); o apunta DATABASE_URL a una base existente (ver .env.example)."
 fi
+
+# Los puertos de la API y la web deben estar libres (Vite usa strictPort y fallaría con un mensaje poco claro).
+port_busy() { node -e "const n=require('net');const s=n.createServer();s.once('error',()=>process.exit(0));s.once('listening',()=>s.close(()=>process.exit(1)));s.listen(+process.argv[1],'127.0.0.1')" "$1"; }
+for p in "$API_PORT" "$WEB_PORT"; do
+  if port_busy "$p"; then die "El puerto $p ya está en uso. Cierra el programa que lo usa (¿otra copia de la app?) o cambia API_PORT/WEB_PORT en .env."; fi
+done
 
 say "Aplicando migraciones…"; npm run --silent db:migrate
 say "Cargando datos de ejemplo…"; npm run --silent db:seed
