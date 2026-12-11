@@ -193,3 +193,26 @@ test.describe('diseño del laboratorio', () => {
     await expect(page.getByTestId('tendon-plano')).toHaveCount(0);
   });
 });
+
+test.describe('revisión clínica', () => {
+  test('los colgajos de comparación con una figura avisan; los construidos por reglas no', async ({ page }) => {
+    await login(page);
+    await page.goto('/app/laboratorio/dufourmentel?vista=plano');
+    await expect(page.getByTestId('aviso-figura')).toContainText('Figura de referencia');
+    await page.goto('/app/laboratorio/limberg?vista=plano');
+    await expect(page.getByTestId('consigna')).toBeVisible();
+    await expect(page.getByTestId('aviso-figura')).toHaveCount(0);
+  });
+
+  test('la W-plastia y Webster 30° son solo de catálogo, con su descripción corregida', async ({ page }) => {
+    await login(page);
+    for (const id of ['w-plastia', 'webster-30']) {
+      await page.goto(`/app/laboratorio/${id}`);
+      await expect(page.getByText('Esta técnica no tiene simulador')).toBeVisible();
+    }
+    await page.goto('/app/tecnicas/w-plastia');
+    await expect(page.getByText(/resecan triángulos alternos/)).toBeVisible();
+    await page.goto('/app/tecnicas/donati');
+    await expect(page.getByText(/nombre con el que se conoce el colchonero vertical/)).toBeVisible();
+  });
+});

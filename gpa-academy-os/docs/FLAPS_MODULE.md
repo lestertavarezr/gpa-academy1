@@ -4,11 +4,11 @@ Código: `packages/shared/src/flaps/` (motor y catálogo) · `apps/web/src/featu
 
 ## Cobertura
 
-**39 fichas de colgajo/plastia**: **28 interactivas** y **11 solo catálogo**.
+**39 fichas de colgajo/plastia**: **26 interactivas** y **13 solo catálogo**.
 
 - **8 base** (con construcción propia): Limberg, Z-plastia, avance, rotación, transposición, V-Y, bilobulado, O-Z.
-- **20 añadidas** (motor de ajuste a figura, ver abajo): Dufourmentel, Webster 30°, A-T, H-plastia, W-plastia, Y-V, Z de cuatro colgajos, Z oblicua, Abbe, Rieger, keystone, hélice, Moberg, Karapandzic, bipediculado, avance con triángulo de Burow, nasolabial, pendón, este-oeste, dedo cruzado.
-- **Solo catálogo (11)**: frontal paramediano, DIEP, TRAM, note flap, tenar, isla, línea quebrada, Z de cinco colgajos, Mustardé, glabelar, creciente. Su ficha lo dice y `/app/laboratorio/:id` explica que no hay simulador; la API responde 422 si se intenta abrir un intento.
+- **18 añadidas** (motor de ajuste a figura, ver abajo): Dufourmentel, A-T, H-plastia, Y-V, Z de cuatro colgajos, Z oblicua, Abbe, Rieger, keystone, hélice, Moberg, Karapandzic, bipediculado, avance con triángulo de Burow, nasolabial, pendón, este-oeste, dedo cruzado.
+- **Solo catálogo (13)**: frontal paramediano, DIEP, TRAM, note flap, tenar, isla, línea quebrada, Z de cinco colgajos, Mustardé, glabelar, creciente, y —desde la auditoría clínica— **W-plastia** y **Webster 30°**, cuya figura no las representaba (ver [AUDITORIA_CLINICA.md](AUDITORIA_CLINICA.md)). Su ficha lo dice y `/app/laboratorio/:id` explica que no hay simulador; la API responde 422 si se intenta abrir un intento.
 
 ## Cómo se modela
 
@@ -18,7 +18,7 @@ Cada colgajo es un `FlapModel` (`types.ts`): `caseDef` (defecto, formas fijas, v
 - **Cierre**: fracción del defecto cubierta por las piezas transferidas, muestreada en rejilla de 0,5 mm de la figura.
 - **Limberg**: se prueban las 4 orientaciones válidas y se elige la mejor (`fitRotation`); cualquiera de las cuatro se acepta.
 - **Z-plastia**: factor de alargamiento √(5 − 4·cosθ). En **evaluación** el ángulo queda fijo en 60° (`evaluationParams`); en guiado y práctica se puede elegir.
-- **Motor de ajuste a figura (20 añadidas)**: el polígono inicial es la transformada inversa de un polígono final que cubre el defecto; las marcas del estudiante reemplazan vértices; el control de cada marca es su distancia a la referencia (crédito completo hasta 2 mm de la figura, cero a 8 mm); el cierre es la cobertura del defecto. Es una evaluación de **ajuste a una construcción**, no una simulación biomecánica.
+- **Motor de ajuste a figura (18 añadidas; `figureFit`)**: el polígono inicial es la transformada inversa de un polígono final que cubre el defecto; las marcas del estudiante reemplazan vértices; el control de cada marca es su distancia a la referencia (crédito completo hasta 2 mm de la figura, cero a 8 mm); el cierre es la cobertura del defecto. Es una evaluación de **ajuste a una construcción**, no una simulación biomecánica. Estos colgajos **no derivan su trazado de las reglas de diseño**: cada ficha y el laboratorio lo avisan (`FIGURE_FIT_NOTICE`) para que nadie aprenda el diseño de una figura genérica.
 
 ## Reglas por modo
 
@@ -32,7 +32,7 @@ Cada colgajo es un `FlapModel` (`types.ts`): `caseDef` (defecto, formas fijas, v
 
 ## Verificaciones automáticas
 
-- El diseño de referencia de **los 28** puntúa 100 con cierre 100 en los tres modos.
+- El diseño de referencia de **los 26** puntúa 100 con cierre 100 en los tres modos.
 - Un diseño corrupto, vacío, con marcas fuera de rango o con parámetros hostiles no rompe la evaluación (`sanitizeMarks`).
 - Encuadre: defecto, marcas de referencia, incisiones y piezas en posición final caben en la vista del plano (`view.test.ts`, 30 casos).
 

@@ -54,7 +54,7 @@ describe('ruta de aprendizaje: avance', () => {
   });
   it('dominar todo deja la ruta sin siguiente paso', () => {
     const all = computePathProgress(PATH_STEP_IDS.map((id) => att(id, 'evaluacion', 100)));
-    expect(all.mastered).toBe(55);
+    expect(all.mastered).toBe(53);
     expect(all.next).toBeNull();
   });
 });

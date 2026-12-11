@@ -8,9 +8,9 @@ const FULL = [{ t: 'revisar' }, { t: 'marcar' }, { t: 'confirmar' }, { t: 'mover
 const act = () => FULL.map((a) => ({ ...a })) as never;
 
 describe('catálogo de colgajos', () => {
-  it('tiene 28 interactivos y 11 de catálogo, todos con modelo si son interactivos', () => {
-    expect(FLAP_CATALOG.filter((f) => f.interactive)).toHaveLength(28);
-    expect(FLAP_CATALOG.filter((f) => !f.interactive)).toHaveLength(11);
+  it('tiene 26 interactivos y 13 de catálogo, todos con modelo si son interactivos', () => {
+    expect(FLAP_CATALOG.filter((f) => f.interactive)).toHaveLength(26);
+    expect(FLAP_CATALOG.filter((f) => !f.interactive)).toHaveLength(13);
     for (const f of FLAP_CATALOG) expect(Boolean(FLAP_MODELS[f.id])).toBe(f.interactive);
     expect(new Set(FLAP_CATALOG.map((f) => f.id)).size).toBe(39);
   });

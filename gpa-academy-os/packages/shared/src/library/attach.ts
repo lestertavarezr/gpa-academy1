@@ -1,4 +1,6 @@
 import { FLAP_CATALOG, type Difficulty } from '../flaps/catalog';
+import { FLAP_MODELS } from '../flaps/models';
+import { FIGURE_FIT_NOTICE } from '../flaps/types';
 import { SUTURE_CATALOG } from '../sutures/catalog';
 import type { ModuleId, ReviewStatus } from '../common/types';
 import { TEXTS } from './content';
@@ -24,6 +26,8 @@ export interface LibraryEntry {
 export const EDUCATIONAL_NOTICE =
   'Contenido educativo de simulación sobre una figura de práctica. No sustituye la formación quirúrgica ni constituye una recomendación clínica. Todo el contenido está pendiente de revisión por experto.';
 
+const figureFit = (id: string): boolean => !!FLAP_MODELS[id]?.caseDef(FLAP_MODELS[id].defaultParams).figureFit;
+
 /** Une el catálogo de colgajos y suturas con el texto de cada ficha. */
 export const LIBRARY: LibraryEntry[] = [
   ...FLAP_CATALOG.map((f) => ({ f, module: 'colgajos' as const })),
@@ -34,7 +38,7 @@ export const LIBRARY: LibraryEntry[] = [
   return {
     id: f.id, module, name: f.name, kind: f.kind, specialty: f.specialty, region: f.region, difficulty: f.difficulty,
     interactive: f.interactive, review: f.review, summary: t.description.split('. ')[0].replace(/\.$/, '') + '.',
-    description: t.description, steps: t.steps, notes: t.notes, references: t.references, catalogNote: f.catalogNote,
+    description: t.description, steps: t.steps, notes: figureFit(f.id) ? [FIGURE_FIT_NOTICE, ...t.notes] : t.notes, references: t.references, catalogNote: f.catalogNote,
   };
 });
 

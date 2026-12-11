@@ -38,10 +38,8 @@ const piece = (id: string, label: string, final: Vec2[], tf: Transform, marks: n
 
 const DEFS: AddedDef[] = [
   { id: 'dufourmentel', title: 'Colgajo de Dufourmentel', defect: D6, indicator: 'giro', pieces: [piece('colgajo', 'Colgajo romboidal', RHOMB, rotAbout(RHOMB[0], -90), [1, 2])], markLabels: ['Vértice lateral del colgajo', 'Vértice distal del colgajo'], note: 'Rombo de la figura girado 90° sobre su vértice.', summary: 'Colgajo romboidal de rotación con ángulos abiertos.' },
-  { id: 'webster-30', title: 'Colgajo de Webster 30°', defect: D6, indicator: 'giro', pieces: [piece('colgajo', 'Colgajo', HEX, rotAbout(HEX[0], -90), [2, 3])], markLabels: ['Vértice lateral del colgajo', 'Vértice distal del colgajo'], note: 'Hexágono de la figura girado 90°; el nombre del colgajo no implica un ángulo medido aquí.', summary: 'Variante de colgajo de transposición.' },
   { id: 'a-t', title: 'Plastia A-T', defect: rect(-6, -4, 6, 4), indicator: 'avance', pieces: [piece('superior', 'Colgajo superior', rect(-7, -0.3, 7, 4.3), tr(0, -5), [2, 3]), piece('inferior', 'Colgajo inferior', rect(-7, -4.3, 7, 0.3), tr(0, 5), [0, 1])], markLabels: ['Esquina distal del colgajo superior', 'Esquina distal del colgajo inferior'], note: 'Dos rectángulos avanzan uno hacia el otro.', summary: 'Dos colgajos de avance opuestos.' },
   { id: 'h-plastia', title: 'H-plastia', defect: rect(-4, -6, 4, 6), indicator: 'avance', pieces: [piece('izquierdo', 'Colgajo izquierdo', rect(-4.3, -6.5, 0.3, 6.5), tr(5, 0), [0, 3]), piece('derecho', 'Colgajo derecho', rect(-0.3, -6.5, 4.3, 6.5), tr(-5, 0), [1, 2])], markLabels: ['Esquina distal del colgajo izquierdo', 'Esquina distal del colgajo derecho'], note: 'Dos rectángulos avanzan horizontalmente.', summary: 'Dos colgajos de avance enfrentados formando una H.' },
-  { id: 'w-plastia', title: 'W-plastia', defect: rect(-7, -3, 7, 3), indicator: 'avance', pieces: [piece('zigzag', 'Banda en W', [v(-8, -4), v(8, -4), v(8, 3.2), v(4, 5), v(0, 3.2), v(-4, 5), v(-8, 3.2)], tr(0, -8), [3, 5])], markLabels: ['Pico derecho del W', 'Pico izquierdo del W'], note: 'Banda con borde en zigzag que se desplaza en bloque.', summary: 'Borde en zigzag de la figura; no hay cálculo de cicatriz.' },
   { id: 'y-v', title: 'Plastia Y-V', defect: D6, indicator: 'avance', pieces: [piece('isla', 'Isla', HEX, tr(0, -16), [2, 4])], markLabels: ['Vértice distal derecho', 'Vértice distal izquierdo'], note: 'Isla de la figura desplazada 16 mm.', summary: 'Avance en isla; sin perfusión.' },
   { id: 'abbe', title: 'Colgajo de Abbe', defect: rect(-5, 2, 5, 8), indicator: 'giro', pieces: [piece('colgajo', 'Colgajo de labio', rect(-5, 2, 5, 8), rotAbout(v(0, 0), 180), [0, 1])], markLabels: ['Esquina inferior izquierda del colgajo', 'Esquina inferior derecha del colgajo'], note: 'Giro de 180° sobre el pivote de la figura; sin pedículo vascular.', summary: 'Colgajo de transferencia con giro de 180° (Abbe, 1898).' },
   { id: 'rieger', title: 'Colgajo de Rieger', defect: D6, indicator: 'giro', pieces: [piece('colgajo', 'Colgajo de rotación', ell(10, 6.5), rotAbout(v(-10, 0), -90), [3, 4])], markLabels: ['Punto lateral del colgajo', 'Punto distal del colgajo'], note: 'Elipse de la figura girada 90°.', summary: 'Colgajo de rotación (Rieger, 1967).' },
@@ -96,6 +94,7 @@ function makeAdded(def: AddedDef): FlapModel {
         fixed: [{ id: 'defecto', kind: 'poly', pts: def.defect, role: 'defect', label: 'Defecto' }],
         view, indicator: def.indicator,
         closureHelp: 'Fracción del defecto cubierta por el bloque trasladado.',
+        figureFit: true,
       };
     },
     referenceMarks: () => ref,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { deg, MODE_LABEL, type Mode } from '@gpa/shared';
+import { deg, FIGURE_FIT_NOTICE, MODE_LABEL, type Mode } from '@gpa/shared';
 import { DEMO } from '../../lib/api';
 import { PathNext } from '../../pages/PathPage';
 import { Badge, Button, Notice, Panel } from '../../components/ui';
@@ -78,6 +78,7 @@ export function FlapLab({ id, initialMode, initialView = '3d' }: { id: string; i
       <div className="space-y-4">
         <Panel title={<span>{def.title} <Badge tone="gold">{MODE_LABEL[mode]}</Badge></span>}>
           <p className="text-sm leading-relaxed text-slate-200" data-testid="consigna">{def.instruction}</p>
+          {def.figureFit && <p className="mt-3 rounded-lg border border-gold/30 bg-gold/10 p-2.5 text-xs leading-relaxed text-gold-100" data-testid="aviso-figura">{FIGURE_FIT_NOTICE}</p>}
           {choices && (
             <div className="mt-3 flex items-center gap-2 text-sm">
               <span className="text-slate-300">Ángulo del caso:</span>

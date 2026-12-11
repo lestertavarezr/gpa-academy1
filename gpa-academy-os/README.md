@@ -9,9 +9,9 @@ Todo el texto de la interfaz está en español. Es **material educativo sobre un
 | --- | --- |
 | Acceso (estudiante / instructor / administración), sesión opaca revocable | Funciona |
 | Panel con minutos, intentos, puntajes, habilidades a reforzar | Funciona (con aviso cuando incluye datos de ejemplo) |
-| **Ruta de aprendizaje**: 55 técnicas en 10 niveles, de lo básico a lo complejo, con siguiente paso recomendado | Funciona ([docs/LEARNING_PATH.md](docs/LEARNING_PATH.md)) |
-| Biblioteca: 74 fichas (55 interactivas, 19 solo catálogo), búsqueda y 5 filtros | Funciona |
-| Laboratorio de **colgajos**: 28 interactivos (+11 solo catálogo) | Funciona |
+| **Ruta de aprendizaje**: 53 técnicas en 10 niveles, de lo básico a lo complejo, con siguiente paso recomendado | Funciona ([docs/LEARNING_PATH.md](docs/LEARNING_PATH.md)) |
+| Biblioteca: 74 fichas (53 interactivas, 21 solo catálogo), búsqueda y 5 filtros | Funciona |
+| Laboratorio de **colgajos**: 26 interactivos (+13 solo catálogo) | Funciona |
 | Laboratorio de **suturas**: 27 interactivas (+8 solo catálogo) | Funciona |
 | Evaluaciones, Mi progreso, Cohorte (instructor/admin) | Funciona |
 | Anatomía 3D, Instrumental quirúrgico, Animaciones | **En desarrollo** (pantalla honesta, sin datos simulados) |
@@ -80,7 +80,7 @@ e2e/            Pruebas de humo con Playwright
 docs/           Arquitectura, módulos y estado
 ```
 
-Más: [docs/LEARNING_PATH.md](docs/LEARNING_PATH.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/FLAPS_MODULE.md](docs/FLAPS_MODULE.md) · [docs/SUTURE_MODULE.md](docs/SUTURE_MODULE.md) · [docs/STATUS.md](docs/STATUS.md).
+Más: [docs/AUDITORIA_CLINICA.md](docs/AUDITORIA_CLINICA.md) · [docs/LEARNING_PATH.md](docs/LEARNING_PATH.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/FLAPS_MODULE.md](docs/FLAPS_MODULE.md) · [docs/SUTURE_MODULE.md](docs/SUTURE_MODULE.md) · [docs/STATUS.md](docs/STATUS.md).
 
 ## Seguridad en pocas líneas
 

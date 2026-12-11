@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LEARNING_PATH, MODE_LABEL, STAGE_LABEL, STAGE_MIN, computePathProgress, type Mode, type PathAttempt, type StepProgress } from '@gpa/shared';
+import { LEARNING_PATH, MODE_LABEL, PATH_STEP_IDS, STAGE_LABEL, STAGE_MIN, computePathProgress, type Mode, type PathAttempt, type StepProgress } from '@gpa/shared';
 import { Badge, Bar, Button, Notice, PageHeader, Panel, Spinner, fmtScore } from '../components/ui';
 import { useFetch } from '../lib/useFetch';
 import type { ProcedureCard } from '../lib/types';
@@ -40,7 +40,7 @@ export function PathPage() {
 
   return (
     <>
-      <PageHeader title="Ruta de aprendizaje" subtitle="Las 55 técnicas interactivas, ordenadas de lo más básico a lo más complejo, en 10 niveles. La ruta recomienda un orden; puedes abrir cualquier técnica cuando quieras." />
+      <PageHeader title="Ruta de aprendizaje" subtitle={`Las ${PATH_STEP_IDS.length} técnicas interactivas, ordenadas de lo más básico a lo más complejo, en ${LEARNING_PATH.length} niveles. La ruta recomienda un orden; puedes abrir cualquier técnica cuando quieras.`} />
       <Notice tone="warn" className="mb-5" title="Orden didáctico, no currículo clínico">El orden y los umbrales de la ruta son una propuesta pendiente de revisión por el cirujano responsable. Son para practicar sobre una figura de práctica y no constituyen una recomendación clínica.</Notice>
       {loading && <Spinner />}{error && <Notice tone="error">{error}</Notice>}
       {!loading && (

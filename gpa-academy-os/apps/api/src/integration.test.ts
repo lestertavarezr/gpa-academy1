@@ -80,10 +80,10 @@ describe('API de GPA ACADEMY OS', () => {
     expect(r.json.user.email).toBe(email);
   });
 
-  it('el catálogo expone 74 técnicas con 55 interactivas', async () => {
+  it('el catálogo expone 74 técnicas con 53 interactivas', async () => {
     const r = await student.call('GET', '/api/procedures');
     expect(r.json.procedures).toHaveLength(74);
-    expect(r.json.procedures.filter((p: { interactive: boolean }) => p.interactive)).toHaveLength(55);
+    expect(r.json.procedures.filter((p: { interactive: boolean }) => p.interactive)).toHaveLength(53);
     expect(r.json.procedures.every((p: { review: string }) => p.review === 'pendiente')).toBe(true);
     expect((await student.call('GET', '/api/procedures/limberg')).json.procedure.steps.length).toBeGreaterThan(0);
     expect((await student.call('GET', '/api/procedures/no-existe')).status).toBe(404);

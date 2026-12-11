@@ -2,7 +2,7 @@
 
 Código: `packages/shared/src/learning/path.ts` (datos y cálculo) · `apps/web/src/pages/PathPage.tsx` (pantalla `/app/ruta`).
 
-Las **55 técnicas interactivas** (28 colgajos y 27 suturas) en **10 niveles**, de lo más básico a lo más complejo. El orden es una **propuesta didáctica pendiente de revisión por el cirujano responsable**: no es un currículo quirúrgico ni una recomendación clínica.
+Las **53 técnicas interactivas** (26 colgajos y 27 suturas) en **10 niveles**, de lo más básico a lo más complejo. El orden es una **propuesta didáctica pendiente de revisión por el cirujano responsable**: no es un currículo quirúrgico ni una recomendación clínica.
 
 ## Criterio de orden
 
@@ -41,9 +41,9 @@ Cada técnica tiene tres escalones; se logra uno con el puntaje mínimo de su mo
 5. **Colgajos de avance** — Diseñar colgajos que se deslizan hacia el defecto: de un pedículo, bipediculados, en isla y opuestos.
    `burow` → `bipediculado` → `v-y` → `y-v` → `keystone` → `a-t` → `h-plastia` → `este-oeste`
 6. **Rotación, transposición y plastias en Z** — Trabajar los colgajos que giran sobre un pivote y las plastias que redistribuyen tensión.
-   `rotacion` → `transposicion` → `z-oblicua` → `w-plastia` → `limberg` → `dufourmentel` → `o-z`
+   `rotacion` → `transposicion` → `z-oblicua` → `limberg` → `dufourmentel` → `o-z`
 7. **Colgajos complejos de cara** — Combinar giro y avance en figuras de varios lóbulos o con trayecto largo (nivel avanzado).
-   `z-cuatro` → `helice` → `webster-30` → `nasolabial` → `banner` → `bilobulado` → `rieger`
+   `z-cuatro` → `helice` → `nasolabial` → `banner` → `bilobulado` → `rieger`
 8. **Labio y mano** — Colgajos de regiones pequeñas y de alta exigencia en el diseño (nivel avanzado).
    `abbe` → `karapandzic` → `moberg` → `dedo-cruzado`
 9. **Suturas avanzadas** — Patrones que combinan lados, profundidades y bloqueos: esquina, Allgöwer-Donati, interrumpida, polea y dos fases.
@@ -54,4 +54,5 @@ Cada técnica tiene tres escalones; se logra uno con el puntaje mínimo de su mo
 ## Límites
 
 - El orden y los umbrales no están validados por un experto (el contenido sigue marcado como *pendiente*).
-- El avance se calcula en el navegador a partir de los intentos del usuario (`GET /api/attempts`); no hay todavía certificados ni asignación de la ruta por instructores.
+- El avance se calcula en el servidor (`GET /api/me/path-progress`, mejor puntaje por técnica y modo); no hay todavía certificados ni asignación de la ruta por instructores.
+- La W-plastia y el colgajo de Webster 30° salieron de la ruta al pasar a catálogo (ver [AUDITORIA_CLINICA.md](AUDITORIA_CLINICA.md)).

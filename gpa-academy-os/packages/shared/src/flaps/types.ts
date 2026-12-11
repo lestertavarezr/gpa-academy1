@@ -48,7 +48,11 @@ export interface FlapCaseDef {
   indicator: IndicatorKind;
   /** Texto del cierre para la ayuda de pantalla. */
   closureHelp: string;
+  /** Ejercicio de comparación con una figura guardada (no se deriva el trazado del colgajo a partir de sus reglas). */
+  figureFit?: boolean;
 }
+
+export const FIGURE_FIT_NOTICE = 'Figura de referencia: el programa compara tus marcas con un dibujo guardado y traslada el bloque de forma rígida. No deriva el trazado real de este colgajo a partir de sus reglas de diseño; sirve para practicar la lectura del movimiento, no para aprender el diseño.';
 
 export interface FlapModel {
   id: string;

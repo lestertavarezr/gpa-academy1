@@ -6,7 +6,7 @@ test.describe('ruta de aprendizaje', () => {
     await registerFresh(page);
     await page.getByRole('link', { name: 'Ruta de aprendizaje' }).first().click();
     await expect(page).toHaveURL(/\/app\/ruta$/);
-    await expect(page.getByTestId('ruta-dominadas')).toHaveText('0/55');
+    await expect(page.getByTestId('ruta-dominadas')).toHaveText('0/53');
     for (let n = 1; n <= 10; n++) await expect(page.getByTestId(`nivel-${n}`)).toBeVisible();
     // lo primero es lo más básico: el nudo, en modo guiado
     const siguiente = page.getByTestId('ruta-siguiente');
@@ -29,11 +29,11 @@ test.describe('ruta de aprendizaje', () => {
     await expect(page.getByTestId('ruta-tras-guardar')).toContainText('Siguiente en la ruta: Punto simple');
 
     await page.goto('/app/ruta');
-    await expect(page.getByTestId('ruta-dominadas')).toHaveText('1/55');
+    await expect(page.getByTestId('ruta-dominadas')).toHaveText('1/53');
     await expect(page.getByTestId('ruta-siguiente')).toContainText('Punto simple');
     // el panel resume el avance
     await page.goto('/app');
-    await expect(page.getByTestId('tarjeta-ruta')).toContainText('1 de 55');
+    await expect(page.getByTestId('tarjeta-ruta')).toContainText('1 de 53');
   });
 
   test('los intentos de ejemplo no cuentan para la ruta', async ({ page }) => {

@@ -81,6 +81,6 @@ Ver [LEARNING_PATH.md](LEARNING_PATH.md). El avance es una función pura de `pac
 
 ## Pruebas
 
-- **Vitest** (188): motor compartido (flaps 72 + encuadre 30, suturas 45, biblioteca 4, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (29).
-- **Playwright** (17): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, la disposición del laboratorio (acciones y medidas pegadas al simulador), el tendón del Kessler, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
+- **Vitest** (190): motor compartido (flaps 72 + encuadre 30, suturas 45, biblioteca 12 —incluye regresiones de la revisión clínica—, ruta de aprendizaje 8) e integración de la API contra PostgreSQL real (29).
+- **Playwright** (19): acceso y roles, aviso de ejemplo, biblioteca, recorrido de un colgajo y una sutura con puntaje del servidor, reglas de cada modo, clic en 3D, móvil, la disposición del laboratorio (acciones y medidas pegadas al simulador), el tendón del Kessler, los avisos de la revisión clínica, y la ruta de aprendizaje (usuario nuevo que domina el nudo y avanza al siguiente paso).
 - **CI**: `.github/workflows/gpa-academy-os.yml` (PostgreSQL 16 como servicio): tipos, Vitest, build, Playwright.

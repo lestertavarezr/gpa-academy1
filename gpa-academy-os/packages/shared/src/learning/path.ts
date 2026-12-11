@@ -1,7 +1,7 @@
 import type { Mode } from '../common/types';
 
 /**
- * Ruta de aprendizaje: las 55 técnicas interactivas ordenadas de lo más básico a lo más complejo.
+ * Ruta de aprendizaje: las técnicas interactivas ordenadas de lo más básico a lo más complejo.
  *
  * Criterio de orden (propuesto, pendiente de revisión por el cirujano responsable):
  *  1. la dificultad de cada ficha nunca baja a lo largo de la ruta (básica → intermedia → avanzada);
@@ -30,9 +30,9 @@ export const LEARNING_PATH: PathLevel[] = [
   { id: 'n5', number: 5, title: 'Colgajos de avance', goal: 'Diseñar colgajos que se deslizan hacia el defecto: de un pedículo, bipediculados, en isla y opuestos.',
     steps: ['burow', 'bipediculado', 'v-y', 'y-v', 'keystone', 'a-t', 'h-plastia', 'este-oeste'] },
   { id: 'n6', number: 6, title: 'Rotación, transposición y plastias en Z', goal: 'Trabajar los colgajos que giran sobre un pivote y las plastias que redistribuyen tensión.',
-    steps: ['rotacion', 'transposicion', 'z-oblicua', 'w-plastia', 'limberg', 'dufourmentel', 'o-z'] },
+    steps: ['rotacion', 'transposicion', 'z-oblicua', 'limberg', 'dufourmentel', 'o-z'] },
   { id: 'n7', number: 7, title: 'Colgajos complejos de cara', goal: 'Combinar giro y avance en figuras de varios lóbulos o con trayecto largo (nivel avanzado).',
-    steps: ['z-cuatro', 'helice', 'webster-30', 'nasolabial', 'banner', 'bilobulado', 'rieger'] },
+    steps: ['z-cuatro', 'helice', 'nasolabial', 'banner', 'bilobulado', 'rieger'] },
   { id: 'n8', number: 8, title: 'Labio y mano', goal: 'Colgajos de regiones pequeñas y de alta exigencia en el diseño (nivel avanzado).',
     steps: ['abbe', 'karapandzic', 'moberg', 'dedo-cruzado'] },
   { id: 'n9', number: 9, title: 'Suturas avanzadas', goal: 'Patrones que combinan lados, profundidades y bloqueos: esquina, Allgöwer-Donati, interrumpida, polea y dos fases.',
