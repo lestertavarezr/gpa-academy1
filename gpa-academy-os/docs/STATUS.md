@@ -1,6 +1,6 @@
 # Estado
 
-Última verificación: `npm run typecheck`, `npm test` (190 pruebas) y `npm run build` limpios; Playwright 19/19 contra la app corriendo con PostgreSQL 16 real.
+Última verificación: `npm run typecheck`, `npm test` (197 pruebas) y `npm run build` limpios; Playwright 22/22 contra la app corriendo con PostgreSQL 16 real.
 
 ## Hecho
 
