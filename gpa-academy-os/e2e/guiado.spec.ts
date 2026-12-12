@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test';
+import { login } from './helpers';
+
+type Pt = { x: number; y: number };
+type Api = { proyectar: (p: Pt) => [number, number]; trazo: Pt[]; piezas: { poly: Pt[]; transform: { kind: 'rotate'; pivot: Pt; angle: number } | { kind: 'translate'; vec: Pt } }[] };
+
+const api = (page: Page) => page.evaluate(() => { const a = (document.querySelector('canvas') as unknown as { __guiado: { trazo: unknown; piezas: unknown } }).__guiado; return { trazo: a.trazo, piezas: a.piezas }; }) as Promise<Pick<Api, 'trazo' | 'piezas'>>;
+const proj = (page: Page, p: Pt) => page.evaluate((q) => (document.querySelector('canvas') as unknown as { __guiado: Api }).__guiado.proyectar(q), p);
+
+async function abrir(page: Page, id: string) {
+  await login(page);
+  await page.goto(`/app/laboratorio/${id}`);
+  await expect(page.getByTestId('escenario-guiado')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30_000 });
+  await page.waitForTimeout(2500); // carga del modelo de cabeza y primer fotograma
+}
+
+async function hastaIncision(page: Page) {
+  await page.getByTestId('paso-siguiente').click();
+  for (let i = 0; i < 3; i++) await page.getByTestId('plan-siguiente').click();
+  await expect(page.getByTestId('titulo-paso')).toHaveText('Traza la incisión');
+}
+
+test.describe('práctica guiada sobre la cabeza', () => {
+  test('Z-plastia: se corta, levanta, gira y sutura con gestos de ratón, y luego se responde la comprobación', async ({ page }) => {
+    await abrir(page, 'z-plastia');
+    await expect(page.getByTestId('contador-paso')).toHaveText('01 / 09');
+    await expect(page.getByTestId('herramienta-scalpel')).toBeDisabled();
+    await page.getByTestId('angulo-45').click(); // el ángulo del caso se elige en el plan y reinicia el recorrido
+    await page.getByTestId('angulo-60').click();
+    await hastaIncision(page);
+    await expect(page.getByTestId('herramienta-scalpel')).toHaveAttribute('aria-pressed', 'true');
+
+    const { trazo, piezas } = await api(page);
+    // Incisión: se arrastra el bisturí sobre la línea; el avance se mide y no se puede saltar un tramo.
+    const pts: Pt[] = [];
+    for (let i = 0; i < trazo.length - 1; i++) for (let k = 0; k < 12; k++) pts.push({ x: trazo[i].x + ((trazo[i + 1].x - trazo[i].x) * k) / 12, y: trazo[i].y + ((trazo[i + 1].y - trazo[i].y) * k) / 12 });
+    pts.push(trazo[trazo.length - 1]);
+    const [sx, sy] = await proj(page, pts[0]);
+    await page.mouse.move(sx, sy); await page.mouse.down();
+    for (const q of pts) { const [x, y] = await proj(page, q); await page.mouse.move(x, y, { steps: 2 }); }
+    await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Levanta los colgajos', { timeout: 10_000 });
+
+    // Levantar con las pinzas.
+    const poly = piezas[0].poly; const cen = { x: poly.reduce((a, c) => a + c.x, 0) / poly.length, y: poly.reduce((a, c) => a + c.y, 0) / poly.length };
+    const [cx, cy] = await proj(page, cen);
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    await page.mouse.move(cx, cy - 90, { steps: 8 });
+    const mid = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    expect(mid).toBeGreaterThan(30); expect(mid).toBeLessThan(90);
+    await page.mouse.move(cx, cy - 230, { steps: 10 }); await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Gira los colgajos', { timeout: 10_000 });
+
+    // Girar: el puntero recorre el arco alrededor del pivote (ida hasta la mitad, vuelta parcial y ida completa).
+    const t = piezas[0].transform; if (t.kind !== 'rotate') throw new Error('Z-plastia debe girar');
+    const R = Math.hypot(cen.x - t.pivot.x, cen.y - t.pivot.y), a0 = Math.atan2(cen.y - t.pivot.y, cen.x - t.pivot.x);
+    const at = async (f: number) => proj(page, { x: t.pivot.x + R * Math.cos(a0 + t.angle * f), y: t.pivot.y + R * Math.sin(a0 + t.angle * f) });
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let i = 1; i <= 25; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
+    await expect(page.getByTestId('progreso-valor')).toContainText('90°');
+    for (let i = 24; i >= 15; i--) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); } // retroceder deshace
+    const back = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    expect(back).toBeLessThan(90);
+    for (let i = 15; i <= 50; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
+    await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Fija con puntos', { timeout: 10_000 });
+
+    // Sutura: solo el siguiente punto está activo, y hay que colocarlos en orden.
+    const n = await page.locator('[data-testid^="punto-"]').count();
+    expect(n).toBeGreaterThanOrEqual(6);
+    await expect(page.getByTestId('punto-1')).toBeEnabled();
+    await expect(page.getByTestId('punto-2')).toBeDisabled();
+    for (let i = 1; i <= n; i++) await page.getByTestId(`punto-${i}`).click();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado', { timeout: 10_000 });
+
+    await page.getByTestId('respuesta-1').click();
+    await expect(page.getByTestId('respuesta-texto')).toContainText('No:');
+    await page.getByTestId('respuesta-0').click();
+    await expect(page.getByTestId('respuesta-texto')).toContainText('Correcto');
+    await page.getByTestId('paso-siguiente').click();
+    await expect(page.getByTestId('terminado')).toBeVisible();
+    await expect(page.getByTestId('terminado')).toContainText('no genera puntaje');
+  });
+
+  test('colgajo de rotación con teclado: deshacer, reiniciar y vista oblicua', async ({ page }) => {
+    await abrir(page, 'rotacion');
+    await hastaIncision(page);
+    const escenario = page.getByTestId('escenario-guiado');
+    await escenario.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    const v1 = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    expect(v1).toBeGreaterThan(0);
+    await page.keyboard.press('ArrowLeft');
+    const v2 = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    expect(v2).toBeLessThan(v1);
+    await page.getByTestId('guiado-deshacer').click();
+    await expect(page.getByTestId('progreso-valor')).toHaveText('0 %');
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Levanta el colgajo', { timeout: 10_000 });
+    await page.getByTestId('vista-oblique').click();
+    await expect(page.getByTestId('vista-oblique')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('guiado-reiniciar').click();
+    await expect(page.getByTestId('contador-paso')).toHaveText('01 / 09');
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Colgajo de rotación');
+  });
+
+  test('el interruptor lleva al laboratorio clásico con puntaje y de vuelta', async ({ page }) => {
+    await abrir(page, 'z-plastia');
+    await page.getByTestId('lab-clasico').click();
+    await expect(page).toHaveURL(/lab=clasico/);
+    await expect(page.getByTestId('consigna')).toBeVisible();
+    await page.getByTestId('lab-guiado').click();
+    await expect(page.getByTestId('escenario-guiado')).toBeVisible();
+  });
+});

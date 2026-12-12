@@ -9,3 +9,4 @@ export * from './attempt';
 export * from './analytics';
 export * from './examples';
 export * from './learning/path';
+export * from './guided';

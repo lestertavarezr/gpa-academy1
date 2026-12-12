@@ -137,7 +137,7 @@ test.describe('laboratorio', () => {
 test.describe('3D y adaptación', () => {
   test('la vista 3D arranca, expone el nivel de calidad y la escena sigue siendo interactiva', async ({ page }) => {
     await login(page);
-    await page.goto('/app/laboratorio/z-plastia');
+    await page.goto('/app/laboratorio/z-plastia?lab=clasico');
     await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
     await expect.poll(() => page.evaluate(() => document.body.dataset.render), { timeout: 20_000 }).toMatch(/^(reduced|balanced|high)$/);
     await page.getByTestId('btn-revisar').click();
@@ -157,7 +157,7 @@ test.describe('3D y adaptación', () => {
     await page.getByRole('button', { name: 'Menú' }).click();
     await page.locator('#menu-movil').getByRole('link', { name: /Laboratorio de simulación/ }).click();
     await expect(page).toHaveURL(/\/app\/laboratorio$/);
-    await page.goto('/app/laboratorio/limberg');
+    await page.goto('/app/laboratorio/limberg?lab=clasico');
     await expect.poll(() => page.evaluate(() => document.body.dataset.render), { timeout: 20_000 }).toBe('reduced');
     await ctx.close();
   });

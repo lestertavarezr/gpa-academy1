@@ -1,0 +1,6 @@
+# Créditos de la superficie de práctica
+
+- **Geometría de la cabeza:** Lee Perry-Smith / Infinite-Realities, tomada de los ejemplos de three.js (`examples/models/gltf/LeePerrySmith`), licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **Textura de color y mapa de normales:** InfiniteScan (conversión de formato: Morgan McGuire y Guedis Cardenas; adaptación para Unity: Keijiro Takahashi), licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Aquí se usan las versiones de 1024 px incluidas en los ejemplos de three.js.
+- Los archivos están en `apps/web/public/assets/head/`. La geometría y las UV no se modificaron; el escaneo no representa a ningún paciente.
+- Los colgajos, la herida y las incisiones que se dibujan encima son ilustrativos: no se reconstruyen tejidos, perfusión ni mecánica.
