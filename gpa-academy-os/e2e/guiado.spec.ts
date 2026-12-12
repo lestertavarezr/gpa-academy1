@@ -4,6 +4,9 @@ import { login } from './helpers';
 type Pt = { x: number; y: number };
 type Api = { proyectar: (p: Pt) => [number, number]; trazo: Pt[]; piezas: { poly: Pt[]; transform: { kind: 'rotate'; pivot: Pt; angle: number } | { kind: 'translate'; vec: Pt } }[] };
 
+/** Primer número del texto de avance («54° / 180°» → 54). */
+const num = (t: string) => parseFloat(t.replace(',', '.'));
+
 const api = (page: Page) => page.evaluate(() => { const a = (document.querySelector('canvas') as unknown as { __guiado: { trazo: unknown; piezas: unknown } }).__guiado; return { trazo: a.trazo, piezas: a.piezas }; }) as Promise<Pick<Api, 'trazo' | 'piezas'>>;
 const proj = (page: Page, p: Pt) => page.evaluate((q) => (document.querySelector('canvas') as unknown as { __guiado: Api }).__guiado.proyectar(q), p);
 
@@ -47,7 +50,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const [cx, cy] = await proj(page, cen);
     await page.mouse.move(cx, cy); await page.mouse.down();
     await page.mouse.move(cx, cy - 90, { steps: 8 });
-    const mid = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    const mid = num(await page.getByTestId('progreso-valor').innerText());
     expect(mid).toBeGreaterThan(30); expect(mid).toBeLessThan(90);
     await page.mouse.move(cx, cy - 230, { steps: 10 }); await page.mouse.up();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Gira los colgajos', { timeout: 10_000 });
@@ -60,7 +63,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     for (let i = 1; i <= 25; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
     await expect(page.getByTestId('progreso-valor')).toContainText('90°');
     for (let i = 24; i >= 15; i--) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); } // retroceder deshace
-    const back = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    const back = num(await page.getByTestId('progreso-valor').innerText());
     expect(back).toBeLessThan(90);
     for (let i = 15; i <= 50; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
     await page.mouse.up();
@@ -89,13 +92,14 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const escenario = page.getByTestId('escenario-guiado');
     await escenario.focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
-    const v1 = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    const v1 = num(await page.getByTestId('progreso-valor').innerText());
     expect(v1).toBeGreaterThan(0);
     await page.keyboard.press('ArrowLeft');
-    const v2 = parseInt((await page.getByTestId('progreso-valor').innerText()).replace(/\D/g, ''), 10);
+    const v2 = num(await page.getByTestId('progreso-valor').innerText());
     expect(v2).toBeLessThan(v1);
     await page.getByTestId('guiado-deshacer').click();
     await expect(page.getByTestId('progreso-valor')).toHaveText('0 %');
+    await escenario.focus();
     for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('titulo-paso')).toHaveText('Levanta el colgajo', { timeout: 10_000 });
     await page.getByTestId('vista-oblique').click();
