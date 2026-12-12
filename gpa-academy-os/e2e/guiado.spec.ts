@@ -26,6 +26,8 @@ async function hastaIncision(page: Page) {
 
 test.describe('práctica guiada sobre la cabeza', () => {
   test('Z-plastia: se corta, levanta, gira y sutura con gestos de ratón, y luego se responde la comprobación', async ({ page }) => {
+    test.setTimeout(240_000); // WebGL por software: cada movimiento del puntero cuesta un fotograma
+
     await abrir(page, 'z-plastia');
     await expect(page.getByTestId('contador-paso')).toHaveText('01 / 09');
     await expect(page.getByTestId('herramienta-scalpel')).toBeDisabled();
@@ -37,11 +39,11 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const { trazo, piezas } = await api(page);
     // Incisión: se arrastra el bisturí sobre la línea; el avance se mide y no se puede saltar un tramo.
     const pts: Pt[] = [];
-    for (let i = 0; i < trazo.length - 1; i++) for (let k = 0; k < 12; k++) pts.push({ x: trazo[i].x + ((trazo[i + 1].x - trazo[i].x) * k) / 12, y: trazo[i].y + ((trazo[i + 1].y - trazo[i].y) * k) / 12 });
+    for (let i = 0; i < trazo.length - 1; i++) for (let k = 0; k < 5; k++) pts.push({ x: trazo[i].x + ((trazo[i + 1].x - trazo[i].x) * k) / 5, y: trazo[i].y + ((trazo[i + 1].y - trazo[i].y) * k) / 5 });
     pts.push(trazo[trazo.length - 1]);
     const [sx, sy] = await proj(page, pts[0]);
     await page.mouse.move(sx, sy); await page.mouse.down();
-    for (const q of pts) { const [x, y] = await proj(page, q); await page.mouse.move(x, y, { steps: 2 }); }
+    for (const q of pts) { const [x, y] = await proj(page, q); await page.mouse.move(x, y); }
     await page.mouse.up();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Levanta los colgajos', { timeout: 10_000 });
 
@@ -49,10 +51,10 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const poly = piezas[0].poly; const cen = { x: poly.reduce((a, c) => a + c.x, 0) / poly.length, y: poly.reduce((a, c) => a + c.y, 0) / poly.length };
     const [cx, cy] = await proj(page, cen);
     await page.mouse.move(cx, cy); await page.mouse.down();
-    await page.mouse.move(cx, cy - 90, { steps: 8 });
+    await page.mouse.move(cx, cy - 90, { steps: 3 });
     const mid = num(await page.getByTestId('progreso-valor').innerText());
     expect(mid).toBeGreaterThan(30); expect(mid).toBeLessThan(90);
-    await page.mouse.move(cx, cy - 230, { steps: 10 }); await page.mouse.up();
+    await page.mouse.move(cx, cy - 230, { steps: 4 }); await page.mouse.up();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Gira los colgajos', { timeout: 10_000 });
 
     // Girar: el puntero recorre el arco alrededor del pivote (ida hasta la mitad, vuelta parcial y ida completa).
@@ -60,12 +62,12 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const R = Math.hypot(cen.x - t.pivot.x, cen.y - t.pivot.y), a0 = Math.atan2(cen.y - t.pivot.y, cen.x - t.pivot.x);
     const at = async (f: number) => proj(page, { x: t.pivot.x + R * Math.cos(a0 + t.angle * f), y: t.pivot.y + R * Math.sin(a0 + t.angle * f) });
     await page.mouse.move(cx, cy); await page.mouse.down();
-    for (let i = 1; i <= 25; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
+    for (let i = 5; i <= 25; i += 5) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
     await expect(page.getByTestId('progreso-valor')).toContainText('90°');
-    for (let i = 24; i >= 15; i--) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); } // retroceder deshace
+    for (let i = 20; i >= 15; i -= 5) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); } // retroceder deshace
     const back = num(await page.getByTestId('progreso-valor').innerText());
     expect(back).toBeLessThan(90);
-    for (let i = 15; i <= 50; i++) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
+    for (let i = 20; i <= 50; i += 5) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
     await page.mouse.up();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Fija con puntos', { timeout: 10_000 });
 
