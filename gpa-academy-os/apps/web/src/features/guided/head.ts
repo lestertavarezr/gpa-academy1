@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildHeightField, makeFrame, type Frame, type HeightField } from '@gpa/shared';
 
 /**
@@ -15,27 +14,36 @@ export interface HeadData {
   normalMap: THREE.Texture;
 }
 
-const url = (name: string) => new URL(`${import.meta.env.BASE_URL}assets/head/${name}`, window.location.href).href;
+import meshUrl from './assets/head-mesh.json?url';
+import colorUrl from './assets/Map-COL.jpg';
+import normalUrl from './assets/Infinite-Level_02_Tangent_SmoothUV.jpg';
 
 /** Mitad del lado del mapa de alturas, en unidades de la malla (la cabeza mide ≈ 3,6 de ancho). */
 export const FIELD_HALF = 1.05;
 /** Punto aproximado de la mejilla (derecha de quien mira) donde se apoya el ejercicio. */
 const CHEEK_TARGET: [number, number, number] = [1.0, 0.95, 1.6];
 
+interface MeshJson { position: string; normal: string; uv: string; index: string }
+const bytes = (b64: string): ArrayBuffer => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+const f32 = (b64: string) => new Float32Array(bytes(b64));
+const u16 = (b64: string) => new Uint16Array(bytes(b64));
+
 let cache: Promise<HeadData> | null = null;
 
 export function loadHead(): Promise<HeadData> {
   if (!cache) {
     cache = (async () => {
-      const [gltf, map, normalMap] = await Promise.all([
-        new GLTFLoader().loadAsync(url('LeePerrySmith.glb')),
-        new THREE.TextureLoader().loadAsync(url('Map-COL.jpg')),
-        new THREE.TextureLoader().loadAsync(url('Infinite-Level_02_Tangent_SmoothUV.jpg')),
+      const [mesh, map, normalMap] = await Promise.all([
+        fetch(meshUrl).then((r) => { if (!r.ok) throw new Error('No se pudo descargar la malla de la cabeza.'); return r.json() as Promise<MeshJson>; }),
+        new THREE.TextureLoader().loadAsync(colorUrl),
+        new THREE.TextureLoader().loadAsync(normalUrl),
       ]);
-      let geometry: THREE.BufferGeometry | null = null;
-      gltf.scene.traverse((o) => { if (!geometry && (o as THREE.Mesh).isMesh) geometry = (o as THREE.Mesh).geometry; });
-      if (!geometry) throw new Error('El modelo de cabeza no contiene malla.');
-      const g = geometry as THREE.BufferGeometry;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(f32(mesh.position), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(f32(mesh.normal), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(f32(mesh.uv), 2));
+      g.setIndex(new THREE.BufferAttribute(u16(mesh.index), 1));
+      g.computeBoundingSphere();
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
       const pos = g.getAttribute('position').array, nor = g.getAttribute('normal').array, uv = g.getAttribute('uv').array, idx = g.getIndex()!.array;
