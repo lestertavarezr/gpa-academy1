@@ -110,6 +110,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await expect(page.getByTestId('titulo-paso')).toHaveText('Fija con puntos', { timeout: 10_000 });
 
     // Sutura: solo el siguiente punto está activo, y hay que colocarlos en orden.
+    await expect(page.getByTestId('punto-1')).toBeVisible({ timeout: 15_000 });
     const n = await page.locator('[data-testid^="punto-"]').count();
     expect(n).toBeGreaterThanOrEqual(6);
     await expect(page.getByTestId('punto-1')).toBeEnabled();
