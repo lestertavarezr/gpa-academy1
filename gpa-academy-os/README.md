@@ -15,7 +15,6 @@ Todo el texto de la interfaz está en español. Es **material educativo sobre un
 | Laboratorio de **colgajos**: 26 interactivos (+13 solo catálogo) | Funciona |
 | Laboratorio de **suturas**: 27 interactivas (+8 solo catálogo) | Funciona |
 | Evaluaciones, Mi progreso, Cohorte (instructor/admin) | Funciona |
-| Anatomía 3D, Instrumental quirúrgico, Animaciones | **En desarrollo** (pantalla honesta, sin datos simulados) |
 
 Detalle de lo hecho, lo hecho con límites y lo pendiente: [docs/STATUS.md](docs/STATUS.md).
 

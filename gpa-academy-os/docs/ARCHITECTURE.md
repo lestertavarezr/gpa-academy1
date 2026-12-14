@@ -77,7 +77,7 @@ Ver [LEARNING_PATH.md](LEARNING_PATH.md). El avance es una función pura de `pac
 
 ## Navegación
 
-`/` → `/app`; `/entrar`, `/registro`; `/app` (Panel), `/app/anatomia` (en desarrollo), `/app/ruta` (ruta de aprendizaje), `/app/tecnicas`, `/app/tecnicas/:id`, `/app/instrumentos` (en desarrollo), `/app/laboratorio`, `/app/laboratorio/:id`, `/app/animaciones` (en desarrollo), `/app/evaluaciones`, `/app/progreso`, `/app/cohorte` (solo instructor/admin). Cualquier otra ruta → `/app`. `/app` exige sesión. Menú lateral en escritorio y desplegable en móvil.
+`/` → `/app`; `/entrar`, `/registro`; `/app` (Panel), `/app/ruta` (ruta de aprendizaje), `/app/tecnicas`, `/app/tecnicas/:id`, `/app/laboratorio`, `/app/laboratorio/:id`, `/app/evaluaciones`, `/app/progreso`, `/app/cohorte` (solo instructor/admin). Cualquier otra ruta → `/app`. `/app` exige sesión. Menú lateral en escritorio y desplegable en móvil.
 
 ## Pruebas
 

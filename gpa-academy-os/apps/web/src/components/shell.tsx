@@ -5,14 +5,11 @@ import { DEMO } from '../lib/api';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Badge, Button } from './ui';
 
-const NAV: { to: string; label: string; wip?: boolean; staff?: boolean; end?: boolean; icon: string }[] = [
+const NAV: { to: string; label: string; staff?: boolean; end?: boolean; icon: string }[] = [
   { to: '/app', label: 'Panel', end: true, icon: 'M3 12l9-8 9 8M5 10v10h14V10' },
   { to: '/app/ruta', label: 'Ruta de aprendizaje', icon: 'M5 19a2 2 0 100-4 2 2 0 000 4zM19 9a2 2 0 100-4 2 2 0 000 4zM7 17h6a3 3 0 000-6h-2a3 3 0 010-6h6' },
-  { to: '/app/anatomia', label: 'Anatomía 3D', wip: true, icon: 'M12 3a5 5 0 015 5c0 4-5 6-5 13M12 3a5 5 0 00-5 5c0 4 5 6 5 13' },
   { to: '/app/tecnicas', label: 'Biblioteca de técnicas', icon: 'M4 5h6a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z' },
-  { to: '/app/instrumentos', label: 'Instrumental quirúrgico', wip: true, icon: 'M14 4l6 6-9 9-3-3zM4 20l4-4' },
   { to: '/app/laboratorio', label: 'Laboratorio de simulación', icon: 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3' },
-  { to: '/app/animaciones', label: 'Animaciones', wip: true, icon: 'M5 4l14 8-14 8z' },
   { to: '/app/evaluaciones', label: 'Evaluaciones', icon: 'M9 12l2 2 4-4M5 4h14v16H5z' },
   { to: '/app/progreso', label: 'Mi progreso', icon: 'M4 20V10M10 20V4M16 20v-8M22 20H2' },
   { to: '/app/cohorte', label: 'Cohorte', staff: true, icon: 'M16 11a4 4 0 10-8 0M4 20a8 8 0 0116 0' },
@@ -36,7 +33,6 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${isActive ? 'bg-cyan/15 text-white ring-1 ring-cyan/40' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-cyan-300" aria-hidden><path d={n.icon} /></svg>
           <span className="flex-1">{n.label}</span>
-          {n.wip && <Badge tone="muted">En desarrollo</Badge>}
         </NavLink>
       ))}
     </nav>

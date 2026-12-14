@@ -27,12 +27,13 @@ test.describe('acceso y panel', () => {
     await expect(page.getByText(/ejemplo/i).first()).toBeVisible();
   });
 
-  test('las secciones sin implementar dicen que están en desarrollo', async ({ page }) => {
+  test('el menú ya no muestra Anatomía 3D, Instrumental quirúrgico ni Animaciones, y sus rutas vuelven al panel', async ({ page }) => {
     await login(page);
-    for (const [ruta, titulo] of [['anatomia', 'Anatomía 3D'], ['instrumentos', 'Instrumental quirúrgico'], ['animaciones', 'Animaciones']]) {
+    for (const nombre of ['Anatomía 3D', 'Instrumental quirúrgico', 'Animaciones']) await expect(page.getByRole('link', { name: nombre })).toHaveCount(0);
+    await expect(page.getByText('En desarrollo')).toHaveCount(0);
+    for (const ruta of ['anatomia', 'instrumentos', 'animaciones']) {
       await page.goto(`/app/${ruta}`);
-      await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
-      await expect(page.getByText('En desarrollo').first()).toBeVisible();
+      await expect(page).toHaveURL(/\/app$/);
     }
   });
 });

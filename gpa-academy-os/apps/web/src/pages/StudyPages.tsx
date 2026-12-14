@@ -196,20 +196,3 @@ export function CohortPage() {
     </>
   );
 }
-
-export function UnderDevelopmentPage({ title, what, covers }: { title: string; what: string; covers?: string }) {
-  return (
-    <>
-      <PageHeader title={title} subtitle="Esta sección está en desarrollo." />
-      <Panel>
-        <div className="flex flex-col items-start gap-4 py-4">
-          <Badge tone="gold">En desarrollo</Badge>
-          <p className="max-w-2xl text-slate-200">{what}</p>
-          {covers && <p className="max-w-2xl text-sm text-slate-400">{covers}</p>}
-          <p className="text-sm text-slate-400">Nada de lo que ves aquí está disponible todavía: no hay datos ni funciones simuladas.</p>
-          <div className="flex gap-3"><Link to="/app/tecnicas"><Button variant="ghost">Ir a la biblioteca</Button></Link><Link to="/app/laboratorio"><Button>Ir al laboratorio</Button></Link></div>
-        </div>
-      </Panel>
-    </>
-  );
-}

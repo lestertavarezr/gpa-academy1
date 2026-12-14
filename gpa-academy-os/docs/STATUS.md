@@ -31,7 +31,7 @@
 
 ## Pendiente
 
-- **Anatomía 3D**, **Instrumental quirúrgico** y **Animaciones**: solo existe la pantalla "En desarrollo".
+- **Anatomía 3D**, **Instrumental quirúrgico** y **Animaciones**: se quitaron de la aplicación (menú y rutas); no hay nada de eso por hacer salvo que se retome.
 - Revisión por expertos del contenido clínico y de las referencias bibliográficas de cada ficha.
 - Modelos 3D/HDRI externos (carpeta reservada: `apps/web/public/models/`).
 - Medir el rendimiento del nivel `high` en GPU real y ajustar umbrales.
