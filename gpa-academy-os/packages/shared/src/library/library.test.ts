@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIGURE_FIT_NOTICE, LIBRARY, LIBRARY_BY_ID, LIBRARY_COUNTS } from '../index';
+import { effectiveParams, getFlapModel, FIGURE_FIT_NOTICE, LIBRARY, LIBRARY_BY_ID, LIBRARY_COUNTS } from '../index';
 
 describe('biblioteca de técnicas', () => {
   it('tiene 74 fichas: 53 interactivas (27 suturas y 26 colgajos) y 21 de catálogo (8 suturas y 13 colgajos)', () => {
@@ -55,6 +55,49 @@ describe('biblioteca de técnicas', () => {
     it('el nudo y el punto simple aclaran que las vueltas son las características y no un recuento clínico', () => {
       expect(by('nudo').notes.join(' ')).toMatch(/no es un recuento clínico/);
       expect(by('punto-simple').notes.join(' ')).toMatch(/se añaden vueltas según el material/);
+    });
+  });
+
+  describe('auditoría contra los capítulos de referencia (Yang 2019, Garry 2025, Wright 2025)', () => {
+    const by = (id: string) => LIBRARY_BY_ID[id];
+    it('los colgajos respaldados por el capítulo de colgajos locales citan ese capítulo', () => {
+      for (const id of ['limberg', 'dufourmentel', 'rotacion', 'transposicion', 'v-y', 'bilobulado', 'o-z', 'h-plastia', 'a-t', 'bipediculado', 'rieger', 'frente-paramediano', 'note', 'abbe', 'nasolabial']) {
+        expect(by(id).references.join(' '), id).toMatch(/Yang, S\. F\.; Truesdale/);
+      }
+      expect(by('abbe').references.join(' ')).toMatch(/Garry, S\.; Shine/);
+      expect(by('karapandzic').references.join(' ')).toMatch(/Garry, S\.; Shine/);
+      expect(by('nasolabial').references.join(' ')).toMatch(/Wright, H\. V\.; Stephan/);
+    });
+    it('el colgajo en nota deja de estar «por identificar»: queda descrito con las medidas del capítulo', () => {
+      const t = by('note').description;
+      expect(t).toMatch(/1,5 veces el diámetro/);
+      expect(t).toMatch(/50–60°/);
+      expect(by('note').references.join(' ')).toMatch(/Walike/);
+      expect(by('note').interactive).toBe(false);
+    });
+    it('Limberg, rotación, V-Y, O-Z y Abbe recogen las reglas numéricas del capítulo', () => {
+      expect(by('limberg').description).toMatch(/diagonal corta/);
+      expect(by('limberg').description).toMatch(/60° y 120°/);
+      expect(by('rotacion').description).toMatch(/cuatro veces el ancho/);
+      expect(by('v-y').description).toMatch(/un tercio/);
+      expect(by('o-z').description).toMatch(/tres veces el diámetro/);
+      expect(by('abbe').description).toMatch(/mitad del ancho/);
+      expect(by('abbe').description).toMatch(/25 %/);
+    });
+    it('el colgajo nasolabial ya no se describe como una transposición simple', () => {
+      expect(by('nasolabial').description).toMatch(/pediculado/);
+      expect(by('nasolabial').notes.join(' ')).toMatch(/pediculado\/interpolado/);
+    });
+    it('bilobulado: lóbulo primario del tamaño del defecto y secundario entre el 50 y el 100 % del primario', () => {
+      const m = getFlapModel('bilobulado')!;
+      const params = effectiveParams('bilobulado', 'guiado');
+      const d = m.design(m.referenceMarks(params), params)!;
+      const width = (poly: { x: number }[]) => Math.max(...poly.map((p) => p.x)) - Math.min(...poly.map((p) => p.x));
+      const def = m.caseDef(params).defect;
+      const l1 = width(d.pieces[0].poly), l2 = width(d.pieces[1].poly), dd = width(def);
+      expect(l1).toBeCloseTo(dd, 1);
+      expect(l2 / l1).toBeGreaterThanOrEqual(0.5);
+      expect(l2 / l1).toBeLessThanOrEqual(1);
     });
   });
 });
