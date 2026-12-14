@@ -62,14 +62,21 @@ test.describe('laboratorio', () => {
     await page.getByTestId('btn-confirmar').click();
     const box = (await page.locator('[data-testid^="colgajo-"]').first().boundingBox())!;
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-    const pivotado = async (dx: number, dy: number) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx, cy + dy, { steps: 12 }); await page.mouse.up(); };
-    await pivotado(60, 40);
-    await expect(page.getByTestId('indicador')).toContainText('Giro');
-    const g1 = parseFloat((await page.getByTestId('indicador').innerText()).replace(/[^0-9,]/g, '').replace(',', '.'));
+    const leer = async () => parseFloat((await page.getByTestId('indicador').innerText()).replace(/\(.*\)/, '').replace(/[^0-9,]/g, '').replace(',', '.'));
+    // el sentido del giro depende del colgajo: se prueba cada dirección hasta que el indicador sube
+    let g1 = 0, ida: [number, number] = [0, 0];
+    for (const d of [[70, 0], [-70, 0], [0, 70], [0, -70]] as [number, number][]) {
+      await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + d[0], cy + d[1], { steps: 12 }); await page.mouse.up();
+      g1 = await leer();
+      if (g1 > 0) { ida = d; break; }
+    }
     expect(g1).toBeGreaterThan(0);
+    await expect(page.getByTestId('indicador')).toContainText('Giro');
     // volver hacia atrás deshace el giro: el indicador baja
-    await page.mouse.move(cx + 60, cy + 40); await page.mouse.down(); await page.mouse.move(cx, cy, { steps: 12 }); await page.mouse.up();
-    const g2 = parseFloat((await page.getByTestId('indicador').innerText()).replace(/[^0-9,]/g, '').replace(',', '.'));
+    const caja = (await page.locator('[data-testid^="colgajo-"]').first().boundingBox())!;
+    const mx = caja.x + caja.width / 2, my = caja.y + caja.height / 2;
+    await page.mouse.move(mx, my); await page.mouse.down(); await page.mouse.move(mx - ida[0], my - ida[1], { steps: 12 }); await page.mouse.up();
+    const g2 = await leer();
     expect(g2).toBeLessThan(g1);
     // arrastrar sobre el colgajo no coloca marcas nuevas
     await expect(page.getByTestId('siguiente-marca')).toHaveCount(0);

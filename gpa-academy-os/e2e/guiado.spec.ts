@@ -50,7 +50,16 @@ async function recorrerRotacion(page: Page) {
     expect(n).toBeGreaterThanOrEqual(5);
     for (let i = 1; i <= n; i++) await page.getByTestId(`punto-${i}`).click();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado', { timeout: 10_000 });
-
+    // En la revisión el colgajo se puede arrastrar con las pinzas, de ida y vuelta.
+    await expect(page.getByTestId('herramienta-forceps')).toHaveAttribute('aria-pressed', 'true');
+    const errores: string[] = []; page.on('pageerror', (e) => errores.push(e.message));
+    const pz = piezas[0], tt = pz.transform; if (tt.kind !== 'rotate') throw new Error('La rotación debe girar');
+    const R2 = Math.hypot(cen.x - tt.pivot.x, cen.y - tt.pivot.y), b0 = Math.atan2(cen.y - tt.pivot.y, cen.x - tt.pivot.x) + tt.angle;
+    const [fx, fy] = await proj(page, { x: tt.pivot.x + R2 * Math.cos(b0), y: tt.pivot.y + R2 * Math.sin(b0) });
+    await page.mouse.move(fx, fy); await page.mouse.down();
+    for (let i = 1; i <= 6; i++) { const [x, y] = await proj(page, { x: tt.pivot.x + R2 * Math.cos(b0 - (tt.angle * i) / 12), y: tt.pivot.y + R2 * Math.sin(b0 - (tt.angle * i) / 12) }); await page.mouse.move(x, y); }
+    await page.mouse.up();
+    expect(errores).toEqual([]);
 }
 
 test.describe('práctica guiada sobre la cabeza', () => {
