@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAP_MODELS, getFlapModel, effectiveParams } from '../flaps';
 import { v } from '../geometry/math';
-import { advanceTrace, buildHeightField, makeFrame, nearestOnPolyline, polyLength, polyUpTo, sampleSurface, stitchTargets, toWorld, fromWorld } from './index';
+import { transferDrag, advanceTrace, buildHeightField, makeFrame, nearestOnPolyline, polyLength, polyUpTo, sampleSurface, stitchTargets, toWorld, fromWorld } from './index';
 import { buildGuidedScript, quickCheckFor } from './script';
 
 /** Malla sintética: plano z = 0.2·x con 2 triángulos por celda. */
@@ -55,6 +55,25 @@ describe('gestos', () => {
     for (const s of t) expect(s.normal.x ** 2 + s.normal.y ** 2).toBeCloseTo(1, 6);
     const bottom = t.find((s) => s.p.y === 0)!;
     expect(bottom.normal.y).toBeLessThan(0);
+  });
+});
+
+describe('arrastre de colgajos', () => {
+  it('el giro acumula el ángulo recorrido, es reversible y no pasa de 0..1', () => {
+    const t = { kind: 'rotate' as const, pivot: v(0, 0), angle: Math.PI };
+    const drag = transferDrag(t, 0, v(10, 0));
+    expect(drag(v(0, 10))).toBeCloseTo(0.5, 6);      // 90° de 180°
+    expect(drag(v(10, 0))).toBeCloseTo(0, 6);        // volver atrás deshace
+    expect(drag(v(0, 10))).toBeCloseTo(0.5, 6);
+    expect(drag(v(-10, 0.01))).toBeCloseTo(1, 2);    // casi 180°
+    expect(drag(v(0, -10))).toBe(1);                  // no pasa de 1 aunque siga girando
+  });
+  it('el avance proyecta el desplazamiento sobre el vector', () => {
+    const t = { kind: 'translate' as const, vec: v(10, 0) };
+    const drag = transferDrag(t, 0.2, v(0, 0));
+    expect(drag(v(5, 3))).toBeCloseTo(0.7, 6);
+    expect(drag(v(-50, 0))).toBe(0);
+    expect(drag(v(50, 0))).toBe(1);
   });
 });
 

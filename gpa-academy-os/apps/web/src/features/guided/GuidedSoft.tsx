@@ -178,7 +178,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
     uv: head.geometry.getAttribute('uv').array as Float32Array, idx: head.geometry.getIndex()!.array as ArrayLike<number>, tex: skin, color: [255, 255, 255],
   }), [head, skin]);
 
-  const showFinalSet = kind === 'suturar' || kind === 'control';
+  const showFinalSet = kind === 'suturar';
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const showPlan = p.planStage !== null;
@@ -270,7 +270,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
         if (p.k > 0.01) line(drape(g, [centroid, { x: centroid.x + t0.vec.x * p.k, y: centroid.y + t0.vec.y * p.k }], 0.032, 1.2), GOLD, 3.4);
       }
     }
-    if (kind === 'suturar' || kind === 'control') p.targets.forEach((tg, i) => {
+    if (kind === 'suturar' || (kind === 'control' && p.k >= 0.999)) p.targets.forEach((tg, i) => {
       if (i >= p.stitches) return;
       line(drape(g, [{ x: tg.p.x - tg.normal.x * 1.7, y: tg.p.y - tg.normal.y * 1.7 }, { x: tg.p.x + tg.normal.x * 1.7, y: tg.p.y + tg.normal.y * 1.7 }], 0.022, 0.5), '#14181c', 2.6);
       dot(g.at(tg.p, 0.024), 2.6, '#0e1114');

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { applyToPoly, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
+import { applyToPoly, transferDrag, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
 
 const path = (pts: Vec2[], close = true) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + (close ? ' Z' : '');
 
@@ -15,6 +15,9 @@ export interface PlanProps {
   locked: boolean;
   onPick: (p: Vec2) => void;
   onMove: (i: number, p: Vec2, final: boolean) => void;
+  /** Arrastrar un colgajo con el ratón para transferirlo (y deshacerlo). */
+  onScrubStart?: () => void;
+  onScrub?: (k: number) => void;
 }
 
 function Shape({ s }: { s: FixedShape }) {
@@ -24,9 +27,11 @@ function Shape({ s }: { s: FixedShape }) {
   return <circle cx={s.pts[0].x} cy={s.pts[0].y} r={0.7} fill={s.role === 'pivot' ? '#C9A227' : '#9fb4d0'} />;
 }
 
-export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, showCompare, anim, locked, onPick, onMove }: PlanProps) {
+export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, showCompare, anim, locked, onPick, onMove, onScrubStart, onScrub }: PlanProps) {
   const ref = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
+  const pieceDrag = useRef<((p: Vec2) => number) | null>(null);
+  const justDragged = useRef(false);
   const { cx, cy, half } = def.view;
   const toPlan = (e: { clientX: number; clientY: number }): Vec2 => {
     const svg = ref.current!;
@@ -47,10 +52,10 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
     <svg ref={ref} data-testid="plano" viewBox={`${cx - half} ${-(cy + half)} ${half * 2} ${half * 2}`} role="img" aria-label={`Plano del caso: ${def.title}`}
       className="h-full w-full touch-none select-none rounded-2xl bg-[#d8a78c]/90"
       style={{ background: 'radial-gradient(circle at 40% 35%, #e7b99d, #c98f72)' }}
-      onPointerMove={(e) => { if (drag !== null && !locked) onMove(drag, toPlan(e), false); }}
-      onPointerUp={(e) => { if (drag !== null) { if (!locked) onMove(drag, toPlan(e), true); setDrag(null); } }}
+      onPointerMove={(e) => { if (pieceDrag.current) { onScrub?.(pieceDrag.current(toPlan(e))); return; } if (drag !== null && !locked) onMove(drag, toPlan(e), false); }}
+      onPointerUp={(e) => { if (pieceDrag.current) { pieceDrag.current = null; justDragged.current = true; setTimeout(() => { justDragged.current = false; }, 60); return; } if (drag !== null) { if (!locked) onMove(drag, toPlan(e), true); setDrag(null); } }}
       onPointerLeave={() => { if (drag !== null) setDrag(null); }}
-      onClick={(e) => { if (!locked && drag === null && (e.target as Element).getAttribute('data-hit') !== 'mark') onPick(toPlan(e)); }}>
+      onClick={(e) => { if (!locked && drag === null && !justDragged.current && (e.target as Element).getAttribute('data-hit') !== 'mark' && (e.target as Element).getAttribute('data-hit') !== 'flap') onPick(toPlan(e)); }}>
       <g transform="scale(1,-1)">
         {grid.map((x) => <line key={`x${x}`} x1={x} x2={x} y1={cy - half} y2={cy + half} stroke="rgba(7,20,38,.12)" strokeWidth={x % 10 === 0 ? 0.18 : 0.08} />)}
         {gridY.map((y) => <line key={`y${y}`} y1={y} y2={y} x1={cx - half} x2={cx + half} stroke="rgba(7,20,38,.12)" strokeWidth={y % 10 === 0 ? 0.18 : 0.08} />)}
@@ -67,7 +72,11 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
             const pts = incFrac >= 1 ? l : l.slice(0, upto);
             return <path key={`i${i}`} d={path(pts, false)} fill="none" stroke="#0B1E3D" strokeWidth={0.55} strokeLinecap="round" strokeLinejoin="round" />;
           })}
-          {k > 0 && design.pieces.map((p) => <path key={`m${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="rgba(0,194,209,.38)" stroke="#00606a" strokeWidth={0.45} />)}
+          {k > 0 && design.pieces.map((p) => <path key={`m${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="rgba(0,194,209,.38)" stroke="#00606a" strokeWidth={0.45} pointerEvents="none" />)}
+          {onScrub && design.pieces.map((p) => (
+            <path key={`h${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="transparent" data-hit="flap" data-testid={`colgajo-${p.id}`} style={{ cursor: 'grab' }}
+              onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture?.(e.pointerId); onScrubStart?.(); pieceDrag.current = transferDrag(design.pieces[0].transform, k, toPlan(e)); }} />
+          ))}
         </g>)}
         {marks.map((m, i) => (
           <g key={`mk${i}`} data-testid={`marca-${i}`}>

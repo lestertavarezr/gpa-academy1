@@ -54,6 +54,27 @@ test.describe('biblioteca', () => {
 });
 
 test.describe('laboratorio', () => {
+  test('Limberg: el colgajo se mueve arrastrándolo con el ratón (ida y vuelta) en el plano', async ({ page }) => {
+    await login(page);
+    await page.goto('/app/laboratorio/limberg?vista=plano');
+    await page.getByTestId('btn-revisar').click();
+    for (const [x, y] of await centers(page, '[data-testid=marca-ref]')) await page.mouse.click(x, y);
+    await page.getByTestId('btn-confirmar').click();
+    const box = (await page.locator('[data-testid^="colgajo-"]').first().boundingBox())!;
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const pivotado = async (dx: number, dy: number) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + dx, cy + dy, { steps: 12 }); await page.mouse.up(); };
+    await pivotado(60, 40);
+    await expect(page.getByTestId('indicador')).toContainText('Giro');
+    const g1 = parseFloat((await page.getByTestId('indicador').innerText()).replace(/[^0-9,]/g, '').replace(',', '.'));
+    expect(g1).toBeGreaterThan(0);
+    // volver hacia atrás deshace el giro: el indicador baja
+    await page.mouse.move(cx + 60, cy + 40); await page.mouse.down(); await page.mouse.move(cx, cy, { steps: 12 }); await page.mouse.up();
+    const g2 = parseFloat((await page.getByTestId('indicador').innerText()).replace(/[^0-9,]/g, '').replace(',', '.'));
+    expect(g2).toBeLessThan(g1);
+    // arrastrar sobre el colgajo no coloca marcas nuevas
+    await expect(page.getByTestId('siguiente-marca')).toHaveCount(0);
+  });
+
   test('colgajo de Limberg de punta a punta en el plano, con puntaje del servidor', async ({ page }) => {
     await login(page);
     await page.goto('/app/laboratorio/limberg?vista=plano');

@@ -21,7 +21,7 @@ export function FlapLab({ id, initialMode, initialView = '3d' }: { id: string; i
   const locked = !!saved;
   const showHint = sim.mode === 'guiado' || (sim.mode === 'practica' && sim.help);
   const canRef = sim.revealed;
-  const ek = easeInOut(sim.anim.k);
+  const ek = sim.anim.manual ? sim.anim.k : easeInOut(sim.anim.k);
   const anim = { ...sim.anim, k: ek };
   const t0 = sim.design?.pieces[0]?.transform;
   const indicator = t0 && (sim.anim.kind === 'transfer' || sim.anim.k > 0)
@@ -29,6 +29,7 @@ export function FlapLab({ id, initialMode, initialView = '3d' }: { id: string; i
     : null;
   const nextMark = sim.marks.length < def.markCount ? def.markLabels[sim.marks.length] : null;
   const planProps = { def, marks: sim.marks, design: sim.design, refDesign: sim.refDesign, refMarks: sim.refMarks, showRef: canRef, showCompare: sim.compare && canRef, anim };
+  const dragProps = { k: sim.anim.k, onStart: sim.scrubStart, onSet: sim.scrub };
   const choices = def.paramChoices?.angle;
   const h = def.view.half;
 
@@ -43,18 +44,18 @@ export function FlapLab({ id, initialMode, initialView = '3d' }: { id: string; i
         <div className="relative aspect-square max-h-[72vh] w-full overflow-hidden rounded-2xl border hairline bg-[#071426] sm:aspect-[4/3] xl:max-h-[calc(100vh-31rem)] xl:min-h-[18rem]" data-testid="escenario">
           {activeView === '3d' ? (
             <SceneBoundary onError={() => setStageFailed(true)} fallback={<div className="p-6 text-sm text-slate-300">No se pudo iniciar la vista 3D.</div>}>
-              <Stage size={Math.max(56, h * 2.2)} target={[def.view.cx, def.view.cy]} distance={h * 3.6} quality={quality} onPick={locked ? undefined : sim.pick}>
-                <FlapScene {...planProps} />
+              <Stage size={Math.max(56, h * 2.2)} target={[def.view.cx, def.view.cy]} distance={h * 3.6} quality={quality} onPick={locked ? undefined : (p) => { if (document.querySelector('canvas[data-arrastrando]')) return; sim.pick(p); }}>
+                <FlapScene {...planProps} drag={dragProps} />
               </Stage>
             </SceneBoundary>
           ) : (
-            <div className="h-full w-full p-2"><FlapPlan {...planProps} locked={locked} onPick={sim.pick} onMove={sim.moveMark} /></div>
+            <div className="h-full w-full p-2"><FlapPlan {...planProps} locked={locked} onPick={sim.pick} onMove={sim.moveMark} onScrubStart={sim.scrubStart} onScrub={sim.scrub} /></div>
           )}
           <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
             {nextMark && !locked && <span className="rounded-full bg-black/60 px-3 py-1 text-xs text-cyan-100 backdrop-blur" data-testid="siguiente-marca">Siguiente marca: <b>{nextMark}</b> ({sim.marks.length + 1}/{def.markCount})</span>}
             {indicator && <span className="rounded-full bg-gold/90 px-3 py-1 text-xs font-semibold text-ink font-data" data-testid="indicador">{indicator}</span>}
           </div>
-          {activeView === '3d' && <div className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">Clic: marcar · arrastrar: orbitar · rueda: zoom</div>}
+          {activeView === '3d' && <div className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">Clic: marcar · arrastrar la piel: orbitar · arrastrar un colgajo: moverlo · rueda: zoom</div>}
         </div>
         <PlayBar kind={sim.anim.kind === 'incision' ? 'Incisión' : sim.anim.kind === 'transfer' ? 'Transferencia' : null} running={sim.anim.running} paused={sim.anim.paused} onPause={sim.pause} onResume={sim.resume} onReset={sim.resetAnim} speed={sim.anim.speed} onSpeed={sim.setSpeed} label="Animación" />
         <ActionBar note={`Marcas: ${sim.marks.length}/${def.markCount}. Puedes arrastrar una marca en el plano para ajustarla.`}>

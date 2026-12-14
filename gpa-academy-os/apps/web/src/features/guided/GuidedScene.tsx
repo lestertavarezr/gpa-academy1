@@ -236,7 +236,7 @@ function GuidedWorld(p: GuidedSceneProps) {
 
   const moved = p.k > 0;
   const pieces = design.pieces;
-  const showFinalSet = kind === 'suturar' || kind === 'control';
+  const showFinalSet = kind === 'suturar';
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const incisionPaths = design.incisions;
@@ -399,7 +399,7 @@ function GuidedWorld(p: GuidedSceneProps) {
       {kind === 'transponer' && p.guides && p.k < 0.02 && <Html position={g.at(centroid, 0.16)} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}><Chip>Sujeta y {t0?.kind === 'rotate' ? 'gira' : 'desliza'}</Chip></Html>}
 
       {/* Sutura */}
-      {(kind === 'suturar' || kind === 'control') && p.targets.map((tg, i) => {
+      {(kind === 'suturar' || (kind === 'control' && p.k >= 0.999)) && p.targets.map((tg, i) => {
         const done = i < p.stitches;
         const a = { x: tg.p.x - tg.normal.x * 1.7, y: tg.p.y - tg.normal.y * 1.7 }, b = { x: tg.p.x + tg.normal.x * 1.7, y: tg.p.y + tg.normal.y * 1.7 };
         return done ? (

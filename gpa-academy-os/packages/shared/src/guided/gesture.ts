@@ -1,4 +1,5 @@
 import { dist, len, sub, type Vec2 } from '../geometry/math';
+import type { Transform } from '../flaps/types';
 
 /** Longitud total de una polilínea. */
 export function polyLength(pts: Vec2[]): number {
@@ -101,4 +102,26 @@ export function stitchTargets(outlines: Vec2[][], spacing = 7, max = 12): { p: V
   // Si sobran, se queda con una muestra uniforme.
   const step = out.length / max;
   return Array.from({ length: max }, (_, i) => out[Math.floor(i * step)]);
+}
+
+/**
+ * Arrastre de un colgajo: devuelve una función que, dado el punto actual del puntero (plano de la figura, mm),
+ * entrega la fracción (0..1) de la transferencia. Giro: ángulo acumulado alrededor del pivote (continuo, reversible);
+ * avance: proyección del desplazamiento sobre el vector.
+ */
+export function transferDrag(t: Transform, startK: number, startPt: Vec2): (pt: Vec2) => number {
+  let acc = 0;
+  let last = t.kind === 'rotate' ? Math.atan2(startPt.y - t.pivot.y, startPt.x - t.pivot.x) : 0;
+  return (pt) => {
+    let frac: number;
+    if (t.kind === 'rotate') {
+      const a = Math.atan2(pt.y - t.pivot.y, pt.x - t.pivot.x);
+      acc += angleDelta(last, a); last = a;
+      frac = startK + acc / t.angle;
+    } else {
+      const l = Math.hypot(t.vec.x, t.vec.y) || 1;
+      frac = startK + ((pt.x - startPt.x) * t.vec.x + (pt.y - startPt.y) * t.vec.y) / (l * l);
+    }
+    return Math.max(0, Math.min(1, frac));
+  };
 }

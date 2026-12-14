@@ -1,4 +1,4 @@
-import { polyLength, polyUpTo, advanceTrace, angleDelta, applyTransform, nearestOnPolyline, pointInPolygon, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
+import { polyLength, polyUpTo, advanceTrace, applyTransform, nearestOnPolyline, pointInPolygon, transferDrag, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
 
 export const TRACE_TOL = 3.6;
 export const TRACE_STEP = 7;
@@ -29,11 +29,12 @@ export function attachGestures<T>(
   getPoint: (ev: PointerEvent) => GesturePoint<T> | null,
   props: { current: GestureProps },
   hover: (p: GesturePoint<T> | null, gripping: boolean) => void,
+  opts: { capture?: boolean; onGrab?: (on: boolean) => void } = {},
 ): () => void {
-  let drag: { id: number; lastAng?: number; acc?: number; startY?: number; lift0?: number; startPt?: Vec2; startK?: number } | null = null;
+  let drag: { id: number; fn?: (pt: Vec2) => number; startY?: number; lift0?: number } | null = null;
   const piecesAt = (k: number): Vec2[][] => props.current.design.pieces.map((pc) => pc.poly.map((q) => applyTransform(q, pc.transform, k)));
   const onPiece = (pl: Vec2, k: number) => piecesAt(k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
-  const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer');
+  const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer' || P.kind === 'control');
 
   const onDown = (ev: Event) => {
     const e = ev as PointerEvent, P = props.current;
@@ -47,11 +48,11 @@ export function attachGestures<T>(
     } else if (P.kind === 'levantar') {
       if (!onPiece(pl, P.k)) return;
       drag = { id: e.pointerId, startY: e.clientY, lift0: P.lift };
-    } else if (P.kind === 'transponer') {
+    } else if (P.kind === 'transponer' || P.kind === 'control') {
       if (!onPiece(pl, P.k)) return;
-      const t0 = P.design.pieces[0].transform;
-      drag = { id: e.pointerId, startPt: pl, startK: P.k, acc: 0, lastAng: t0.kind === 'rotate' ? Math.atan2(pl.y - t0.pivot.y, pl.x - t0.pivot.x) : 0 };
+      drag = { id: e.pointerId, fn: transferDrag(P.design.pieces[0].transform, P.k, pl) };
     } else return;
+    opts.onGrab?.(true);
     try { (el as Element & { setPointerCapture(id: number): void }).setPointerCapture(e.pointerId); } catch { /* sin captura: el gesto sigue mientras el puntero esté sobre el visor */ }
     e.preventDefault();
     hover(pt, true);
@@ -67,27 +68,17 @@ export function attachGestures<T>(
       if (next > P.trace) P.onTrace(next);
     } else if (P.kind === 'levantar') {
       P.onLift(Math.min(1, Math.max(0, (d.lift0 ?? 0) + ((d.startY ?? 0) - e.clientY) / 170)));
-    } else if (P.kind === 'transponer') {
-      const t = P.design.pieces[0].transform;
-      let frac = P.k;
-      if (t.kind === 'rotate') {
-        const a = Math.atan2(pl.y - t.pivot.y, pl.x - t.pivot.x);
-        d.acc = (d.acc ?? 0) + angleDelta(d.lastAng ?? a, a); d.lastAng = a;
-        frac = (d.startK ?? 0) + d.acc / t.angle;
-      } else {
-        const l = Math.hypot(t.vec.x, t.vec.y) || 1;
-        frac = (d.startK ?? 0) + ((pl.x - d.startPt!.x) * t.vec.x + (pl.y - d.startPt!.y) * t.vec.y) / (l * l);
-      }
-      P.onMove(Math.min(1, Math.max(0, frac)));
+    } else if ((P.kind === 'transponer' || P.kind === 'control') && d.fn) {
+      P.onMove(d.fn(pl));
     }
   };
   const onUp = (ev: Event) => {
     const e = ev as PointerEvent;
-    if (drag?.id === e.pointerId) { drag = null; try { (el as Element & { releasePointerCapture(id: number): void }).releasePointerCapture(e.pointerId); } catch { /* ya liberado */ } }
+    if (drag?.id === e.pointerId) { drag = null; opts.onGrab?.(false); try { (el as Element & { releasePointerCapture(id: number): void }).releasePointerCapture(e.pointerId); } catch { /* ya liberado */ } }
   };
   const onLeave = () => { if (!drag) hover(null, false); };
-  el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('pointerleave', onLeave);
-  return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); el.removeEventListener('pointerleave', onLeave); };
+  el.addEventListener('pointerdown', onDown, { capture: !!opts.capture }); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('pointerleave', onLeave);
+  return () => { el.removeEventListener('pointerdown', onDown, { capture: !!opts.capture }); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); el.removeEventListener('pointerleave', onLeave); };
 }
 
 /**

@@ -4,7 +4,9 @@ import type { EvalResult } from '../common/types';
 import type { FlapCaseDef, FlapDesign, FlapModel, Transform } from './types';
 import { applyToPoly } from './types';
 
-const RD = 6, RL = 7, R = 20;
+const RD = 6, R = 20;
+/** Lóbulo primario del tamaño del defecto y secundario al 75 % del primario (la referencia da 50–100 %). */
+const RL1 = RD, RL2 = RD * 0.75;
 const C0 = v(0, 0), PIV = v(0, -R);
 const DEFECT = circlePoly(C0, RD, 40);
 
@@ -20,10 +22,10 @@ function design(marks: Vec2[]): FlapDesign | null {
   const s = sideOf(marks);
   const tf: Transform = { kind: 'rotate', pivot: PIV, angle: rad(-s * 45) };
   return {
-    incisions: [circlePoly(marks[0], RL, 36).concat([circlePoly(marks[0], RL, 36)[0]]), circlePoly(marks[1], RL, 36).concat([circlePoly(marks[1], RL, 36)[0]])],
+    incisions: [circlePoly(marks[0], RL1, 36).concat([circlePoly(marks[0], RL1, 36)[0]]), circlePoly(marks[1], RL2, 36).concat([circlePoly(marks[1], RL2, 36)[0]])],
     pieces: [
-      { id: 'lobulo-1', label: 'Lóbulo primario', poly: circlePoly(marks[0], RL, 36), transform: tf },
-      { id: 'lobulo-2', label: 'Lóbulo secundario', poly: circlePoly(marks[1], RL, 36), transform: tf },
+      { id: 'lobulo-1', label: 'Lóbulo primario', poly: circlePoly(marks[0], RL1, 36), transform: tf },
+      { id: 'lobulo-2', label: 'Lóbulo secundario', poly: circlePoly(marks[1], RL2, 36), transform: tf },
     ],
   };
 }
@@ -45,7 +47,7 @@ function evaluate(marks: Vec2[]): EvalResult {
   if (!none) {
     const d = design(marks)!;
     closure = coverage(DEFECT, [applyToPoly(d.pieces[0].poly, d.pieces[0].transform)]);
-    detail = `El lóbulo primario girado ${s > 0 ? '45° horario' : '45° antihorario'} cubre ${Math.round(closure * 100)} % del defecto. Los dos radios de lóbulo son iguales a propósito (${RL} mm).`;
+    detail = `El lóbulo primario girado ${s > 0 ? '45° horario' : '45° antihorario'} cubre ${Math.round(closure * 100)} % del defecto. El lóbulo primario tiene el diámetro del defecto (${RL1 * 2} mm) y el secundario el 75 % (${RL2 * 2} mm).`;
   }
   return { controls, closure, closureLabel: 'Defecto cubierto', closureDetail: detail };
 }
@@ -56,7 +58,7 @@ export const bilobedModel: FlapModel = {
     return {
       id: 'bilobulado', title: 'Colgajo bilobulado',
       instruction: `Defecto circular (radio ${RD} mm) y pivote dado. Marca el centro de cada lóbulo: ambos a ${R} mm del pivote, 45° y otros 45°.`,
-      hint: `Con el pivote como centro y radio ${R} mm, el primer lóbulo queda a 45° del defecto y el segundo a 45° del primero, hacia el mismo lado. Los dos lóbulos usan el mismo radio (${RL} mm).`,
+      hint: `Con el pivote como centro y radio ${R} mm, el primer lóbulo queda a 45° del defecto y el segundo a 45° del primero, hacia el mismo lado. El lóbulo primario tiene el mismo radio que el defecto (${RL1} mm) y el secundario el 75 % (${RL2} mm).`,
       markLabels: ['Centro del lóbulo primario', 'Centro del lóbulo secundario'], markCount: 2,
       defect: DEFECT,
       fixed: [{ id: 'defecto', kind: 'poly', pts: DEFECT, role: 'defect', label: 'Defecto' }, { id: 'pivote', kind: 'point', pts: [PIV], role: 'pivot', label: 'Pivote' }],

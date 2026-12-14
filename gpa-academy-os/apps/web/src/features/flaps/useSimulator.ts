@@ -3,8 +3,8 @@ import { dist, effectiveParams, evaluateFlapAttempt, getFlapModel, replay, type 
 import { api } from '../../lib/api';
 import type { AttemptDto } from '../../lib/types';
 
-export interface Anim { k: number; inc: number; kind: 'transfer' | 'incision' | null; running: boolean; paused: boolean; speed: number }
-const IDLE: Anim = { k: 0, inc: 0, kind: null, running: false, paused: false, speed: 1 };
+export interface Anim { k: number; inc: number; kind: 'transfer' | 'incision' | null; running: boolean; paused: boolean; speed: number; /** El colgajo lo mueve el usuario con el ratón: se muestra sin suavizado. */ manual: boolean }
+const IDLE: Anim = { k: 0, inc: 0, kind: null, running: false, paused: false, speed: 1, manual: false };
 
 export interface Saved { attempt: AttemptDto; evaluation: AttemptEvaluation }
 
@@ -66,8 +66,11 @@ export function useFlapSimulator(id: string, initialMode: Mode) {
   const askHelp = () => { if (mode !== 'practica') return; setHelp(true); record({ t: 'ayuda' }); };
   const setAngle = (angle: number) => { if (saved || mode === 'evaluacion') return; setParams({ ...params, angle }); setMarks([]); setActions((a) => a); setAnim(IDLE); };
 
-  const playIncision = () => { if (design) setAnim((a) => ({ ...a, kind: 'incision', inc: 0, running: true, paused: false })); };
-  const transfer = () => { if (!design) return; record({ t: 'mover' }); setAnim((a) => ({ ...a, kind: 'transfer', k: 0, running: true, paused: false })); };
+  const playIncision = () => { if (design) setAnim((a) => ({ ...a, kind: 'incision', inc: 0, running: true, paused: false, manual: false })); };
+  const transfer = () => { if (!design) return; record({ t: 'mover' }); setAnim((a) => ({ ...a, kind: 'transfer', k: 0, running: true, paused: false, manual: false })); };
+  /** Arrastre del colgajo con el ratón: fija la fracción de la transferencia (0..1); es reversible. */
+  const scrubStart = () => { if (!design) return; if (!saved) record({ t: 'mover' }); setAnim((a) => ({ ...a, kind: 'transfer', running: false, paused: false, manual: true })); };
+  const scrub = (k: number) => { if (!design) return; setAnim((a) => ({ ...a, kind: 'transfer', k: Math.max(0, Math.min(1, k)), running: false, paused: false, manual: true })); };
   const pause = () => setAnim((a) => ({ ...a, paused: true }));
   const resume = () => setAnim((a) => ({ ...a, paused: false }));
   const resetAnim = () => setAnim((a) => ({ ...a, k: 0, inc: 0, running: false, paused: false, kind: null }));
@@ -102,6 +105,6 @@ export function useFlapSimulator(id: string, initialMode: Mode) {
 
   return { model, id, mode, params, def, marks, actions, session, complete, design, preview, refMarks, refDesign, revealed, showMeasures, help, compare, setCompare, anim, saved, busy, error,
     changeMode: (m: Mode) => reset(m), restart: () => reset(mode, params),
-    review, pick, moveMark, undo, clear, confirm, askHelp, setAngle, playIncision, transfer, pause, resume, resetAnim, setSpeed, save };
+    review, pick, moveMark, undo, clear, confirm, askHelp, setAngle, playIncision, transfer, scrubStart, scrub, pause, resume, resetAnim, setSpeed, save };
 }
 export type FlapSim = ReturnType<typeof useFlapSimulator>;

@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Html, Line } from '@react-three/drei';
-import { applyToPoly, deg, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
+import { applyToPoly, deg, transferDrag, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
 import { OVERLAY_Z } from '../scene/skinTextures';
 
 const Z = OVERLAY_Z;
@@ -103,7 +104,59 @@ function TranslateGuide({ poly, vec, k }: { poly: Vec2[]; vec: Vec2; k: number }
   );
 }
 
-export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, showCompare, anim }: {
+/**
+ * Arrastrar un colgajo con el ratón (ida y vuelta). Se escucha en el lienzo en fase de captura para que la órbita de la cámara
+ * y la colocación de marcas no reaccionen cuando el puntero empieza sobre un colgajo.
+ */
+function PieceDrag({ design, k, onStart, onSet }: { design: FlapDesign; k: number; onStart: () => void; onSet: (k: number) => void }) {
+  const { gl, camera, controls } = useThree((s) => ({ gl: s.gl, camera: s.camera, controls: s.controls as { enabled: boolean } | null }));
+  const plane = useRef<THREE.Mesh>(null);
+  const live = useRef({ design, k, onStart, onSet }); live.current = { design, k, onStart, onSet };
+  useEffect(() => {
+    const el = gl.domElement, ray = new THREE.Raycaster();
+    let fn: ((p: { x: number; y: number }) => number) | null = null, pid = -1;
+    const planPoint = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const h = plane.current ? ray.intersectObject(plane.current, false)[0] : undefined;
+      if (!h || !plane.current) return null;
+      const p = plane.current.worldToLocal(h.point.clone());
+      return { x: p.x, y: p.y };
+    };
+    const inside = (pt: { x: number; y: number }, kk: number) => live.current.design.pieces.some((pc) => {
+      const poly = applyToPoly(pc.poly, pc.transform, kk);
+      let ins = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if (a.y > pt.y !== b.y > pt.y && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) ins = !ins; }
+      return ins;
+    });
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const pt = planPoint(e); if (!pt || !inside(pt, live.current.k)) return;
+      e.stopPropagation(); e.preventDefault();
+      if (controls) controls.enabled = false;
+      live.current.onStart();
+      fn = transferDrag(live.current.design.pieces[0].transform, live.current.k, pt); pid = e.pointerId;
+      try { el.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+      el.dataset.arrastrando = '1';
+    };
+    const move = (e: PointerEvent) => {
+      if (fn && e.pointerId === pid) { const pt = planPoint(e); if (pt) live.current.onSet(fn(pt)); return; }
+      const pt = planPoint(e); el.style.cursor = pt && inside(pt, live.current.k) ? 'grab' : '';
+    };
+    const up = (e: PointerEvent) => {
+      if (!fn || e.pointerId !== pid) return;
+      fn = null; if (controls) controls.enabled = true;
+      setTimeout(() => { delete el.dataset.arrastrando; }, 80);
+    };
+    el.addEventListener('pointerdown', down, { capture: true }); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    return () => { el.removeEventListener('pointerdown', down, { capture: true }); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.style.cursor = ''; if (controls) controls.enabled = true; };
+  }, [gl, camera, controls]);
+  return <mesh ref={plane} visible={false}><planeGeometry args={[400, 400]} /><meshBasicMaterial /></mesh>;
+}
+
+export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, showCompare, anim, drag }: {
+  /** Arrastre del colgajo con el ratón. */
+  drag?: { k: number; onStart: () => void; onSet: (k: number) => void };
   def: FlapCaseDef; marks: Vec2[]; design: FlapDesign | null; refDesign: FlapDesign | null; refMarks: Vec2[]; showRef: boolean; showCompare: boolean;
   /** `k` ya llega suavizado (easing). */
   anim: { k: number; inc: number; kind: 'transfer' | 'incision' | null };
@@ -114,6 +167,7 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
   const final = moved && anim.k >= 0.995;
   return (
     <group>
+      {design && drag && <PieceDrag design={design} k={drag.k} onStart={drag.onStart} onSet={drag.onSet} />}
       {def.fixed.map((s) => {
         const defect = s.role === 'defect';
         if (s.kind === 'poly') return (

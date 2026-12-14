@@ -46,7 +46,7 @@ export function GuidedPlane(p: PlaneProps) {
 
   const di = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets) : null;
   const inst = p.demo ? (di && di.tool !== 'suture' ? { at: di.at, grip: di.grip } : null) : cursor;
-  const showFinalSet = kind === 'suturar' || kind === 'control';
+  const showFinalSet = kind === 'suturar';
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const up = lift * (1 - smooth(0.85, 1, k));
@@ -156,7 +156,7 @@ export function GuidedPlane(p: PlaneProps) {
         {kind === 'levantar' && p.guides && lift < 0.02 && <Label at={{ x: centroid.x, y: centroid.y - half * 0.12 }}>Sujeta y arrastra hacia arriba</Label>}
         {kind === 'transponer' && p.guides && p.k < 0.02 && <Label at={{ x: centroid.x, y: centroid.y - half * 0.12 }}>Sujeta y {t0?.kind === 'rotate' ? 'gira' : 'desliza'}</Label>}
         {/* Sutura */}
-        {(kind === 'suturar' || kind === 'control') && p.targets.map((tg, i) => {
+        {(kind === 'suturar' || (kind === 'control' && p.k >= 0.999)) && p.targets.map((tg, i) => {
           const done = i < p.stitches, isNext = i === p.stitches;
           const a = { x: tg.p.x - tg.normal.x * 1.7, y: tg.p.y - tg.normal.y * 1.7 }, b = { x: tg.p.x + tg.normal.x * 1.7, y: tg.p.y + tg.normal.y * 1.7 };
           if (done) return <g key={i} pointerEvents="none"><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#14181c" {...stroke(2.6)} /><circle cx={tg.p.x} cy={tg.p.y} r={half * 0.011} fill="#0e1114" /></g>;
