@@ -11,7 +11,7 @@ const DRAPE_Z = -9;
 function hash(n: number) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
 /** Fibras longitudinales y fino ondulado (crimp) en un canvas teselable; las fibras corren a lo largo del tendón. */
-function makeFiberTexture(): THREE.CanvasTexture {
+export function makeFiberTexture(): THREE.CanvasTexture {
   const W = 512, H = 64;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
@@ -34,7 +34,7 @@ function makeFiberTexture(): THREE.CanvasTexture {
 const sgnPow = (v: number, p: number) => Math.sign(v) * Math.pow(Math.abs(v), p);
 
 /** Un cabo: tubo de sección achatada (superelipse) con engrosamiento y bordes deshilachados en el extremo seccionado. */
-function stumpGeometry(sign: 1 | -1) {
+export function stumpGeometry(sign: 1 | -1) {
   const N = 40, M = 56, L = TENDON.length;
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   const fray = (j: number) => 0.2 + hash(j * 3.7 + sign) * 1.3;

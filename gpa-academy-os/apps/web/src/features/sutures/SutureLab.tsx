@@ -6,25 +6,32 @@ import { Badge, Button, Notice, Panel } from '../../components/ui';
 import { ActionBar, MeasuresStrip, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
 import { useSutureLab } from './useSutureLab';
+import { useSutureDemo } from './useSutureDemo';
 import { SuturePlan } from './plan';
 import { SutureScene } from './scene';
+import { SutureSoft } from './SutureSoft';
 
 export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: string; title: string; initialMode: Mode; initialView?: '3d' | 'plano' }) {
   const sim = useSutureLab(id, initialMode);
   const webgl = webglAvailable();
-  const [view, setView] = useState<'3d' | 'plano'>(webgl ? initialView : 'plano');
-  const [stageFailed, setStageFailed] = useState(false);
+  const [view, setView] = useState<'3d' | 'plano'>(initialView);
+  const [stageFailed, setStageFailed] = useState(false);   // falló la escena WebGL
+  const [softFailed, setSoftFailed] = useState<string | null>(null); // falló la vista 3D por software
   const [quality, setQuality] = useState<QualityChoice>('auto');
   const { def, mode, saved } = sim;
-  const activeView = view === '3d' && webgl && !stageFailed ? '3d' : 'plano';
-  const locked = !!saved;
+  const demo = useSutureDemo(def, KNOT_LABEL[sim.knot]);
+  const useWebgl = webgl && !stageFailed;
+  const activeView = view === '3d' && !softFailed ? '3d' : 'plano';
+  const locked = !!saved || demo.active;
   const showHint = mode === 'guiado' || (mode === 'practica' && sim.help);
   const circle = def.layout === 'circle';
   const tendon = def.tissue === 'tendon';
   const reference = sim.revealed ? sim.reference.passes : null;
   const needleT = sim.anim.running || sim.anim.t > 0 ? sim.anim.t : null;
   const need = KNOT_TURNS[sim.knot];
-  const props = { def, tissue: def.tissue, passes: sim.passes, pending: sim.pending, loops: sim.loops, approach: sim.approachMm, reference, showCompare: sim.compare && sim.revealed, needleT };
+  const mine = { def, tissue: def.tissue, passes: sim.passes, pending: sim.pending, loops: sim.loops, approach: sim.approachMm, reference, showCompare: sim.compare && sim.revealed, needleT };
+  // Durante la demostración se dibuja una copia con las pasadas de referencia; el intento del usuario no se toca.
+  const props = demo.active ? { ...mine, passes: demo.view.passes, pending: null, loops: demo.view.loops, approach: demo.view.approach, reference: null, showCompare: false, needleT: demo.view.needleT } : mine;
   const half = def.view.half;
   const nextText = sim.total === 0 ? null : sim.full ? null : sim.pending ? `Pasada ${sim.passes.length + 1}: marca la salida` : `Pasada ${sim.passes.length + 1}: marca la entrada`;
 
@@ -33,27 +40,33 @@ export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: 
       <div className="space-y-3 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ModeBar mode={mode} onChange={sim.changeMode} locked={sim.actions.length > 0 || !!saved} />
-          <div className="flex flex-wrap items-center gap-3">{activeView === '3d' && <QualitySelect value={quality} onChange={setQuality} />}<ViewToggle view={activeView} onChange={setView} webgl={webgl && !stageFailed} /></div>
+          <div className="flex flex-wrap items-center gap-3">{activeView === '3d' && useWebgl && <QualitySelect value={quality} onChange={setQuality} />}<ViewToggle view={activeView} onChange={setView} webgl /></div>
         </div>
-        {(!webgl || stageFailed) && <Notice tone="warn" title="Vista 3D no disponible">Tu navegador no pudo iniciar WebGL. El laboratorio funciona igual sobre el plano 2D.</Notice>}
+        {!useWebgl && activeView === '3d' && <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300" role="status" data-testid="aviso-3d-software">Vista 3D por software: tu navegador no tiene WebGL, así que se dibuja sin aceleración (puede ir algo más lenta).{stageFailed && <span> (La escena acelerada falló y se usa esta vista.)</span>}</p>}
+        {softFailed && <Notice tone="warn" title="Vista 3D no disponible">No se pudo dibujar la vista 3D; el laboratorio funciona igual sobre el plano 2D. <span className="text-xs text-slate-400">{softFailed}</span></Notice>}
         <div className="relative aspect-square max-h-[72vh] w-full overflow-hidden rounded-2xl border hairline bg-[#071426] sm:aspect-[4/3] xl:max-h-[calc(100vh-31rem)] xl:min-h-[18rem]" data-testid="escenario">
           {activeView === '3d' ? (
-            <SceneBoundary onError={() => setStageFailed(true)} fallback={<div className="p-6 text-sm text-slate-300">No se pudo iniciar la vista 3D.</div>}>
-              <Stage size={56} target={[0, 0]} distance={half * (tendon ? 3.6 : 3.3)} quality={quality} bare={tendon} azimuth={tendon ? 1.1 : 0} onPick={locked || tendon ? undefined : (p) => sim.pick(p, true)}
-                split={circle || tendon ? undefined : { gap: GAP0 }} offsetFor={circle || tendon ? undefined : (side) => -side * (sim.approachMm / 2)}>
-                <SutureScene {...props} onPick={locked ? undefined : (p) => sim.pick(p, true)} />
-              </Stage>
-            </SceneBoundary>
+            useWebgl ? (
+              <SceneBoundary onError={() => setStageFailed(true)} fallback={<div className="p-6 text-sm text-slate-300">No se pudo iniciar la vista 3D.</div>}>
+                <Stage size={56} target={[0, 0]} distance={half * (tendon ? 3.6 : 3.3)} quality={quality} bare={tendon} azimuth={tendon ? 1.1 : 0} onPick={locked || tendon ? undefined : (p) => sim.pick(p, true)}
+                  split={circle || tendon ? undefined : { gap: GAP0 }} offsetFor={circle || tendon ? undefined : (side) => -side * (sim.approachMm / 2)}>
+                  <SutureScene {...props} onPick={locked ? undefined : (p) => sim.pick(p, true)} />
+                </Stage>
+              </SceneBoundary>
+            ) : (
+              <SutureSoft {...props} onPick={locked ? undefined : (p) => sim.pick(p, true)} onFail={setSoftFailed} />
+            )
           ) : (
             <div className="h-full w-full p-2"><SuturePlan {...props} locked={locked} onPick={(p) => sim.pick(p)} /></div>
           )}
           <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
             {nextText && !locked && <span className="rounded-full bg-black/60 px-3 py-1 text-xs text-cyan-100 backdrop-blur" data-testid="siguiente-marca">{nextText} ({sim.passes.length}/{sim.total})</span>}
-            {def.approach && <span className="rounded-full bg-gold/90 px-3 py-1 text-xs font-semibold text-ink font-data" data-testid="indicador">Separación: {(GAP0 - sim.approachMm).toFixed(1).replace('.', ',')} mm</span>}
+            {def.approach && <span className="rounded-full bg-gold/90 px-3 py-1 text-xs font-semibold text-ink font-data" data-testid="indicador">Separación: {(GAP0 - props.approach).toFixed(1).replace('.', ',')} mm</span>}
           </div>
           {activeView === '3d' && <div className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">Clic: entrada y salida · arrastrar: orbitar · rueda: zoom</div>}
         </div>
         <PlayBar kind={sim.anim.running ? 'Aguja' : null} running={sim.anim.running} paused={sim.anim.paused} onPause={sim.pause} onResume={sim.resume} onReset={sim.resetAnim} speed={sim.anim.speed} onSpeed={sim.setSpeed} label="Animación de la aguja" />
+        <div className={demo.active ? 'pointer-events-none opacity-50' : ''} aria-hidden={demo.active || undefined}>
         <ActionBar>
           <Button size="sm" variant="ghost" onClick={sim.review} disabled={locked} data-testid="btn-revisar">{tendon ? 'Revisar el tendón' : 'Revisar herida'}</Button>
           <Button size="sm" variant="ghost" onClick={sim.undoPass} disabled={locked || (!sim.passes.length && !sim.pending)}>Deshacer pasada</Button>
@@ -67,11 +80,38 @@ export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: 
             {!saved ? <Button size="sm" onClick={sim.save} disabled={sim.busy} data-testid="btn-guardar">{sim.busy ? 'Guardando…' : 'Guardar intento'}</Button> : <Button size="sm" variant="ghost" onClick={sim.restart} data-testid="btn-nuevo">Nuevo intento</Button>}
           </span>
         </ActionBar>
+        </div>
         {sim.showMeasures && <MeasuresStrip controls={sim.preview.checks} title="Controles" />}
         <p className="text-xs text-slate-400">{SIM_DISCLAIMER} En la vista 3D la profundidad se dibuja comprimida; el valor del modelo es el del control.{tendon ? ' El tendón es un dibujo didáctico: la figura se evalúa como geometría de pasadas, no como reparación de un tendón real.' : ''}</p>
       </div>
 
       <div className="space-y-4">
+        <Panel title="Demostración previa">
+          {!demo.active ? (
+            <div className="space-y-2">
+              <p className="text-sm text-slate-300">Antes de practicar, mira cómo se hace: el programa realiza la técnica completa (pasadas, acercamiento y nudo).</p>
+              <Button onClick={demo.start} disabled={mode === 'evaluacion'} data-testid="ver-demo-sutura">▶ Ver cómo se hace</Button>
+              {mode === 'evaluacion' && <p className="text-xs text-slate-500">En evaluación no hay demostración: no se muestran pistas ni referencia.</p>}
+            </div>
+          ) : (
+            <div className="space-y-3" data-testid="demo-sutura">
+              <p className="text-sm font-medium text-cyan-100" role="status" data-testid="demo-sutura-texto">{demo.caption}</p>
+              <div className="h-1.5 overflow-hidden rounded bg-white/10"><span className="block h-full bg-cyan transition-[width] duration-100" style={{ width: `${Math.round(demo.progress * 100)}%` }} /></div>
+              {!demo.finished ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={demo.togglePause} aria-pressed={demo.paused} data-testid="demo-sutura-pausa">{demo.paused ? 'Reanudar' : 'Pausa'}</Button>
+                  {[0.5, 1, 2].map((v) => <button key={v} onClick={() => demo.setSpeed(v)} aria-pressed={demo.speed === v} data-testid={`demo-sutura-vel-${v}`} className={`rounded-md px-2.5 py-1 font-data text-xs ${demo.speed === v ? 'bg-cyan text-ink' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>{String(v).replace('.', ',')}×</button>)}
+                  <button className="ml-auto text-xs text-slate-300 underline" onClick={demo.stop} data-testid="demo-sutura-omitir">Omitir y practicar</button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={demo.stop} data-testid="demo-sutura-hazlo">¡Ahora hazlo tú!</Button>
+                  <Button variant="ghost" onClick={demo.start} data-testid="demo-sutura-repetir">Ver otra vez</Button>
+                </div>
+              )}
+            </div>
+          )}
+        </Panel>
         <Panel title={<span>{title} <Badge tone="gold">{MODE_LABEL[mode]}</Badge></span>}>
           <p className="text-sm leading-relaxed text-slate-200" data-testid="consigna">{def.instruction}</p>
         </Panel>
