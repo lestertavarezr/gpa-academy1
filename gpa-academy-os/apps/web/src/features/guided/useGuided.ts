@@ -42,7 +42,10 @@ export function useGuided(id: string, need3d = true) {
     if (!design) return [] as { p: Vec2; normal: Vec2 }[];
     const outlines = design.pieces.map((p) => applyToPoly(p.poly, p.transform, 1));
     const flap = stitchTargets(outlines, Math.max(5, def.view.half / 3.6), donor ? 8 : 12);
-    return [...(donor ? closureStitches(donor, 6) : []), ...flap].slice(0, 16);
+    const line = donor ? closureStitches(donor, 6) : [];
+    // Sin puntos encimados: los del colgajo que caen sobre la línea de cierre se descartan.
+    const apart = flap.filter((t) => line.every((c) => Math.hypot(c.p.x - t.p.x, c.p.y - t.p.y) > 4.5));
+    return [...line, ...apart].slice(0, 16);
   }, [design, def.view.half, donor]);
   const steps: GuidedStep[] = useMemo(() => (design ? buildGuidedScript(def, design, targets.length, !!donor) : []), [def, design, targets.length, donor]);
   const step = steps[Math.min(idx, steps.length - 1)];
