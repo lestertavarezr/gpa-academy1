@@ -52,12 +52,12 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
         <span className="text-sm text-[#5b666b]">{def.title}</span>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Instrumentos">
           {TOOLS.map((t) => {
-            const enabled = t === 'explore' || step.tool === t;
+            const enabled = !g.demo && (t === 'explore' || step.tool === t);
             const active = g.tool === t;
             return <button key={t} data-testid={`herramienta-${t}`} aria-pressed={active} disabled={!enabled} onClick={() => g.setFreeLook(t === 'explore' && step.tool !== 'explore' ? !g.freeLook : false)} className={`${btn} ${active ? 'border-[#9aa3a7] bg-white font-medium shadow-sm' : 'border-transparent bg-transparent text-[#4a555a] hover:bg-white/70'}`}>{TOOL_LABEL[t]}</button>;
           })}
           <span className="mx-1 h-5 w-px bg-[#d4d8d6]" />
-          <button className={`${btn} border-transparent hover:bg-white/70`} onClick={g.undo} disabled={!g.canUndo} data-testid="guiado-deshacer">Deshacer</button>
+          <button className={`${btn} border-transparent hover:bg-white/70`} onClick={g.undo} disabled={!g.canUndo || g.demo} data-testid="guiado-deshacer">Deshacer</button>
           <button className={`${btn} border-transparent hover:bg-white/70`} onClick={g.restart} data-testid="guiado-reiniciar">Reiniciar</button>
         </div>
       </div>
@@ -72,10 +72,10 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
           data-testid="escenario-guiado" data-paso={step.id} data-pulsado={pressed ? '1' : '0'}
         >
           {!use3d ? (
-            <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} />
+            <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
           ) : g.head ? (
             <SceneBoundary onError={(e) => setFailed(e.message || 'Error al dibujar la escena 3D')} fallback={null}>
-              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} />
+              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
             </SceneBoundary>
           ) : (
             <div className="absolute inset-0 grid place-items-center text-sm text-[#5b666b]" role="status">
@@ -91,13 +91,13 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
           </div>}
           </div>
           <label className="absolute bottom-4 right-4 flex cursor-pointer items-center gap-2 rounded-md bg-white/90 px-3 py-2 text-sm shadow-sm"><input type="checkbox" checked={g.guides} onChange={(e) => g.setGuides(e.target.checked)} data-testid="guias" /> Guías</label>
-          {step.kind === 'plan' && (
+          {step.kind === 'plan' && !g.demo && (
             <div className="absolute bottom-4 left-4 w-48 rounded-md border border-[#c8cdca] bg-white/90 p-2.5 shadow-sm">
               <p className="mb-2 text-xs text-[#505d65]">Plan de referencia · {(step.planStage ?? 0) + 1} / 3</p>
               <div className="flex gap-1.5"><button className={`${btn} flex-1 bg-white py-1 text-xs`} onClick={g.back} data-testid="plan-atras">Atrás</button><button className={`${btn} flex-1 border-[#293d4b] bg-[#293d4b] py-1 text-xs text-white`} onClick={g.next} data-testid="plan-siguiente">Siguiente</button></div>
             </div>
           )}
-          {(!webgl || failed) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">Vista 3D no disponible en este navegador: usas la vista plana, con las mismas acciones.{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
+          {(!webgl || failed) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">Vista 3D no disponible en este navegador: usas la vista plana, con las mismas acciones.{!webgl && <span className="mt-1 block">El navegador no pudo iniciar WebGL. Suele arreglarse activando la aceleración por hardware (en Chrome: Configuración → Sistema → «Usar aceleración por hardware cuando esté disponible») y recargando la página.</span>}{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
           {g.freeLook && use3d && <p className="pointer-events-none absolute left-4 top-4 rounded-md bg-[#1f2a33] px-3 py-1.5 text-xs text-white">Explorando: arrastra para girar · rueda para acercar</p>}
         </div>
 
@@ -108,6 +108,24 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
             {PHASES.map((ph, i) => <li key={ph} data-fase={ph} aria-current={i === phaseIdx ? 'step' : undefined} className={`border-t-2 pt-1.5 text-xs ${i === phaseIdx ? 'border-[#1f2428] font-medium text-[#1f2428]' : i < phaseIdx ? 'border-[#8a949a] text-[#5b666b]' : 'border-[#d4d8d6] text-[#8a949a]'}`}>{PHASE_LABEL[ph]}</li>)}
           </ol>
 
+          {g.demo && (
+            <div className="mb-4 rounded-md border border-[#cdd6dc] bg-[#eef3f6] p-3" data-testid="demo-banner">
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#2a7f62]" />Demostración automática</p>
+              <p className="mt-0.5 text-[13px] text-[#46525a]">Mira cómo se hace la técnica completa. Después la haces tú.</p>
+              {!g.demoDone ? (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <button className={`${btn} bg-white py-1 text-xs`} onClick={() => g.setPaused(!g.paused)} data-testid="demo-pausa" aria-pressed={g.paused}>{g.paused ? 'Reanudar' : 'Pausa'}</button>
+                  {[0.5, 1, 2].map((v) => <button key={v} className={`${btn} py-1 text-xs ${g.speed === v ? 'border-[#1f2428] bg-[#1f2428] text-white' : 'bg-white'}`} onClick={() => g.setSpeed(v)} data-testid={`demo-vel-${v}`} aria-pressed={g.speed === v}>{String(v).replace('.', ',')}×</button>)}
+                  <button className={`${btn} ml-auto border-transparent py-1 text-xs underline`} onClick={g.startPractice} data-testid="demo-omitir">Omitir y practicar</button>
+                </div>
+              ) : (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button className={`${btn} border-[#293d4b] bg-[#293d4b] py-2 text-white`} onClick={g.startPractice} data-testid="demo-hazlo">¡Ahora hazlo tú!</button>
+                  <button className={`${btn} bg-white py-2`} onClick={g.startDemo} data-testid="demo-repetir">Ver otra vez</button>
+                </div>
+              )}
+            </div>
+          )}
           <div aria-live="polite">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6a757a]">{step.eyebrow}</p>
             <h2 className="mt-1 text-[1.65rem] font-semibold leading-tight" data-testid="titulo-paso">{step.title}</h2>
@@ -130,7 +148,7 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
             </div>
           )}
 
-          {step.kind === 'control' && !g.finished && (
+          {step.kind === 'control' && !g.finished && !g.demo && (
             <div className="mt-5 space-y-3">
               {g.quick && (
                 <div className="rounded-md border border-[#d9dddc] bg-white p-3" data-testid="pregunta">
@@ -151,10 +169,16 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
             </div>
           )}
 
-          {step.button && !g.finished && step.kind !== 'incision' && (
-            <button className="mt-5 w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2024]" onClick={g.next} data-testid="paso-siguiente">{step.button}</button>
+          {step.kind === 'caso' && !g.demo && (
+            <div className="mt-5">
+              <p className="mb-2 text-[13px] text-[#525b5e]">Antes de practicar, mira cómo se hace: el programa la realiza completa, paso a paso.</p>
+              <button className="w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2024]" onClick={g.startDemo} data-testid="ver-demo">▶ Ver cómo se hace</button>
+            </div>
           )}
-          {hasGesture && g.done && <button className="mt-4 w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white" onClick={g.next} data-testid="paso-continuar">Continuar</button>}
+          {step.button && !g.finished && !g.demo && step.kind !== 'incision' && (
+            <button className={`mt-3 w-full rounded-md px-4 py-3 text-sm font-medium ${step.kind === 'caso' ? 'border border-[#c8cdca] bg-white text-[#252b30] hover:bg-[#f1f2f1]' : 'bg-[#252b30] text-white hover:bg-[#1b2024]'}`} onClick={g.next} data-testid="paso-siguiente">{step.kind === 'caso' ? 'Practicar directamente' : step.button}</button>
+          )}
+          {hasGesture && g.done && !g.demo && <button className="mt-4 w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white" onClick={g.next} data-testid="paso-continuar">Continuar</button>}
 
           <div className="mt-6 border-t border-[#dfe2e0] pt-4">
             <h3 className="text-xs font-semibold text-[#3a454b]">Por qué importa este paso</h3>

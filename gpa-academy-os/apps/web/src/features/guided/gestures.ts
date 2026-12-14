@@ -1,4 +1,4 @@
-import { advanceTrace, angleDelta, applyTransform, nearestOnPolyline, pointInPolygon, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
+import { polyLength, polyUpTo, advanceTrace, angleDelta, applyTransform, nearestOnPolyline, pointInPolygon, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
 
 export const TRACE_TOL = 3.6;
 export const TRACE_STEP = 7;
@@ -14,6 +14,8 @@ export interface GestureProps {
   onTrace: (mm: number) => void;
   onLift: (v: number) => void;
   onMove: (k: number) => void;
+  /** Durante la demostración automática los gestos del usuario se ignoran. */
+  demo?: boolean;
 }
 
 export interface GesturePoint<T> { plan: Vec2; extra: T }
@@ -31,11 +33,11 @@ export function attachGestures<T>(
   let drag: { id: number; lastAng?: number; acc?: number; startY?: number; lift0?: number; startPt?: Vec2; startK?: number } | null = null;
   const piecesAt = (k: number): Vec2[][] => props.current.design.pieces.map((pc) => pc.poly.map((q) => applyTransform(q, pc.transform, k)));
   const onPiece = (pl: Vec2, k: number) => piecesAt(k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
-  const gesturePhase = (P: GestureProps) => P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer');
+  const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer');
 
   const onDown = (ev: Event) => {
     const e = ev as PointerEvent, P = props.current;
-    if (P.tool === 'explore' || e.button !== 0) return;
+    if (P.demo || P.tool === 'explore' || e.button !== 0) return;
     const pt = getPoint(e); if (!pt) return;
     const pl = pt.plan;
     if (P.kind === 'incision') {
@@ -86,4 +88,26 @@ export function attachGestures<T>(
   const onLeave = () => { if (!drag) hover(null, false); };
   el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('pointerleave', onLeave);
   return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); el.removeEventListener('pointerleave', onLeave); };
+}
+
+/**
+ * Dónde está el instrumento durante la demostración automática (punto del plano de la figura y si «sujeta»).
+ * Incisión: la punta del corte; levantar: el centro del colgajo; mover: el centro del colgajo ya desplazado;
+ * sutura: el siguiente punto (o el último colocado).
+ */
+export function demoInstrument(
+  design: FlapDesign, kind: GuidedKind, trace: number, k: number, stitches: number, targets: { p: Vec2 }[],
+): { at: Vec2; grip: boolean; tool: GuidedTool } | null {
+  const pc = design.pieces[0];
+  const centroid = (poly: Vec2[]) => poly.reduce((a, c) => ({ x: a.x + c.x / poly.length, y: a.y + c.y / poly.length }), { x: 0, y: 0 });
+  if (kind === 'incision') {
+    let rest = trace;
+    for (const l of design.incisions) { const L = polyLength(l); if (rest <= L) { const u = polyUpTo(l, rest); return { at: u[u.length - 1], grip: true, tool: 'scalpel' }; } rest -= L; }
+    const last = design.incisions[design.incisions.length - 1]; return { at: last[last.length - 1], grip: true, tool: 'scalpel' };
+  }
+  if (!pc) return null;
+  if (kind === 'levantar') return { at: centroid(pc.poly), grip: true, tool: 'forceps' };
+  if (kind === 'transponer') return { at: applyTransform(centroid(pc.poly), pc.transform, k), grip: true, tool: 'forceps' };
+  if (kind === 'suturar' && targets.length) return { at: targets[Math.min(stitches, targets.length - 1)].p, grip: false, tool: 'suture' };
+  return null;
 }

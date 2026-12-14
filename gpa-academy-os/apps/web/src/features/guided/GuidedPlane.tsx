@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyTransform, deg, dist, polyLength, polyUpTo, type Vec2 } from '@gpa/shared';
 import type { GuidedSceneProps } from './GuidedScene';
-import { attachGestures } from './gestures';
+import { attachGestures, demoInstrument } from './gestures';
 
 type PlaneProps = Omit<GuidedSceneProps, 'head' | 'view' | 'viewNonce'>;
 
@@ -44,6 +44,8 @@ export function GuidedPlane(p: PlaneProps) {
     );
   }, []);
 
+  const di = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets) : null;
+  const inst = p.demo ? (di && di.tool !== 'suture' ? { at: di.at, grip: di.grip } : null) : cursor;
   const showFinalSet = kind === 'suturar' || kind === 'control';
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
@@ -169,11 +171,11 @@ export function GuidedPlane(p: PlaneProps) {
           );
         })}
         {/* Instrumento */}
-        {cursor && tool !== 'explore' && tool !== 'suture' && (
-          <g transform={`translate(${cursor.at.x} ${cursor.at.y})`} pointerEvents="none">
+        {inst && tool !== 'explore' && tool !== 'suture' && (
+          <g transform={`translate(${inst.at.x} ${inst.at.y})`} pointerEvents="none">
             {tool === 'scalpel'
               ? <><line x1={0} y1={0} x2={half * 0.11} y2={half * 0.16} stroke="#3a4650" {...stroke(5)} /><circle r={half * 0.012} fill="#fff" stroke="#1f2a33" strokeWidth={half * 0.005} /></>
-              : <><line x1={0} y1={0} x2={half * (cursor.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /><line x1={0} y1={0} x2={-half * (cursor.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /></>}
+              : <><line x1={0} y1={0} x2={half * (inst.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /><line x1={0} y1={0} x2={-half * (inst.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /></>}
           </g>
         )}
       </g>

@@ -8,7 +8,7 @@ import {
 } from '@gpa/shared';
 import type { HeadData } from './head';
 import { tessellate } from './tissue';
-import { attachGestures } from './gestures';
+import { attachGestures, demoInstrument } from './gestures';
 
 export type GuidedView = 'work' | 'oblique';
 
@@ -196,6 +196,8 @@ export interface GuidedSceneProps {
   onLift: (v: number) => void;
   onMove: (k: number) => void;
   onStitch: (i: number) => void;
+  /** Demostración automática: el instrumento lo mueve el programa y los gestos del usuario se ignoran. */
+  demo?: boolean;
 }
 
 export function GuidedStage(props: GuidedSceneProps) {
@@ -289,6 +291,16 @@ function GuidedWorld(p: GuidedSceneProps) {
     return () => { delete el.__guiado; };
   }, [gl, g, camera, design]);
 
+  // Demostración automática: el instrumento sigue la punta del corte, el colgajo o el siguiente punto.
+  useFrame(() => {
+    const P = props.current;
+    if (!P.demo) return;
+    const di = demoInstrument(P.design, P.kind, P.trace, P.k, P.stitches, P.targets);
+    if (!di || di.tool === 'suture') { placeTool(null); return; }
+    gripRef.current = di.grip;
+    const lifted = (P.kind === 'levantar' || P.kind === 'transponer') ? LIFT_H * P.lift * (1 - smooth(0.85, 1, P.k)) * 0.6 : 0;
+    placeTool(g.at(di.at, 0.012 + lifted));
+  });
   const gripRef2 = gripRef;
   useEffect(() => {
     const el = gl.domElement;
@@ -407,7 +419,7 @@ function GuidedWorld(p: GuidedSceneProps) {
       })}
 
       {/* Instrumento que sigue al puntero */}
-      <group ref={toolRef} visible={false} scale={1.5}>{tool !== 'explore' && tool !== 'suture' && <Instrument tool={tool} grip={gripRef.current} />}</group>
+      <group ref={toolRef} visible={false} scale={1.5}>{tool !== 'explore' && tool !== 'suture' && <Instrument tool={tool} grip={gripRef.current || !!p.demo} />}</group>
 
       <OrbitControls ref={controls} makeDefault enabled={tool === 'explore'} enablePan={false} enableDamping dampingFactor={0.12} target={o} minDistance={0.8} maxDistance={4.2} minPolarAngle={0.25} maxPolarAngle={Math.PI - 0.25} rotateSpeed={0.7}
         onStart={() => { anim.current = null; }} />

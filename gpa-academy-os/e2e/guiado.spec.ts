@@ -150,4 +150,38 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await page.getByTestId('vista-3d').click();
     await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
   });
+
+  test('demostración automática: el programa hace la técnica y luego el usuario la practica', async ({ page }) => {
+    test.setTimeout(180_000);
+    await abrir(page, 'z-plastia', true);
+    await expect(page.getByTestId('ver-demo')).toBeVisible();
+    await page.getByTestId('ver-demo').click();
+    await expect(page.getByTestId('demo-banner')).toBeVisible();
+    await page.getByTestId('demo-vel-2').click();
+    await page.getByTestId('demo-pausa').click(); // pausa: el avance se detiene
+    const antes = await page.getByTestId('contador-paso').innerText();
+    await page.waitForTimeout(1500);
+    expect(await page.getByTestId('contador-paso').innerText()).toBe(antes);
+    await page.getByTestId('demo-pausa').click();
+    // Recorre sola todos los pasos hasta el final y ofrece pasar a la práctica.
+    await expect(page.getByTestId('demo-hazlo')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado');
+    await page.getByTestId('demo-hazlo').click();
+    await expect(page.getByTestId('demo-banner')).toHaveCount(0);
+    await expect(page.getByTestId('contador-paso')).toHaveText('02 / 09');
+    // Ahora el usuario puede avanzar el plan y cortar él mismo (los gestos ya no están bloqueados).
+    for (let i = 0; i < 3; i++) await page.getByTestId('plan-siguiente').click();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Traza la incisión');
+    await page.getByTestId('escenario-guiado').focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    expect(num(await page.getByTestId('progreso-valor').innerText())).toBeGreaterThan(0);
+  });
+
+  test('«Omitir y practicar» sale de la demostración sin esperar', async ({ page }) => {
+    await abrir(page, 'rotacion', true);
+    await page.getByTestId('ver-demo').click();
+    await page.getByTestId('demo-omitir').click();
+    await expect(page.getByTestId('demo-banner')).toHaveCount(0);
+    await expect(page.getByTestId('contador-paso')).toHaveText('02 / 09');
+  });
 });
