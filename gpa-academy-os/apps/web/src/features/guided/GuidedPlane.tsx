@@ -96,9 +96,9 @@ export function GuidedPlane(p: PlaneProps) {
       aria-label="Vista plana de la piel con el colgajo"
     >
       <defs>
-        <radialGradient id="piel-plana" cx="50%" cy="45%" r="70%"><stop offset="0%" stopColor="#efcfbd" /><stop offset="100%" stopColor="#d9a994" /></radialGradient>
+        <radialGradient id="piel-plana" gradientUnits="userSpaceOnUse" cx={cx} cy={-cy} r={R * 1.6}><stop offset="0%" stopColor="#efcfbd" /><stop offset="100%" stopColor="#d9a994" /></radialGradient>
       </defs>
-      <rect x={cx - R} y={-(cy + R)} width={2 * R} height={2 * R} fill="url(#piel-plana)" />
+      <rect x={cx - 5 * R} y={-(cy + 5 * R)} width={10 * R} height={10 * R} fill="url(#piel-plana)" />
       <g transform="scale(1 -1)">
         {/* Defecto */}
         {def.defect.length > 2 && <polygon points={pts(def.defect)} fill="#74121f" />}
