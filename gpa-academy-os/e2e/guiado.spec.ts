@@ -193,10 +193,11 @@ test.describe('práctica guiada sobre la cabeza', () => {
 });
 
 test.describe('sin WebGL: vista 3D por software', () => {
-  test.use({ launchOptions: { executablePath: process.env.PW_CHROMIUM || undefined, args: ['--disable-3d-apis', '--disable-gpu'] } });
-
-  test('el navegador no tiene WebGL pero se ve la cabeza en 3D y el recorrido funciona con el ratón', async ({ page }) => {
+  test('el navegador no tiene WebGL pero se ve la cabeza en 3D y el recorrido funciona con el ratón', async ({ playwright }) => {
     test.setTimeout(240_000);
+    // Navegador propio con WebGL desactivado de verdad (los flags globales de la configuración lo activan).
+    const browser = await playwright.chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--disable-3d-apis', '--disable-gpu'] });
+    const page = await browser.newPage({ baseURL: 'http://127.0.0.1:43123', viewport: { width: 1440, height: 900 } });
     await login(page);
     await page.goto('/app/laboratorio/rotacion');
     await expect(page.getByTestId('escenario-guiado')).toBeVisible({ timeout: 30_000 });
@@ -213,5 +214,6 @@ test.describe('sin WebGL: vista 3D por software', () => {
     await page.getByTestId('vista-oblique').click();
     await page.getByTestId('vista-work').click().catch(() => {});
     await recorrerRotacion(page);
+    await browser.close();
   });
 });
