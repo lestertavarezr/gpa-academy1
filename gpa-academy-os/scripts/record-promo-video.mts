@@ -172,7 +172,8 @@ async function guidedDemo() {
       const title = await text('titulo-paso');
       if (title !== last) {
         last = title; await cap(stepCaption(title));
-        const want = /Reconoce|Marcas del diseño|Contornos/.test(title) ? 2 : 1; // los pasos de plan pasan rápido
+        // Pasan rápido el plan, el levantado, el cierre y las suturas; se ven a ritmo normal la incisión y la transposición.
+        const want = /Traza la incisión|Gira|Desliza/.test(title) ? 1 : 2;
         if (want !== speed) { speed = want; await evalClick(`demo-vel-${want}`); }
       }
       await step(1000 / FPS_REC); await shot(1 / FPS_REC);
@@ -188,11 +189,11 @@ async function sutureDemo() {
   const [bx, by] = await center('[data-testid=ver-demo-sutura]');
   await paused(async (step) => {
     await clickAt(bx, by, 14);
-    let last = '', guard = 0;
+    let last = '', guard = 0, sp = 0;
     while (!(await page.getByTestId('demo-sutura-hazlo').isVisible()) && guard++ < 1400) {
       const t = await text('demo-sutura-texto');
       const short = t.replace(/\.\s.*$/, ''); // solo la primera frase en el subtítulo
-      if (short !== last && !/Listo/.test(t)) { last = short; await cap(short); }
+      if (short !== last && !/Listo/.test(t)) { last = short; await cap(short); const want = /^Pasada/.test(t) ? 1 : 2; if (want !== sp) { sp = want; await evalClick(`demo-sutura-vel-${want}`); } }
       await step(1000 / FPS_REC); await shot(1 / FPS_REC);
     }
   });
