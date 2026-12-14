@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { applyTransform, deg, dist, fromWorld, polyLength, polyUpTo, sampleSurface, toWorld, type Transform, type Vec2 } from '@gpa/shared';
+import { applyTransform, closingHull, deg, dist, fromWorld, polyLength, polyUpTo, sampleSurface, toWorld, type Transform, type Vec2 } from '@gpa/shared';
 import type { HeadData } from './head';
 import { Chip, drape, EPS, grow, LIFT_H, makeGround, anchorOf, smooth, THK, type Ground, type GuidedSceneProps, type GuidedView } from './GuidedScene';
 import { tessellate, type Tess } from './tissue';
@@ -167,6 +167,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       proyectar: (pt: Vec2, dz = 0.01): [number, number] => { const r = rend.current!; const w = g.at(pt, dz); const [x, y] = r.project([w.x, w.y, w.z]); const rc = cv.getBoundingClientRect(); return [rc.left + (x / cv.width) * rc.width, rc.top + (y / cv.height) * rc.height]; },
       trazo: design.incisions.flat(),
       piezas: design.pieces.map((pc) => ({ poly: pc.poly, transform: pc.transform })),
+      cierre: props.current.donor ?? null,
     };
     return () => { delete cv.__guiado; };
   }, [g, design]);
@@ -179,6 +180,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
   }), [head, skin]);
 
   const showFinalSet = kind === 'suturar';
+  const closeT = p.donor ? (showFinalSet ? 1 : p.k >= 0.999 ? (p.closure ?? 0) : 0) : 0;
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const showPlan = p.planStage !== null;
@@ -196,7 +198,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
     for (const l of incisionPaths) { const L = polyLength(l); if (rest <= L) { const u = polyUpTo(l, rest); return u[u.length - 1]; } rest -= L; }
     const last = incisionPaths[incisionPaths.length - 1]; return last[last.length - 1];
   }, [incisionPaths, p.trace]);
-  const demoI = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets) : null;
+  const demoI = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets, p.donor?.center) : null;
   const inst = p.demo ? (demoI && demoI.tool !== 'suture' ? { at: demoI.at, grip: demoI.grip } : null) : instr;
 
   const scale = Math.min(1, 900 / size.w);
@@ -214,7 +216,8 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       const beds: Patch3[] = [];
       if (def.defect.length > 2) beds.push(patch(g, head, skin, def.defect, undefined, 0, 0, 'bed', [116, 18, 31]));
       for (const s of def.fixed) if (s.kind === 'circle') beds.push(patch(g, head, skin, Array.from({ length: 40 }, (_, i) => ({ x: s.pts[0].x + Math.cos((i / 40) * Math.PI * 2) * (s.r ?? 1), y: s.pts[0].y + Math.sin((i / 40) * Math.PI * 2) * (s.r ?? 1) })), undefined, 0, 0, 'bed', [116, 18, 31]));
-      if (k > 0 || lift > 0.001) for (const pc of pieces) beds.push(patch(g, head, skin, pc.poly, undefined, 0, 0, 'bed', [116, 18, 31]));
+      if ((k > 0 || lift > 0.001) && closeT <= 0) for (const pc of pieces) beds.push(patch(g, head, skin, pc.poly, undefined, 0, 0, 'bed', [116, 18, 31]));
+      if (closeT > 0 && closeT < 0.999 && p.donor) beds.push(patch(g, head, skin, closingHull(p.donor, closeT), undefined, 0, 0, 'bed', [116, 18, 31]));
       for (const b of beds) r.draw(b.top);
       if (lift > 0.02 && k < 0.9) for (const pc of pieces) r.draw(patch(g, head, skin, growMemo(pc.poly), pc.transform, k, 0, 'ghost', [26, 11, 11], 0.26 * lift * (1 - smooth(0.6, 0.9, k))).top);
       const flaps: Patch3[] = [];
@@ -253,6 +256,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
     if (p.guides && (showPlan && stage >= 2 || kind === 'incision')) for (const l of incisionPaths) line(drape(g, l, 0.016), '#2c3a44', 1.3, [5, 4], 0.85);
     for (const l of showIncisionDone ? incisionPaths : traced) { line(drape(g, l, 0.012), '#f0b4aa', 6, undefined, 0.55); line(drape(g, l, 0.014), '#4d0b15', 2.6); }
     for (const f of flaps) if (f.rim.length) line(f.rim, '#7a2630', 1.6, undefined, 0.9);
+    if (closeT >= 0.999 && p.donor) { const ln = drape(g, [p.donor.a, p.donor.b], 0.012, 0.6); line(ln, '#f0b4aa', 6, undefined, 0.55); line(ln, '#4d0b15', 2.6); }
     if (showPlan && stage >= 1) for (const m of p.marks) dot(g.at(m, 0.014), 6, '#1c2b36', '#fff');
     if (kind === 'incision' && p.trace < totalLen) dot(g.at(tip, 0.02), 4, '#fff', '#1f2a33');
     if ((kind === 'levantar' || kind === 'transponer') && t0) {

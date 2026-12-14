@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  applyToPoly, buildGuidedScript, effectiveParams, getFlapModel, polyLength, quickCheckFor, stitchTargets,
+  applyToPoly, buildGuidedScript, closureStitches, donorClosure, effectiveParams, getFlapModel, polyLength, quickCheckFor, stitchTargets,
   type FlapParams, type GuidedStep, type GuidedTool, type Vec2,
 } from '@gpa/shared';
 import { loadHead, type HeadData } from './head';
@@ -16,6 +16,7 @@ export function useGuided(id: string, need3d = true) {
   const [lift, setLift] = useState(0);
   const [k, setK] = useState(0);
   const [stitches, setStitches] = useState(0);
+  const [closure, setClosure] = useState(0);
   const [guides, setGuides] = useState(true);
   const [view, setViewState] = useState<GuidedView>('work');
   const [viewNonce, setViewNonce] = useState(0);
@@ -35,12 +36,15 @@ export function useGuided(id: string, need3d = true) {
   const marks = useMemo(() => model.referenceMarks(params), [model, params]);
   const design = useMemo(() => model.design(marks, params), [model, marks, params]);
   const totalTrace = useMemo(() => (design ? design.incisions.reduce((a, l) => a + polyLength(l), 0) : 0), [design]);
+  // Piel que queda abierta donde estaba el colgajo: se cierra y se sutura (no debe quedar piel abierta).
+  const donor = useMemo(() => (design ? donorClosure(design) : null), [design]);
   const targets = useMemo(() => {
     if (!design) return [] as { p: Vec2; normal: Vec2 }[];
     const outlines = design.pieces.map((p) => applyToPoly(p.poly, p.transform, 1));
-    return stitchTargets(outlines, Math.max(5, def.view.half / 3.6), 12);
-  }, [design, def.view.half]);
-  const steps: GuidedStep[] = useMemo(() => (design ? buildGuidedScript(def, design, targets.length) : []), [def, design, targets.length]);
+    const flap = stitchTargets(outlines, Math.max(5, def.view.half / 3.6), donor ? 8 : 12);
+    return [...(donor ? closureStitches(donor, 6) : []), ...flap].slice(0, 16);
+  }, [design, def.view.half, donor]);
+  const steps: GuidedStep[] = useMemo(() => (design ? buildGuidedScript(def, design, targets.length, !!donor) : []), [def, design, targets.length, donor]);
   const step = steps[Math.min(idx, steps.length - 1)];
   const quick = useMemo(() => quickCheckFor(id), [id]);
 
@@ -52,10 +56,11 @@ export function useGuided(id: string, need3d = true) {
       case 'incision': return trace >= totalTrace - 0.4;
       case 'levantar': return lift >= 0.98;
       case 'transponer': return k >= 0.985;
+      case 'cerrar': return closure >= 0.98;
       case 'suturar': return targets.length > 0 && stitches >= targets.length;
       default: return false;
     }
-  }, [step, trace, totalTrace, lift, k, stitches, targets.length]);
+  }, [step, trace, totalTrace, lift, k, closure, stitches, targets.length]);
 
   const index = (kind: string) => steps.findIndex((s) => s.kind === kind);
   const goTo = useCallback((n: number) => { setIdx(Math.max(0, Math.min(steps.length - 1, n))); setFreeLook(false); }, [steps.length]);
@@ -65,7 +70,7 @@ export function useGuided(id: string, need3d = true) {
   const advanced = useRef(-1);
   useEffect(() => {
     if (!done || advanced.current === idx || (demo && paused)) return;
-    const t = setTimeout(() => { advanced.current = idx; setTrace((v) => (step?.kind === 'incision' ? totalTrace : v)); if (step?.kind === 'levantar') setLift(1); if (step?.kind === 'transponer') setK(1); goTo(idx + 1); }, 750);
+    const t = setTimeout(() => { advanced.current = idx; setTrace((v) => (step?.kind === 'incision' ? totalTrace : v)); if (step?.kind === 'levantar') setLift(1); if (step?.kind === 'transponer') setK(1); if (step?.kind === 'cerrar') setClosure(1); goTo(idx + 1); }, 750);
     return () => clearTimeout(t);
   }, [done, idx, goTo, step, totalTrace, demo, paused]);
   useEffect(() => { if (advanced.current > idx) advanced.current = idx - 1; }, [idx]);
@@ -75,7 +80,7 @@ export function useGuided(id: string, need3d = true) {
     if (i <= at('incision')) setTrace(0);
     if (i <= at('levantar')) setLift(0);
     if (i <= at('transponer')) setK(0);
-    if (i <= at('suturar')) setStitches(0);
+    if (i <= at('suturar')) { setStitches(0); setClosure(0); }
     setAnswer(null); setFinished(false); advanced.current = -1;
   }, [steps]);
 
@@ -85,9 +90,10 @@ export function useGuided(id: string, need3d = true) {
     if (step?.kind === 'incision' && trace > 0) { setTrace(0); return; }
     if (step?.kind === 'levantar' && lift > 0) { setLift(0); return; }
     if (step?.kind === 'transponer' && k > 0) { setK(0); return; }
+    if (step?.kind === 'cerrar' && closure > 0) { setClosure(0); return; }
     if (idx > 0) { const j = idx - 1; resetFrom(j); setIdx(j); setFreeLook(false); }
-  }, [step, stitches, trace, lift, k, idx, resetFrom]);
-  const canUndo = idx > 0 || trace > 0 || lift > 0 || k > 0 || stitches > 0;
+  }, [step, stitches, trace, lift, k, closure, idx, resetFrom]);
+  const canUndo = idx > 0 || trace > 0 || lift > 0 || k > 0 || closure > 0 || stitches > 0;
 
   const setView = (v: GuidedView) => { setViewState(v); setViewNonce((n) => n + 1); };
   const setAngle = (angle: number) => { setParams({ ...params, angle }); restart(); };
@@ -99,6 +105,7 @@ export function useGuided(id: string, need3d = true) {
     if (step.kind === 'incision') setTrace((v) => Math.max(0, Math.min(totalTrace, v + dir * 4)));
     else if (step.kind === 'levantar') setLift((v) => Math.max(0, Math.min(1, v + dir * 0.05)));
     else if (step.kind === 'transponer') setK((v) => Math.max(0, Math.min(1, v + dir * 0.04)));
+    else if (step.kind === 'cerrar') setClosure((v) => Math.max(0, Math.min(1, v + dir * 0.05)));
   };
   const placeNext = () => { if (step?.kind === 'suturar' && stitches < targets.length) setStitches(stitches + 1); };
 
@@ -119,13 +126,14 @@ export function useGuided(id: string, need3d = true) {
       const t = setInterval(() => setStitches((n) => Math.min(targets.length, n + 1)), 650 / speed);
       return () => clearInterval(t);
     }
-    const secs = step.kind === 'incision' ? 5.5 : step.kind === 'levantar' ? 2.4 : 4.6;
+    const secs = step.kind === 'incision' ? 5.5 : step.kind === 'levantar' ? 2.4 : step.kind === 'cerrar' ? 3.2 : 4.6;
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
       const d = (dt * speed) / secs;
       if (step.kind === 'incision') setTrace((v) => Math.min(totalTrace, v + d * totalTrace));
       else if (step.kind === 'levantar') setLift((v) => Math.min(1, v + d));
+      else if (step.kind === 'cerrar') setClosure((v) => Math.min(1, v + d));
       else setK((v) => Math.min(1, v + d));
       raf = requestAnimationFrame(tick);
     };
@@ -139,6 +147,7 @@ export function useGuided(id: string, need3d = true) {
       case 'incision': return totalTrace ? trace / totalTrace : 0;
       case 'levantar': return lift;
       case 'transponer': return k;
+      case 'cerrar': return closure;
       case 'suturar': return targets.length ? stitches / targets.length : 0;
       default: return 0;
     }
@@ -146,9 +155,9 @@ export function useGuided(id: string, need3d = true) {
 
   return {
     model, params, def, marks, design, steps, step, idx, head, headError, retry: load,
-    trace, lift, k, stitches, targets, totalTrace, tool, done, progress,
+    trace, lift, k, closure, donor, stitches, targets, totalTrace, tool, done, progress,
     guides, setGuides, view, setView, viewNonce, freeLook, setFreeLook,
-    setTrace, setLift, setK, stitch, nudge, placeNext, next, back: () => goTo(idx - 1), goTo, restart, undo, canUndo, setAngle,
+    setTrace, setLift, setK, setClosure, stitch, nudge, placeNext, next, back: () => goTo(idx - 1), goTo, restart, undo, canUndo, setAngle,
     quick, answer, setAnswer, finished, setFinished, indexOf: index,
     demo, paused, setPaused, speed, setSpeed, demoDone, startDemo, startPractice,
   };

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Html, Line } from '@react-three/drei';
-import { applyToPoly, deg, transferDrag, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
+import { applyToPoly, closingHull, deg, donorClosure, transferDrag, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
 import { OVERLAY_Z } from '../scene/skinTextures';
 
 const Z = OVERLAY_Z;
@@ -162,6 +162,9 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
   anim: { k: number; inc: number; kind: 'transfer' | 'incision' | null };
 }) {
   const k = anim.kind === 'transfer' ? anim.k : 0;
+  // El defecto donante no queda abierto: al completar la transferencia sus bordes se aproximan y se cierran en una línea suturada.
+  const donor = useMemo(() => (design ? donorClosure(design) : null), [design]);
+  const closeT = donor ? Math.min(1, Math.max(0, (k - 0.9) / 0.1)) : 0;
   const incFrac = anim.kind === 'incision' ? anim.inc : anim.kind === 'transfer' ? 1 : 0;
   const moved = anim.kind === 'transfer' && anim.k > 0;
   const final = moved && anim.k >= 0.995;
@@ -188,8 +191,7 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
           {moved
             ? <>
                 {/* Lecho cruento: donde estaba el colgajo queda tejido expuesto. */}
-                <WoundBed pts={p.poly} />
-                <Line points={l3(closed(p.poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} />
+                {closeT <= 0 && <><WoundBed pts={p.poly} /><Line points={l3(closed(p.poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} /></>}
               </>
             : <>
                 <Poly pts={p.poly} color="#00C2D1" opacity={0.2} z={Z + 0.05} />
@@ -203,6 +205,18 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
         const pts = l3(l.slice(0, upto), Z + 0.35);
         return <group key={i}><Line points={pts} color="#f3b9b0" lineWidth={5.5} transparent opacity={0.45} /><Line points={pts} color="#4a0b14" lineWidth={2.4} /></group>;
       })}
+      {donor && closeT > 0 && closeT < 0.999 && <WoundBed pts={closingHull(donor, closeT)} />}
+      {donor && closeT >= 0.999 && (
+        <group>
+          <Line points={[[donor.a.x, donor.a.y, Z + 0.3], [donor.b.x, donor.b.y, Z + 0.3]]} color="#f3b9b0" lineWidth={5.5} transparent opacity={0.45} />
+          <Line points={[[donor.a.x, donor.a.y, Z + 0.35], [donor.b.x, donor.b.y, Z + 0.35]]} color="#4a0b14" lineWidth={2.4} />
+          {Array.from({ length: Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4)) }, (_, i) => {
+                const nn = Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4));
+            const t = (i + 0.5) / nn, x = donor.a.x + (donor.b.x - donor.a.x) * t, y = donor.a.y + (donor.b.y - donor.a.y) * t;
+            return <Line key={`pt${i}`} points={[[x - donor.minor.x * 1.4, y - donor.minor.y * 1.4, Z + 0.4], [x + donor.minor.x * 1.4, y + donor.minor.y * 1.4, Z + 0.4]]} color="#14181c" lineWidth={2.2} />;
+          })}
+        </group>
+      )}
       {design && design.pieces[0] && (anim.kind === 'transfer' || k > 0) && <MotionGuide poly={design.pieces[0].poly} t={design.pieces[0].transform} k={k} />}
       {design && moved && design.pieces.map((p) => <MovingPiece key={p.id} poly={p.poly} t={p.transform} k={k} final={final} />)}
       {showRef && showCompare && refDesign && refDesign.pieces.map((p) => {

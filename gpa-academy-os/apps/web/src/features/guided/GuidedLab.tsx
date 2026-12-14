@@ -37,7 +37,7 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
     ? t0.kind === 'rotate' ? `${Math.abs(deg(t0.angle) * g.k).toFixed(0)}° / ${Math.abs(deg(t0.angle)).toFixed(0)}°` : `${(Math.hypot(t0.vec.x, t0.vec.y) * g.k).toFixed(1).replace('.', ',')} mm`
     : step.kind === 'suturar' ? `${g.stitches} / ${g.targets.length}` : `${pct} %`;
   const feedback = g.done ? 'Paso completado.' : step.kind === 'incision' ? 'Mantén pulsado y sigue la línea · cruza los ángulos sin soltar.'
-    : step.kind === 'levantar' ? 'Sujeta el colgajo · arrastra hacia arriba.' : step.kind === 'transponer' ? 'Sujeta el colgajo · sigue la guía dorada.' : step.kind === 'suturar' ? `Haz clic en el punto ${Math.min(g.stitches + 1, g.targets.length)}.` : '';
+    : step.kind === 'levantar' ? 'Sujeta el colgajo · arrastra hacia arriba.' : step.kind === 'transponer' ? 'Sujeta el colgajo · sigue la guía dorada.' : step.kind === 'cerrar' ? 'Sujeta la piel abierta · arrastra los bordes hacia la línea central.' : step.kind === 'suturar' ? `Haz clic en el punto ${Math.min(g.stitches + 1, g.targets.length)}.` : '';
   const planStage = step.kind === 'plan' ? step.planStage ?? 0 : step.kind === 'caso' ? 0 : null;
   const choices = def.paramChoices?.angle;
   const onPlan = step.kind === 'plan' || step.kind === 'caso';
@@ -75,12 +75,12 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
           data-testid="escenario-guiado" data-paso={step.id} data-pulsado={pressed ? '1' : '0'}
         >
           {!use3d ? (
-            <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
+            <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} donor={g.donor} closure={g.closure} onClose={g.setClosure} demo={g.demo} />
           ) : g.head && !useWebgl ? (
-            <GuidedSoft head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} onFail={setSoftFailed} />
+            <GuidedSoft head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} donor={g.donor} closure={g.closure} onClose={g.setClosure} demo={g.demo} onFail={setSoftFailed} />
           ) : g.head ? (
             <SceneBoundary onError={(e) => setFailed(e.message || 'Error al dibujar la escena 3D')} fallback={null}>
-              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
+              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} donor={g.donor} closure={g.closure} onClose={g.setClosure} demo={g.demo} />
             </SceneBoundary>
           ) : (
             <div className="absolute inset-0 grid place-items-center text-sm text-[#5b666b]" role="status">

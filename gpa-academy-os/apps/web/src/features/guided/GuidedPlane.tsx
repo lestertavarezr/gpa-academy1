@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { applyTransform, deg, dist, polyLength, polyUpTo, type Vec2 } from '@gpa/shared';
+import { applyTransform, closingHull, deg, dist, polyLength, polyUpTo, type Vec2 } from '@gpa/shared';
 import type { GuidedSceneProps } from './GuidedScene';
 import { attachGestures, demoInstrument } from './gestures';
 
@@ -30,6 +30,7 @@ export function GuidedPlane(p: PlaneProps) {
       proyectar: (pt: Vec2): [number, number] => { const m = el.getScreenCTM(); const q = new DOMPoint(pt.x, -pt.y).matrixTransform(m ?? undefined); return [q.x, q.y]; },
       trazo: design.incisions.flat(),
       piezas: design.pieces.map((pc) => ({ poly: pc.poly, transform: pc.transform })),
+      cierre: props.current.donor ?? null,
     };
     return () => { delete el.__guiado; };
   }, [design]);
@@ -44,9 +45,10 @@ export function GuidedPlane(p: PlaneProps) {
     );
   }, []);
 
-  const di = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets) : null;
+  const di = p.demo ? demoInstrument(design, kind, p.trace, p.k, p.stitches, p.targets, p.donor?.center) : null;
   const inst = p.demo ? (di && di.tool !== 'suture' ? { at: di.at, grip: di.grip } : null) : cursor;
   const showFinalSet = kind === 'suturar';
+  const closeT = p.donor ? (showFinalSet ? 1 : p.k >= 0.999 ? (p.closure ?? 0) : 0) : 0;
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const up = lift * (1 - smooth(0.85, 1, k));
@@ -106,7 +108,9 @@ export function GuidedPlane(p: PlaneProps) {
         {def.defect.length > 2 && <polygon points={pts(def.defect)} fill="#74121f" />}
         {def.fixed.filter((s) => s.kind === 'circle').map((s) => <circle key={s.id} cx={s.pts[0].x} cy={s.pts[0].y} r={s.r ?? 1} fill="#74121f" />)}
         {/* Lecho donante */}
-        {(k > 0 || lift > 0.001) && pieces.map((pc) => <polygon key={`b${pc.id}`} points={pts(pc.poly)} fill="#74121f" />)}
+        {(k > 0 || lift > 0.001) && closeT <= 0 && pieces.map((pc) => <polygon key={`b${pc.id}`} points={pts(pc.poly)} fill="#74121f" />)}
+        {closeT > 0 && closeT < 0.999 && p.donor && <polygon points={pts(closingHull(p.donor, closeT))} fill="#74121f" />}
+        {closeT >= 0.999 && p.donor && <g pointerEvents="none"><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#f0b4aa" strokeOpacity={0.55} {...stroke(6)} /><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#4d0b15" {...stroke(2.6)} /></g>}
         {/* Referencias fijas */}
         {(p.guides || showPlan) && def.fixed.map((s) => {
           if (s.kind === 'line') return <polyline key={s.id} points={pts(s.pts)} fill="none" stroke="#51606b" strokeDasharray="6 5" {...stroke(1.4)} />;

@@ -1,4 +1,4 @@
-import { polyLength, polyUpTo, advanceTrace, applyTransform, nearestOnPolyline, pointInPolygon, transferDrag, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
+import { closingHull, type DonorClosure, polyLength, polyUpTo, advanceTrace, applyTransform, nearestOnPolyline, pointInPolygon, transferDrag, type FlapDesign, type GuidedKind, type GuidedTool, type Vec2 } from '@gpa/shared';
 
 export const TRACE_TOL = 3.6;
 export const TRACE_STEP = 7;
@@ -14,6 +14,9 @@ export interface GestureProps {
   onTrace: (mm: number) => void;
   onLift: (v: number) => void;
   onMove: (k: number) => void;
+  donor?: DonorClosure | null;
+  closure?: number;
+  onClose?: (v: number) => void;
   /** Durante la demostración automática los gestos del usuario se ignoran. */
   demo?: boolean;
 }
@@ -31,10 +34,10 @@ export function attachGestures<T>(
   hover: (p: GesturePoint<T> | null, gripping: boolean) => void,
   opts: { capture?: boolean; onGrab?: (on: boolean) => void } = {},
 ): () => void {
-  let drag: { id: number; fn?: (pt: Vec2) => number; startY?: number; lift0?: number } | null = null;
+  let drag: { id: number; fn?: (pt: Vec2) => number; startY?: number; lift0?: number; close?: boolean } | null = null;
   const piecesAt = (k: number): Vec2[][] => props.current.design.pieces.map((pc) => pc.poly.map((q) => applyTransform(q, pc.transform, k)));
   const onPiece = (pl: Vec2, k: number) => piecesAt(k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
-  const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer' || P.kind === 'control');
+  const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer' || P.kind === 'cerrar' || P.kind === 'control');
 
   const onDown = (ev: Event) => {
     const e = ev as PointerEvent, P = props.current;
@@ -48,6 +51,12 @@ export function attachGestures<T>(
     } else if (P.kind === 'levantar') {
       if (!onPiece(pl, P.k)) return;
       drag = { id: e.pointerId, startY: e.clientY, lift0: P.lift };
+    } else if (P.kind === 'cerrar' && P.donor) {
+      const D = P.donor, hull = closingHull(D, P.closure ?? 0);
+      if (!(pointInPolygon(pl, hull) || nearestOnPolyline([...hull, hull[0]], pl).dist < 3)) return;
+      const dv = (q: Vec2) => Math.abs((q.x - D.center.x) * D.minor.x + (q.y - D.center.y) * D.minor.y);
+      const sd = dv(pl), c0 = P.closure ?? 0;
+      drag = { id: e.pointerId, close: true, fn: (q) => Math.max(0, Math.min(1, c0 + (sd - dv(q)) / D.half)) };
     } else if (P.kind === 'transponer' || P.kind === 'control') {
       if (!onPiece(pl, P.k)) return;
       drag = { id: e.pointerId, fn: transferDrag(P.design.pieces[0].transform, P.k, pl) };
@@ -68,6 +77,8 @@ export function attachGestures<T>(
       if (next > P.trace) P.onTrace(next);
     } else if (P.kind === 'levantar') {
       P.onLift(Math.min(1, Math.max(0, (d.lift0 ?? 0) + ((d.startY ?? 0) - e.clientY) / 170)));
+    } else if (P.kind === 'cerrar' && d.close && d.fn) {
+      P.onClose?.(d.fn(pl));
     } else if ((P.kind === 'transponer' || P.kind === 'control') && d.fn) {
       P.onMove(d.fn(pl));
     }
@@ -87,7 +98,7 @@ export function attachGestures<T>(
  * sutura: el siguiente punto (o el último colocado).
  */
 export function demoInstrument(
-  design: FlapDesign, kind: GuidedKind, trace: number, k: number, stitches: number, targets: { p: Vec2 }[],
+  design: FlapDesign, kind: GuidedKind, trace: number, k: number, stitches: number, targets: { p: Vec2 }[], donorCenter?: Vec2 | null,
 ): { at: Vec2; grip: boolean; tool: GuidedTool } | null {
   const pc = design.pieces[0];
   const centroid = (poly: Vec2[]) => poly.reduce((a, c) => ({ x: a.x + c.x / poly.length, y: a.y + c.y / poly.length }), { x: 0, y: 0 });
@@ -99,6 +110,7 @@ export function demoInstrument(
   if (!pc) return null;
   if (kind === 'levantar') return { at: centroid(pc.poly), grip: true, tool: 'forceps' };
   if (kind === 'transponer') return { at: applyTransform(centroid(pc.poly), pc.transform, k), grip: true, tool: 'forceps' };
+  if (kind === 'cerrar') return { at: donorCenter ?? centroid(pc.poly), grip: true, tool: 'forceps' };
   if (kind === 'suturar' && targets.length) return { at: targets[Math.min(stitches, targets.length - 1)].p, grip: false, tool: 'suture' };
   return null;
 }

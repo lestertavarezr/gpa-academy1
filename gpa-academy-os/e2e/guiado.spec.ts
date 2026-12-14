@@ -45,9 +45,18 @@ async function recorrerRotacion(page: Page) {
     await page.mouse.move(cx, cy); await page.mouse.down();
     for (let i = 4; i <= 40; i += 4) { const [x, y] = await proj(page, { x: t.pivot.x + R * Math.cos(a0 + (t.angle * i) / 40), y: t.pivot.y + R * Math.sin(a0 + (t.angle * i) / 40) }); await page.mouse.move(x, y); }
     await page.mouse.up();
-    await expect(page.getByTestId('titulo-paso')).toHaveText('Fija con puntos', { timeout: 10_000 });
+    // El colgajo de rotación deja piel abierta donde estaba: hay que cerrarla (no debe quedar piel abierta) y suturarla.
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Cierra el defecto donante', { timeout: 10_000 });
+    const cierre = await page.evaluate(() => (document.querySelector('canvas, [data-testid="visor-plano-guiado"]') as unknown as { __guiado: { cierre: { center: Pt; minor: Pt; half: number } } }).__guiado.cierre);
+    const ini = await proj(page, { x: cierre.center.x + cierre.minor.x * cierre.half * 0.7, y: cierre.center.y + cierre.minor.y * cierre.half * 0.7 });
+    const med = await proj(page, cierre.center);
+    await page.mouse.move(ini[0], ini[1]); await page.mouse.down(); await page.mouse.move(med[0], med[1], { steps: 8 }); await page.mouse.up();
+    expect(num(await page.getByTestId('progreso-valor').innerText())).toBeGreaterThan(40);
+    await page.getByTestId('escenario-guiado').focus();
+    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Sutura el colgajo y el cierre', { timeout: 10_000 });
     const n = await page.locator('[data-testid^="punto-"]').count();
-    expect(n).toBeGreaterThanOrEqual(5);
+    expect(n).toBeGreaterThanOrEqual(8); // flap + línea de cierre del defecto donante
     for (let i = 1; i <= n; i++) await page.getByTestId(`punto-${i}`).click();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado', { timeout: 10_000 });
     // En la revisión el colgajo se puede arrastrar con las pinzas, de ida y vuelta.
@@ -67,7 +76,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     test.setTimeout(240_000); // WebGL por software: cada movimiento del puntero cuesta un fotograma
 
     await abrir(page, 'z-plastia');
-    await expect(page.getByTestId('contador-paso')).toHaveText('01 / 09');
+    await expect(page.getByTestId('contador-paso')).toHaveText(/^01 \/ \d\d$/);
     await expect(page.getByTestId('herramienta-scalpel')).toBeDisabled();
     await page.getByTestId('angulo-45').click(); // el ángulo del caso se elige en el plan y reinicia el recorrido
     await page.getByTestId('angulo-60').click();
@@ -146,7 +155,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await page.getByTestId('vista-oblique').click();
     await expect(page.getByTestId('vista-oblique')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('guiado-reiniciar').click();
-    await expect(page.getByTestId('contador-paso')).toHaveText('01 / 09');
+    await expect(page.getByTestId('contador-paso')).toHaveText(/^01 \/ \d\d$/);
     await expect(page.getByTestId('titulo-paso')).toHaveText('Colgajo de rotación');
   });
 
@@ -184,7 +193,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado');
     await page.getByTestId('demo-hazlo').click();
     await expect(page.getByTestId('demo-banner')).toHaveCount(0);
-    await expect(page.getByTestId('contador-paso')).toHaveText('02 / 09');
+    await expect(page.getByTestId('contador-paso')).toHaveText(/^02 \/ \d\d$/);
     // Ahora el usuario puede avanzar el plan y cortar él mismo (los gestos ya no están bloqueados).
     for (let i = 0; i < 3; i++) await page.getByTestId('plan-siguiente').click();
     await expect(page.getByTestId('titulo-paso')).toHaveText('Traza la incisión');
@@ -198,7 +207,7 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await page.getByTestId('ver-demo').click();
     await page.getByTestId('demo-omitir').click();
     await expect(page.getByTestId('demo-banner')).toHaveCount(0);
-    await expect(page.getByTestId('contador-paso')).toHaveText('02 / 09');
+    await expect(page.getByTestId('contador-paso')).toHaveText(/^02 \/ \d\d$/);
   });
 });
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { applyToPoly, transferDrag, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
+import { applyToPoly, closingHull, donorClosure, transferDrag, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
 
 const path = (pts: Vec2[], close = true) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + (close ? ' Z' : '');
 
@@ -47,6 +47,8 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
   const k = anim.kind === 'transfer' ? anim.k : design && anim.kind === null && anim.k > 0 ? anim.k : 0;
   const incFrac = anim.kind === 'incision' ? anim.inc : anim.kind === 'transfer' ? 1 : 0;
   const fs = half / 22;
+  const donor = design ? donorClosure(design) : null;
+  const closeT = donor ? Math.min(1, Math.max(0, (k - 0.9) / 0.1)) : 0;
 
   return (
     <svg ref={ref} data-testid="plano" viewBox={`${cx - half} ${-(cy + half)} ${half * 2} ${half * 2}`} role="img" aria-label={`Plano del caso: ${def.title}`}
@@ -72,6 +74,17 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
             const pts = incFrac >= 1 ? l : l.slice(0, upto);
             return <path key={`i${i}`} d={path(pts, false)} fill="none" stroke="#0B1E3D" strokeWidth={0.55} strokeLinecap="round" strokeLinejoin="round" />;
           })}
+          {donor && k > 0 && closeT < 0.999 && <path d={path(closingHull(donor, closeT))} fill="rgba(116,18,31,.8)" pointerEvents="none" data-testid="defecto-donante" />}
+          {donor && closeT >= 0.999 && (
+            <g pointerEvents="none" data-testid="cierre-donante">
+              <line x1={donor.a.x} y1={donor.a.y} x2={donor.b.x} y2={donor.b.y} stroke="#4d0b15" strokeWidth={0.55} strokeLinecap="round" />
+              {Array.from({ length: Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4)) }, (_, i) => {
+                const nn = Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4));
+                const t = (i + 0.5) / nn, x = donor.a.x + (donor.b.x - donor.a.x) * t, y = donor.a.y + (donor.b.y - donor.a.y) * t;
+                return <line key={`pt${i}`} x1={x - donor.minor.x * 1.4} y1={y - donor.minor.y * 1.4} x2={x + donor.minor.x * 1.4} y2={y + donor.minor.y * 1.4} stroke="#14181c" strokeWidth={0.35} strokeLinecap="round" />;
+              })}
+            </g>
+          )}
           {k > 0 && design.pieces.map((p) => <path key={`m${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="rgba(0,194,209,.38)" stroke="#00606a" strokeWidth={0.45} pointerEvents="none" />)}
           {onScrub && design.pieces.map((p) => (
             <path key={`h${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="transparent" data-hit="flap" data-testid={`colgajo-${p.id}`} style={{ cursor: 'grab' }}

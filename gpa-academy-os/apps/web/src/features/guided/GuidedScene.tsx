@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import {
-  advanceTrace, angleDelta, applyTransform, deg, dist, fromWorld, nearestOnPolyline, pointInPolygon, polyLength, polyUpTo, rotate, sampleSurface, toWorld,
+  closingHull, type DonorClosure, advanceTrace, angleDelta, applyTransform, deg, dist, fromWorld, nearestOnPolyline, pointInPolygon, polyLength, polyUpTo, rotate, sampleSurface, toWorld,
   type FlapCaseDef, type FlapDesign, type GuidedKind, type GuidedTool, type Transform, type Vec2,
 } from '@gpa/shared';
 import type { HeadData } from './head';
@@ -200,6 +200,10 @@ export interface GuidedSceneProps {
   onLift: (v: number) => void;
   onMove: (k: number) => void;
   onStitch: (i: number) => void;
+  /** Defecto donante: zona que queda abierta tras mover el colgajo y fracción de cierre (0..1). */
+  donor?: DonorClosure | null;
+  closure?: number;
+  onClose?: (v: number) => void;
   /** Demostración automática: el instrumento lo mueve el programa y los gestos del usuario se ignoran. */
   demo?: boolean;
 }
@@ -237,6 +241,7 @@ function GuidedWorld(p: GuidedSceneProps) {
   const moved = p.k > 0;
   const pieces = design.pieces;
   const showFinalSet = kind === 'suturar';
+  const closeT = p.donor ? (showFinalSet ? 1 : p.k >= 0.999 ? (p.closure ?? 0) : 0) : 0;
   const k = showFinalSet ? 1 : p.k;
   const lift = showFinalSet ? 0 : p.lift;
   const incisionPaths = design.incisions;
@@ -291,6 +296,7 @@ function GuidedWorld(p: GuidedSceneProps) {
       proyectar: (pt: Vec2, dz = 0.01): [number, number] => { const v = g.at(pt, dz).project(camera); const r = el.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
       trazo: props.current.design.incisions.flat(),
       piezas: props.current.design.pieces.map((pc) => ({ poly: pc.poly, transform: pc.transform })),
+      cierre: props.current.donor ?? null,
     };
     return () => { delete el.__guiado; };
   }, [gl, g, camera, design]);
@@ -299,7 +305,7 @@ function GuidedWorld(p: GuidedSceneProps) {
   useFrame(() => {
     const P = props.current;
     if (!P.demo) return;
-    const di = demoInstrument(P.design, P.kind, P.trace, P.k, P.stitches, P.targets);
+    const di = demoInstrument(P.design, P.kind, P.trace, P.k, P.stitches, P.targets, P.donor?.center);
     if (!di || di.tool === 'suture') { placeTool(null); return; }
     gripRef.current = di.grip;
     const lifted = (P.kind === 'levantar' || P.kind === 'transponer') ? LIFT_H * P.lift * (1 - smooth(0.85, 1, P.k)) * 0.6 : 0;
@@ -352,7 +358,14 @@ function GuidedWorld(p: GuidedSceneProps) {
       {def.fixed.filter((s) => s.kind === 'circle').map((s) => <Patch key={s.id} g={g} head={head} poly={Array.from({ length: 40 }, (_, i) => ({ x: s.pts[0].x + Math.cos((i / 40) * Math.PI * 2) * (s.r ?? 1), y: s.pts[0].y + Math.sin((i / 40) * Math.PI * 2) * (s.r ?? 1) }))} k={0} lift={0} kind="bed" />)}
 
       {/* Lecho donde estaba cada colgajo + el colgajo. */}
-      {(k > 0 || lift > 0.001) && pieces.map((pc) => <Patch key={`b${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="bed" />)}
+      {(k > 0 || lift > 0.001) && closeT <= 0 && pieces.map((pc) => <Patch key={`b${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="bed" />)}
+      {closeT > 0 && closeT < 0.999 && p.donor && <Patch g={g} head={head} poly={closingHull(p.donor, closeT)} k={0} lift={0} kind="bed" />}
+      {closeT >= 0.999 && p.donor && (
+        <group>
+          <Line points={drape(g, [p.donor.a, p.donor.b], 0.012, 0.6)} color="#f0b4aa" lineWidth={5.2} transparent opacity={0.5} />
+          <Line points={drape(g, [p.donor.a, p.donor.b], 0.014, 0.6)} color="#4d0b15" lineWidth={2.4} />
+        </group>
+      )}
       {lift > 0.02 && k < 0.9 && pieces.map((pc) => <Patch key={`s${pc.id}`} g={g} head={head} poly={grow(pc.poly, 1.14)} t={pc.transform} k={k} lift={0} kind="ghost" color="#1a0b0b" opacity={0.26 * lift * (1 - smooth(0.6, 0.9, k))} />)}
       {!(showPlan && stage < 2) && pieces.map((pc) => <Patch key={pc.id} g={g} head={head} poly={pc.poly} t={pc.transform} k={k} lift={lift} kind="skin" />)}
 

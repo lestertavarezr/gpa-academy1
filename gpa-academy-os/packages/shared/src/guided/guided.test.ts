@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAP_MODELS, getFlapModel, effectiveParams } from '../flaps';
 import { v } from '../geometry/math';
-import { transferDrag, advanceTrace, buildHeightField, makeFrame, nearestOnPolyline, polyLength, polyUpTo, sampleSurface, stitchTargets, toWorld, fromWorld } from './index';
+import { donorClosure, closingHull, closureStitches, transferDrag, advanceTrace, buildHeightField, makeFrame, nearestOnPolyline, polyLength, polyUpTo, sampleSurface, stitchTargets, toWorld, fromWorld } from './index';
 import { buildGuidedScript, quickCheckFor } from './script';
 
 /** Malla sintética: plano z = 0.2·x con 2 triángulos por celda. */
@@ -77,6 +77,40 @@ describe('arrastre de colgajos', () => {
   });
 });
 
+describe('dirección de la incisión', () => {
+  it('en todos los colgajos la incisión se recorre en el mismo sentido en que se mueve el colgajo', () => {
+    for (const id of Object.keys(FLAP_MODELS)) {
+      const m = getFlapModel(id)!, params = effectiveParams(id, 'guiado');
+      const d = m.design(m.referenceMarks(params), params)!;
+      d.incisions.forEach((line, i) => {
+        const t = (d.pieces[i] ?? d.pieces[0]).transform;
+        const closed = Math.hypot(line[0].x - line[line.length - 1].x, line[0].y - line[line.length - 1].y) < 1e-6;
+        if (t.kind === 'translate') {
+          if (!closed) expect((line[line.length - 1].x - line[0].x) * t.vec.x + (line[line.length - 1].y - line[0].y) * t.vec.y, `${id} avance`).toBeGreaterThanOrEqual(0);
+        } else if (closed) {
+          let a = 0; const q = line.slice(0, -1);
+          for (let k = 0; k < q.length; k++) { const p0 = q[k], p1 = q[(k + 1) % q.length]; a += p0.x * p1.y - p1.x * p0.y; }
+          if (a !== 0) expect(Math.sign(a), `${id} lazo`).toBe(Math.sign(t.angle));
+        } else {
+          let w = 0, ok = true;
+          for (let k = 0; k < line.length; k++) {
+            if (Math.hypot(line[k].x - t.pivot.x, line[k].y - t.pivot.y) < 1) { ok = false; break; }
+            if (k) { let dd = Math.atan2(line[k].y - t.pivot.y, line[k].x - t.pivot.x) - Math.atan2(line[k - 1].y - t.pivot.y, line[k - 1].x - t.pivot.x); while (dd > Math.PI) dd -= 2 * Math.PI; while (dd <= -Math.PI) dd += 2 * Math.PI; w += dd; }
+          }
+          if (ok && Math.abs(w) > 0.2) expect(Math.sign(w), `${id} giro`).toBe(Math.sign(t.angle));
+        }
+      });
+    }
+  });
+  it('el colgajo de rotación se corta de la punta del arco hacia el defecto (mismo sentido que el giro)', () => {
+    const m = getFlapModel('rotacion')!, p = effectiveParams('rotacion', 'guiado');
+    const d = m.design(m.referenceMarks(p), p)!;
+    const inc = d.incisions[0];
+    expect(inc[0].x).toBeLessThan(-10);        // empieza en la punta del arco (lado lejano)
+    expect(inc[inc.length - 1].y).toBeGreaterThan(10); // termina junto al borde del defecto
+  });
+});
+
 describe('guion guiado', () => {
   it('todos los colgajos interactivos tienen diseño de referencia y guion completo', () => {
     for (const id of Object.keys(FLAP_MODELS)) {
@@ -97,5 +131,42 @@ describe('guion guiado', () => {
       expect(q.options.filter((o) => o.correct)).toHaveLength(1);
     }
     expect(quickCheckFor('limberg')).toBeNull();
+  });
+});
+
+describe('guion con cierre del defecto donante', () => {
+  it('si queda piel abierta se añade el paso «Cierra el defecto donante» antes de suturar', () => {
+    const id = 'rotacion', m = getFlapModel(id)!, p = effectiveParams(id, 'guiado');
+    const d = m.design(m.referenceMarks(p), p)!;
+    const open = buildGuidedScript(m.caseDef(p), d, 10, true).map((x) => x.kind);
+    expect(open).toEqual(['caso', 'plan', 'plan', 'plan', 'incision', 'levantar', 'transponer', 'cerrar', 'suturar', 'control']);
+    expect(buildGuidedScript(m.caseDef(p), d, 10, false).map((x) => x.kind)).not.toContain('cerrar');
+  });
+  it('en todos los colgajos con piel abierta hay línea de cierre y puntos; ninguno deja un cierre sin suturas', () => {
+    for (const id of Object.keys(FLAP_MODELS)) {
+      const m = getFlapModel(id)!, p = effectiveParams(id, 'guiado');
+      const c = donorClosure(m.design(m.referenceMarks(p), p)!);
+      if (c) { expect(closureStitches(c, 6).length, id).toBeGreaterThanOrEqual(2); expect(c.half, id).toBeGreaterThan(0); }
+    }
+  });
+});
+
+describe('cierre del defecto donante', () => {
+  const closureOf = (id: string) => { const m = getFlapModel(id)!, p = effectiveParams(id, 'guiado'); return donorClosure(m.design(m.referenceMarks(p), p)!); };
+  it('la rotación deja piel abierta (hay que cerrarla); la Z-plastia no (los triángulos se intercambian)', () => {
+    const r = closureOf('rotacion')!;
+    expect(r).not.toBeNull();
+    expect(r.half).toBeGreaterThan(3);
+    expect(closureOf('z-plastia')).toBeNull();
+  });
+  it('el contorno se cierra en una línea y la línea de cierre lleva puntos de sutura', () => {
+    const r = closureOf('rotacion')!;
+    const full = closingHull(r, 1);
+    const w = Math.max(...full.map((q) => Math.abs((q.x - r.center.x) * r.minor.x + (q.y - r.center.y) * r.minor.y)));
+    expect(w).toBeLessThan(1e-9);
+    const open = closingHull(r, 0);
+    open.forEach((q, i) => { expect(q.x).toBeCloseTo(r.hull[i].x, 6); expect(q.y).toBeCloseTo(r.hull[i].y, 6); });
+    const st = closureStitches(r, 6);
+    expect(st.length).toBeGreaterThanOrEqual(2);
   });
 });
