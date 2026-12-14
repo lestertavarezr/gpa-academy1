@@ -4,6 +4,7 @@ import { deg, PHASE_LABEL, TOOL_LABEL, type GuidedPhase, type GuidedTool } from 
 import { SceneBoundary, webglAvailable } from '../scene/Stage';
 import { GuidedStage } from './GuidedScene';
 import { GuidedPlane } from './GuidedPlane';
+import { GuidedSoft } from './GuidedSoft';
 import { useGuided } from './useGuided';
 
 const PHASES: GuidedPhase[] = ['plan', 'incision', 'transposicion', 'cierre'];
@@ -14,10 +15,12 @@ const btn = 'rounded-md border px-3 py-1.5 text-sm transition-colors disabled:cu
 
 export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void }) {
   const webgl = webglAvailable();
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);        // falló la escena WebGL
+  const [softFailed, setSoftFailed] = useState<string | null>(null); // falló la vista 3D por software
   const [plano, setPlano] = useState(() => new URLSearchParams(window.location.search).get('plano') === '1');
-  // Sin WebGL (o si la escena 3D falla) la práctica sigue funcionando en una vista plana con los mismos gestos.
-  const use3d = webgl && !failed && !plano;
+  // Con WebGL: escena 3D acelerada. Sin WebGL (o si falla): la misma escena dibujada por software. Último recurso: vista plana.
+  const useWebgl = webgl && !failed;
+  const use3d = !plano && !softFailed;
   const g = useGuided(id, use3d);
   const { step, def, design } = g;
   const wrap = useRef<HTMLDivElement>(null);
@@ -73,6 +76,8 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
         >
           {!use3d ? (
             <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
+          ) : g.head && !useWebgl ? (
+            <GuidedSoft head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} onFail={setSoftFailed} />
           ) : g.head ? (
             <SceneBoundary onError={(e) => setFailed(e.message || 'Error al dibujar la escena 3D')} fallback={null}>
               <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} demo={g.demo} />
@@ -86,9 +91,9 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
           {use3d && <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Cámara">
             {(['work', 'oblique'] as const).map((v) => <button key={v} aria-pressed={g.view === v} data-testid={`vista-${v}`} onClick={() => g.setView(v)} className={`px-3 py-1.5 ${g.view === v ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{v === 'work' ? 'Vista de trabajo' : 'Oblicua'}</button>)}
           </div>}
-          {webgl && !failed && <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Tipo de vista">
+          <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Tipo de vista">
             {([false, true] as const).map((pl) => <button key={String(pl)} aria-pressed={plano === pl} data-testid={pl ? 'vista-plano' : 'vista-3d'} onClick={() => setPlano(pl)} className={`px-3 py-1.5 ${plano === pl ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{pl ? 'Plano 2D' : '3D'}</button>)}
-          </div>}
+          </div>
           </div>
           <label className="absolute bottom-4 right-4 flex cursor-pointer items-center gap-2 rounded-md bg-white/90 px-3 py-2 text-sm shadow-sm"><input type="checkbox" checked={g.guides} onChange={(e) => g.setGuides(e.target.checked)} data-testid="guias" /> Guías</label>
           {step.kind === 'plan' && !g.demo && (
@@ -97,7 +102,8 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
               <div className="flex gap-1.5"><button className={`${btn} flex-1 bg-white py-1 text-xs`} onClick={g.back} data-testid="plan-atras">Atrás</button><button className={`${btn} flex-1 border-[#293d4b] bg-[#293d4b] py-1 text-xs text-white`} onClick={g.next} data-testid="plan-siguiente">Siguiente</button></div>
             </div>
           )}
-          {(!webgl || failed) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">Vista 3D no disponible en este navegador: usas la vista plana, con las mismas acciones.{!webgl && <span className="mt-1 block">El navegador no pudo iniciar WebGL. Suele arreglarse activando la aceleración por hardware (en Chrome: Configuración → Sistema → «Usar aceleración por hardware cuando esté disponible») y recargando la página.</span>}{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
+          {use3d && !useWebgl && <p className="absolute left-4 top-4 max-w-[55%] rounded-md border border-[#cfd8d2] bg-white/90 px-3 py-1.5 text-[11px] leading-snug text-[#46525a]" role="status" data-testid="aviso-3d-software">Vista 3D por software: tu navegador no tiene WebGL, así que se dibuja sin aceleración (puede ir algo más lenta).{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
+          {(softFailed || (!webgl && plano)) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">{softFailed ? <>No se pudo dibujar la vista 3D: usas la vista plana. <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{softFailed}</code></details></> : 'Vista plana: las mismas acciones, sin la cabeza 3D.'}</p>}
           {g.freeLook && use3d && <p className="pointer-events-none absolute left-4 top-4 rounded-md bg-[#1f2a33] px-3 py-1.5 text-xs text-white">Explorando: arrastra para girar · rueda para acercar</p>}
         </div>
 

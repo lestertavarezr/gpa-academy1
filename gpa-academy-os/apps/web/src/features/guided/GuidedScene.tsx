@@ -12,12 +12,12 @@ import { attachGestures, demoInstrument } from './gestures';
 
 export type GuidedView = 'work' | 'oblique';
 
-const EPS = 0.006;      // espesor mínimo de la lámina sobre la piel (unidades de la malla)
-const THK = 0.016;      // espesor visible de la pared del colgajo
-const LIFT_H = 0.2;    // altura máxima al levantar
+export const EPS = 0.006;      // espesor mínimo de la lámina sobre la piel (unidades de la malla)
+export const THK = 0.016;      // espesor visible de la pared del colgajo
+export const LIFT_H = 0.2;    // altura máxima al levantar
 const GOLD = '#c9a227';
 
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Conversión entre el plano de la figura (mm) y la superficie de la cabeza. */
 export interface Ground {
@@ -28,8 +28,12 @@ export interface Ground {
   heightAt: (p: Vec2) => number;
 }
 
-function useGround(head: HeadData, def: FlapCaseDef): Ground {
-  return useMemo(() => {
+export function useGround(head: HeadData, def: FlapCaseDef): Ground {
+  return useMemo(() => makeGround(head, def), [head, def.view]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function makeGround(head: HeadData, def: FlapCaseDef): Ground {
+  {
     const s = Math.min(0.03, 0.7 / def.view.half);
     const { cx, cy } = def.view;
     const X = (p: Vec2) => (p.x - cx) * s, Y = (p: Vec2) => (p.y - cy) * s;
@@ -41,11 +45,11 @@ function useGround(head: HeadData, def: FlapCaseDef): Ground {
       planOf: (w) => { const f = fromWorld(head.frame, [w.x, w.y, w.z]); return { x: f[0] / s + cx, y: f[1] / s + cy }; },
       uvAt: (p) => { const q = sampleSurface(head.field, X(p), Y(p)); return [q.u, q.v]; },
     };
-  }, [head, def.view]);
+  }
 }
 
 /** Línea de la figura apoyada sobre la superficie (con puntos intermedios para seguir la curvatura). */
-function drape(g: Ground, pts: Vec2[], dz: number, step = 0.8): THREE.Vector3[] {
+export function drape(g: Ground, pts: Vec2[], dz: number, step = 0.8): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   for (let i = 0; i < pts.length; i++) {
     out.push(g.at(pts[i], dz));
@@ -57,7 +61,7 @@ function drape(g: Ground, pts: Vec2[], dz: number, step = 0.8): THREE.Vector3[] 
   return out;
 }
 
-function Chip({ children, tone = 'dark' }: { children: React.ReactNode; tone?: 'dark' | 'gold' | 'light' }) {
+export function Chip({ children, tone = 'dark' }: { children: React.ReactNode; tone?: 'dark' | 'gold' | 'light' }) {
   const st = tone === 'gold' ? { background: 'rgba(255,250,235,.96)', color: '#7a5d0a', border: '1px solid rgba(201,162,39,.6)' } : tone === 'light' ? { background: 'rgba(255,255,255,.94)', color: '#293d4b', border: '1px solid #c8cdca' } : { background: '#1f2a33', color: '#fff', border: '1px solid #1f2a33' };
   return <span style={{ ...st, borderRadius: 5, padding: '3px 8px', fontSize: 11.5, fontFamily: 'Inter, system-ui, sans-serif', whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.18)' }}>{children}</span>;
 }
@@ -134,12 +138,12 @@ function Patch({ g, head, poly, t, k, lift, kind, color, opacity = 1 }: {
 
 /** Punto de la pieza que permanece unido al tejido al moverla (pivote del giro; para avances, el borde opuesto al movimiento). */
 /** Polígono ampliado alrededor de su centroide (sombra que proyecta un colgajo levantado). */
-function grow(poly: Vec2[], f: number): Vec2[] {
+export function grow(poly: Vec2[], f: number): Vec2[] {
   const c = poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
   return poly.map((q) => ({ x: c.x + (q.x - c.x) * f, y: c.y + (q.y - c.y) * f }));
 }
 
-function anchorOf(poly: Vec2[], t: Transform): Vec2 {
+export function anchorOf(poly: Vec2[], t: Transform): Vec2 {
   if (t.kind === 'rotate') return t.pivot;
   const l = Math.hypot(t.vec.x, t.vec.y) || 1, d = { x: t.vec.x / l, y: t.vec.y / l };
   let best = poly[0], bv = Infinity;
