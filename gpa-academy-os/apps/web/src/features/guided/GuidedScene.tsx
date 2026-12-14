@@ -8,6 +8,7 @@ import {
 } from '@gpa/shared';
 import type { HeadData } from './head';
 import { tessellate } from './tissue';
+import { attachGestures } from './gestures';
 
 export type GuidedView = 'work' | 'oblique';
 
@@ -15,7 +16,6 @@ const EPS = 0.006;      // espesor mínimo de la lámina sobre la piel (unidades
 const THK = 0.016;      // espesor visible de la pared del colgajo
 const LIFT_H = 0.2;    // altura máxima al levantar
 const GOLD = '#c9a227';
-const TRACE_TOL = 3.6, TRACE_STEP = 7;
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -289,64 +289,15 @@ function GuidedWorld(p: GuidedSceneProps) {
     return () => { delete el.__guiado; };
   }, [gl, g, camera, design]);
 
-  const drag = useRef<{ id: number; lastAng?: number; acc?: number; startY?: number; lift0?: number; startPt?: Vec2; startK?: number } | null>(null);
+  const gripRef2 = gripRef;
   useEffect(() => {
     const el = gl.domElement;
-    const piecesAt = (k: number): Vec2[][] => props.current.design.pieces.map((pc) => pc.poly.map((q) => applyTransform(q, pc.transform, k)));
-    const onDown = (ev: PointerEvent) => {
-      const P = props.current;
-      if (P.tool === 'explore' || ev.button !== 0) return;
-      const w = hitAt(ev); if (!w) return;
-      const pl = g.planOf(w);
-      if (P.kind === 'incision') {
-        const tot = fullPathLen(P.design); const path = P.design.incisions.flat();
-        const hit = nearestOnPolyline(path, pl);
-        if (hit.dist > TRACE_TOL * 1.8 || hit.s > P.trace + TRACE_STEP) return;
-        drag.current = { id: ev.pointerId }; gripRef.current = true;
-        void tot;
-      } else if (P.kind === 'levantar') {
-        const inside = piecesAt(P.k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
-        if (!inside) return;
-        drag.current = { id: ev.pointerId, startY: ev.clientY, lift0: P.lift }; gripRef.current = true;
-      } else if (P.kind === 'transponer') {
-        const inside = piecesAt(P.k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
-        if (!inside) return;
-        const t0 = P.design.pieces[0].transform;
-        drag.current = { id: ev.pointerId, startPt: pl, startK: P.k, acc: 0, lastAng: t0.kind === 'rotate' ? Math.atan2(pl.y - t0.pivot.y, pl.x - t0.pivot.x) : 0 };
-        gripRef.current = true;
-      } else return;
-      el.setPointerCapture(ev.pointerId); ev.preventDefault();
-      placeTool(w);
-    };
-    const onMove = (ev: PointerEvent) => {
-      const P = props.current;
-      const w = hitAt(ev);
-      if (P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer')) placeTool(w); else placeTool(null);
-      const d = drag.current; if (!d || d.id !== ev.pointerId || !w) return;
-      const pl = g.planOf(w);
-      if (P.kind === 'incision') {
-        const next = advanceTrace(P.design.incisions.flat(), P.trace, pl, TRACE_TOL, TRACE_STEP);
-        if (next > P.trace) P.onTrace(next);
-      } else if (P.kind === 'levantar') {
-        P.onLift(Math.min(1, Math.max(0, (d.lift0 ?? 0) + ((d.startY ?? 0) - ev.clientY) / 170)));
-      } else if (P.kind === 'transponer') {
-        const t = P.design.pieces[0].transform;
-        let frac = P.k;
-        if (t.kind === 'rotate') {
-          const a = Math.atan2(pl.y - t.pivot.y, pl.x - t.pivot.x);
-          d.acc = (d.acc ?? 0) + angleDelta(d.lastAng ?? a, a); d.lastAng = a;
-          frac = (d.startK ?? 0) + d.acc / t.angle;
-        } else {
-          const l = Math.hypot(t.vec.x, t.vec.y) || 1;
-          frac = (d.startK ?? 0) + ((pl.x - d.startPt!.x) * t.vec.x + (pl.y - d.startPt!.y) * t.vec.y) / (l * l);
-        }
-        P.onMove(Math.min(1, Math.max(0, frac)));
-      }
-    };
-    const onUp = (ev: PointerEvent) => { if (drag.current?.id === ev.pointerId) { drag.current = null; gripRef.current = false; try { el.releasePointerCapture(ev.pointerId); } catch { /* ya liberado */ } } };
-    const onLeave = () => { if (!drag.current) placeTool(null); };
-    el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp); el.addEventListener('pointerleave', onLeave);
-    return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); el.removeEventListener('pointerleave', onLeave); };
+    return attachGestures<THREE.Vector3>(
+      el,
+      (ev) => { const w = hitAt(ev); return w ? { plan: g.planOf(w), extra: w } : null; },
+      props,
+      (pt, grip) => { gripRef2.current = grip; placeTool(pt ? pt.extra : null); },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, g]);
 

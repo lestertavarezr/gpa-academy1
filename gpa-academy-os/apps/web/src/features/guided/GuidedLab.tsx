@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { deg, PHASE_LABEL, TOOL_LABEL, type GuidedPhase, type GuidedTool } from '@gpa/shared';
 import { SceneBoundary, webglAvailable } from '../scene/Stage';
 import { GuidedStage } from './GuidedScene';
+import { GuidedPlane } from './GuidedPlane';
 import { useGuided } from './useGuided';
 
 const PHASES: GuidedPhase[] = ['plan', 'incision', 'transposicion', 'cierre'];
@@ -12,19 +13,17 @@ const INK = '#1f2428';
 const btn = 'rounded-md border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40';
 
 export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void }) {
-  const g = useGuided(id);
+  const webgl = webglAvailable();
+  const [failed, setFailed] = useState<string | null>(null);
+  const [plano, setPlano] = useState(() => new URLSearchParams(window.location.search).get('plano') === '1');
+  // Sin WebGL (o si la escena 3D falla) la práctica sigue funcionando en una vista plana con los mismos gestos.
+  const use3d = webgl && !failed && !plano;
+  const g = useGuided(id, use3d);
   const { step, def, design } = g;
-  const [failed, setFailed] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState(false);
-  const webgl = webglAvailable();
   useEffect(() => { const up = () => setPressed(false); window.addEventListener('pointerup', up); return () => window.removeEventListener('pointerup', up); }, []);
 
-  if (!webgl || failed) return (
-    <div className="rounded-2xl border border-gold/30 bg-gold/10 p-6 text-sm text-slate-200" role="alert">
-      La práctica guiada necesita WebGL y no se pudo iniciar. <button className="underline" onClick={onClassic}>Abrir el laboratorio clásico (plano 2D)</button>.
-    </div>
-  );
   if (!step || !design) return <p className="p-6 text-sm text-slate-300">Esta técnica no tiene diseño de referencia para la práctica guiada. <button className="underline" onClick={onClassic}>Abrir el laboratorio clásico</button>.</p>;
 
   const phaseIdx = PHASES.indexOf(step.phase);
@@ -36,6 +35,7 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
     : step.kind === 'suturar' ? `${g.stitches} / ${g.targets.length}` : `${pct} %`;
   const feedback = g.done ? 'Paso completado.' : step.kind === 'incision' ? 'Mantén pulsado y sigue la línea · cruza los ángulos sin soltar.'
     : step.kind === 'levantar' ? 'Sujeta el colgajo · arrastra hacia arriba.' : step.kind === 'transponer' ? 'Sujeta el colgajo · sigue la guía dorada.' : step.kind === 'suturar' ? `Haz clic en el punto ${Math.min(g.stitches + 1, g.targets.length)}.` : '';
+  const planStage = step.kind === 'plan' ? step.planStage ?? 0 : step.kind === 'caso' ? 0 : null;
   const choices = def.paramChoices?.angle;
   const onPlan = step.kind === 'plan' || step.kind === 'caso';
 
@@ -71,17 +71,24 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
           aria-label={`Modelo de cabeza para practicar ${def.title}. Mantén pulsado y arrastra para cortar, levantar y mover el colgajo. Teclado: flechas para avanzar o retroceder el gesto, Enter para colocar el siguiente punto.`}
           data-testid="escenario-guiado" data-paso={step.id} data-pulsado={pressed ? '1' : '0'}
         >
-          {g.head ? (
-            <SceneBoundary onError={() => setFailed(true)} fallback={null}>
-              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={step.kind === 'plan' ? step.planStage ?? 0 : step.kind === 'caso' ? 0 : null} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} />
+          {!use3d ? (
+            <GuidedPlane def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} />
+          ) : g.head ? (
+            <SceneBoundary onError={(e) => setFailed(e.message || 'Error al dibujar la escena 3D')} fallback={null}>
+              <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} />
             </SceneBoundary>
           ) : (
             <div className="absolute inset-0 grid place-items-center text-sm text-[#5b666b]" role="status">
               {g.headError ? <div className="text-center"><p>No se pudo cargar el modelo de cabeza.</p><button className={`${btn} mt-2 bg-white`} onClick={g.retry}>Reintentar</button></div> : 'Cargando el modelo de cabeza…'}
             </div>
           )}
-          <div className="absolute right-4 top-4 flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Cámara">
+          <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
+          {use3d && <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Cámara">
             {(['work', 'oblique'] as const).map((v) => <button key={v} aria-pressed={g.view === v} data-testid={`vista-${v}`} onClick={() => g.setView(v)} className={`px-3 py-1.5 ${g.view === v ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{v === 'work' ? 'Vista de trabajo' : 'Oblicua'}</button>)}
+          </div>}
+          {webgl && !failed && <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Tipo de vista">
+            {([false, true] as const).map((pl) => <button key={String(pl)} aria-pressed={plano === pl} data-testid={pl ? 'vista-plano' : 'vista-3d'} onClick={() => setPlano(pl)} className={`px-3 py-1.5 ${plano === pl ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{pl ? 'Plano 2D' : '3D'}</button>)}
+          </div>}
           </div>
           <label className="absolute bottom-4 right-4 flex cursor-pointer items-center gap-2 rounded-md bg-white/90 px-3 py-2 text-sm shadow-sm"><input type="checkbox" checked={g.guides} onChange={(e) => g.setGuides(e.target.checked)} data-testid="guias" /> Guías</label>
           {step.kind === 'plan' && (
@@ -90,7 +97,8 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
               <div className="flex gap-1.5"><button className={`${btn} flex-1 bg-white py-1 text-xs`} onClick={g.back} data-testid="plan-atras">Atrás</button><button className={`${btn} flex-1 border-[#293d4b] bg-[#293d4b] py-1 text-xs text-white`} onClick={g.next} data-testid="plan-siguiente">Siguiente</button></div>
             </div>
           )}
-          {g.freeLook && <p className="pointer-events-none absolute left-4 top-4 rounded-md bg-[#1f2a33] px-3 py-1.5 text-xs text-white">Explorando: arrastra para girar · rueda para acercar</p>}
+          {(!webgl || failed) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">Vista 3D no disponible en este navegador: usas la vista plana, con las mismas acciones.{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
+          {g.freeLook && use3d && <p className="pointer-events-none absolute left-4 top-4 rounded-md bg-[#1f2a33] px-3 py-1.5 text-xs text-white">Explorando: arrastra para girar · rueda para acercar</p>}
         </div>
 
         {/* Panel guiado */}

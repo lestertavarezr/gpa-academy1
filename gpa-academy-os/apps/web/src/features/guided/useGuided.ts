@@ -6,7 +6,7 @@ import {
 import { loadHead, type HeadData } from './head';
 import type { GuidedView } from './GuidedScene';
 
-export function useGuided(id: string) {
+export function useGuided(id: string, need3d = true) {
   const model = getFlapModel(id)!;
   const [params, setParams] = useState<FlapParams>(() => effectiveParams(id, 'guiado'));
   const [head, setHead] = useState<HeadData | null>(null);
@@ -24,7 +24,7 @@ export function useGuided(id: string) {
   const [finished, setFinished] = useState(false);
 
   const load = useCallback(() => { setHeadError(null); loadHead().then(setHead).catch((e: Error) => setHeadError(e.message)); }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (need3d) load(); }, [need3d, load]);
 
   const def = useMemo(() => model.caseDef(params), [model, params]);
   const marks = useMemo(() => model.referenceMarks(params), [model, params]);

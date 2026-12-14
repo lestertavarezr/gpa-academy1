@@ -7,15 +7,15 @@ type Api = { proyectar: (p: Pt) => [number, number]; trazo: Pt[]; piezas: { poly
 /** Primer número del texto de avance («54° / 180°» → 54). */
 const num = (t: string) => parseFloat(t.replace(',', '.'));
 
-const api = (page: Page) => page.evaluate(() => { const a = (document.querySelector('canvas') as unknown as { __guiado: { trazo: unknown; piezas: unknown } }).__guiado; return { trazo: a.trazo, piezas: a.piezas }; }) as Promise<Pick<Api, 'trazo' | 'piezas'>>;
-const proj = (page: Page, p: Pt) => page.evaluate((q) => (document.querySelector('canvas') as unknown as { __guiado: Api }).__guiado.proyectar(q), p);
+const api = (page: Page) => page.evaluate(() => { const a = (document.querySelector('canvas, [data-testid="visor-plano-guiado"]') as unknown as { __guiado: { trazo: unknown; piezas: unknown } }).__guiado; return { trazo: a.trazo, piezas: a.piezas }; }) as Promise<Pick<Api, 'trazo' | 'piezas'>>;
+const proj = (page: Page, p: Pt) => page.evaluate((q) => (document.querySelector('canvas, [data-testid="visor-plano-guiado"]') as unknown as { __guiado: Api }).__guiado.proyectar(q), p);
 
-async function abrir(page: Page, id: string) {
+async function abrir(page: Page, id: string, plano = false) {
   await login(page);
-  await page.goto(`/app/laboratorio/${id}`);
+  await page.goto(`/app/laboratorio/${id}${plano ? '?plano=1' : ''}`);
   await expect(page.getByTestId('escenario-guiado')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30_000 });
-  await page.waitForTimeout(2500); // carga del modelo de cabeza y primer fotograma
+  if (plano) await expect(page.getByTestId('visor-plano-guiado')).toBeVisible();
+  else { await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30_000 }); await page.waitForTimeout(2500); } // carga del modelo de cabeza y primer fotograma
 }
 
 async function hastaIncision(page: Page) {
@@ -118,5 +118,36 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await expect(page.getByTestId('consigna')).toBeVisible();
     await page.getByTestId('lab-guiado').click();
     await expect(page.getByTestId('escenario-guiado')).toBeVisible();
+  });
+
+  test('sin WebGL (vista plana 2D) el recorrido de la rotación se hace igual con gestos de ratón', async ({ page }) => {
+    await abrir(page, 'rotacion', true);
+    await expect(page.getByTestId('vista-3d')).toBeVisible();
+    await hastaIncision(page);
+    const { trazo, piezas } = await api(page);
+    const pts: Pt[] = [];
+    for (let i = 0; i < trazo.length - 1; i++) for (let k = 0; k < 5; k++) pts.push({ x: trazo[i].x + ((trazo[i + 1].x - trazo[i].x) * k) / 5, y: trazo[i].y + ((trazo[i + 1].y - trazo[i].y) * k) / 5 });
+    pts.push(trazo[trazo.length - 1]);
+    const [sx, sy] = await proj(page, pts[0]);
+    await page.mouse.move(sx, sy); await page.mouse.down();
+    for (const q of pts) { const [x, y] = await proj(page, q); await page.mouse.move(x, y); }
+    await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Levanta el colgajo', { timeout: 10_000 });
+    const poly = piezas[0].poly; const cen = { x: poly.reduce((a, c) => a + c.x, 0) / poly.length, y: poly.reduce((a, c) => a + c.y, 0) / poly.length };
+    const [cx, cy] = await proj(page, cen);
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx, cy - 260, { steps: 6 }); await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Gira el colgajo', { timeout: 10_000 });
+    const t = piezas[0].transform; if (t.kind !== 'rotate') throw new Error('La rotación debe girar');
+    const R = Math.hypot(cen.x - t.pivot.x, cen.y - t.pivot.y), a0 = Math.atan2(cen.y - t.pivot.y, cen.x - t.pivot.x);
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let i = 4; i <= 40; i += 4) { const [x, y] = await proj(page, { x: t.pivot.x + R * Math.cos(a0 + (t.angle * i) / 40), y: t.pivot.y + R * Math.sin(a0 + (t.angle * i) / 40) }); await page.mouse.move(x, y); }
+    await page.mouse.up();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Fija con puntos', { timeout: 10_000 });
+    const n = await page.locator('[data-testid^="punto-"]').count();
+    expect(n).toBeGreaterThanOrEqual(5);
+    for (let i = 1; i <= n; i++) await page.getByTestId(`punto-${i}`).click();
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Revisa el resultado', { timeout: 10_000 });
+    await page.getByTestId('vista-3d').click();
+    await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
   });
 });
