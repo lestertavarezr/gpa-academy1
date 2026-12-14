@@ -36,3 +36,7 @@ Teclado: → / ↑ avanzan el gesto, ← / ↓ lo retroceden, Enter coloca el si
 
 ## Créditos
 Cabeza: Lee Perry-Smith / Infinite-Realities vía three.js (CC BY 3.0). Textura y mapa de normales: InfiniteScan (conversión de formato: Morgan McGuire y Guedis Cardenas; adaptación: Keijiro Takahashi), CC BY 3.0. Detalle en `apps/web/src/features/guided/CREDITS.md`. La interfaz y los gestos se inspiran en el formato de práctica guiada de simulación interactiva de sarciro.com (referencia de diseño); no se copió su código, textos ni imágenes.
+
+## Práctica de sutura: demostración previa y vista 3D
+- **Demostración previa:** en el laboratorio de sutura, «▶ Ver cómo se hace» hace la técnica completa (pasadas de referencia con la aguja, acercamiento de bordes y nudo), con pausa, velocidad (0,5×/1×/2×) y «Omitir y practicar». Trabaja sobre una copia: no toca el intento del usuario ni registra acciones; no está disponible en evaluación (sin pistas ni referencia).
+- **Vista 3D sin WebGL:** si el navegador no tiene WebGL, la sutura se dibuja con el rasterizador de software (`features/sutures/SutureSoft.tsx`): bloque de piel con capas, herida, hilo, aguja, bolsa de tabaco y tendón del Kessler. Clic marca entrada/salida, arrastrar orbita, la rueda acerca.

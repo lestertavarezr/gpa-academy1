@@ -133,12 +133,13 @@ test.describe('laboratorio', () => {
     await page.getByTestId('vista-plano').click();
     await page.getByTestId('btn-revisar').click();
     await page.getByTestId('btn-comparar').click();
+    await page.getByTestId('slider-angulo').fill('90');
+    await page.getByTestId('slider-profundidad').fill('3');
+    // los controles están en la columna derecha: al rellenarlos la página puede desplazarse, así que las posiciones se miden después
     await page.getByTestId('plano').scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, 0));
     const pts = await centers(page, '[data-testid=comparar-ref] circle');
     expect(pts).toHaveLength(8);
-    await page.getByTestId('slider-angulo').fill('90');
-    await page.getByTestId('slider-profundidad').fill('3');
     for (const [x, y] of pts) await page.mouse.click(x, y);
     await page.getByTestId('btn-confirmar').click();
     await page.getByTestId('slider-acercar').fill('6');
