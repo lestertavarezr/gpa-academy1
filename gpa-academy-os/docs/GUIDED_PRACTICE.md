@@ -3,7 +3,7 @@
 Vista por defecto de los colgajos interactivos (`/app/laboratorio/:id`). El laboratorio clásico, con marcas libres y puntaje, sigue en `?lab=clasico` (también se activa con `?vista=plano`) y desde el interruptor de la página.
 
 ## Qué es
-Un recorrido de 9 pasos, en 4 fases (Plan, Incisión, Transposición, Cierre), sobre un escaneo de cabeza. No puntúa ni guarda intentos: ejecuta el diseño de referencia del motor compartido (`referenceMarks` → `design`) con gestos directos:
+Un recorrido de 9 pasos (10 si el colgajo deja piel abierta), en 4 fases (Plan, Incisión, Transposición, Cierre), sobre un escaneo de cabeza. No puntúa ni guarda intentos: ejecuta el diseño de referencia del motor compartido (`referenceMarks` → `design`) con gestos directos:
 
 | Paso | Instrumento | Gesto |
 |---|---|---|
@@ -11,10 +11,16 @@ Un recorrido de 9 pasos, en 4 fases (Plan, Incisión, Transposición, Cierre), s
 | Incisión | Bisturí | mantener pulsado y seguir la línea; tolerancia de 3,6 mm; no se puede saltar un tramo |
 | Levantar | Pinzas | sujetar el colgajo y arrastrar hacia arriba (reversible) |
 | Transponer | Pinzas | arrastrar alrededor del pivote (giro) o a lo largo del vector (avance); reversible, con guía dorada y grados |
-| Suturar | Sutura | clic en los puntos numerados, en orden |
+| Cerrar el defecto donante (solo si queda piel abierta) | Pinzas | arrastrar los bordes de la piel abierta hacia la línea central hasta cerrarla; después se sutura |
+| Suturar | Sutura | clic en los puntos numerados, en orden (incluye la línea de cierre del defecto donante) |
 | Revisión | Explorar | pregunta de comprobación (solo Z-plastia y rotación) y cierre |
 
 Teclado: → / ↑ avanzan el gesto, ← / ↓ lo retroceden, Enter coloca el siguiente punto o continúa. Vistas «de trabajo» y «oblicua», casilla «Guías», Deshacer y Reiniciar.
+
+## Reglas de comportamiento
+- **Sentido de la incisión:** la incisión se recorre en el mismo sentido en que se mueve el colgajo (giro: mismo sentido horario/antihorario; avance: en la dirección del avance), para todos los colgajos (`flaps/direction.ts`, con prueba sobre los 26 modelos). Si el sentido no está definido (p. ej. la Z-plastia, cuyo eje pasa por el centro del giro), se deja el trazado original.
+- **Sin piel abierta:** la zona que el colgajo deja descubierta (`guided/closure.ts`) se aproxima y se cierra en una línea suturada; los puntos de sutura incluyen esa línea. En la Z-plastia los triángulos se intercambian y no queda nada abierto. El laboratorio clásico también cierra el defecto donante al completar la transferencia.
+- Límite: el cierre es una animación geométrica (la zona se estrecha hasta una línea); no deforma la piel vecina ni modela el cono residual ni un injerto.
 
 ## Cómo está hecho
 - `packages/shared/src/guided/`: `surface.ts` (marco tangente y mapa de alturas de la malla, por rasterización), `gesture.ts` (avance del corte, trazos, puntos de sutura), `script.ts` (guion y preguntas). Puro y con pruebas (`guided.test.ts`), incluida una verificación de que **todos** los colgajos interactivos producen un guion completo.
