@@ -2,7 +2,10 @@ import type { Control } from '@gpa/shared';
 
 export interface ProcedureCard {
   id: string; module: 'colgajos' | 'suturas'; name: string; kind: string; specialty: string; region: string;
-  difficulty: 'básica' | 'intermedia' | 'avanzada'; interactive: boolean; review: string; summary: string; catalogNote?: string;
+  difficulty: 'básica' | 'intermedia' | 'avanzada'; interactive: boolean;
+  /** Estado de revisión por experto. Pendiente hasta que el Dr. Lester lo apruebe en el catálogo. */
+  revisionExperto: string;
+  summary: string; catalogNote?: string;
 }
 export interface ProcedureDetail extends ProcedureCard { description: string; steps: string[]; notes: string[]; references: string[] }
 

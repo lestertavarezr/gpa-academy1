@@ -84,7 +84,7 @@ describe('API de GPA ACADEMY OS', () => {
     const r = await student.call('GET', '/api/procedures');
     expect(r.json.procedures).toHaveLength(74);
     expect(r.json.procedures.filter((p: { interactive: boolean }) => p.interactive)).toHaveLength(53);
-    expect(r.json.procedures.every((p: { review: string }) => p.review === 'pendiente')).toBe(true);
+    expect(r.json.procedures.every((p: { revisionExperto: string }) => p.revisionExperto === 'pendiente')).toBe(true);
     expect((await student.call('GET', '/api/procedures/limberg')).json.procedure.steps.length).toBeGreaterThan(0);
     expect((await student.call('GET', '/api/procedures/no-existe')).status).toBe(404);
   });

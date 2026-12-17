@@ -10,14 +10,15 @@ export interface FlapCatalogEntry {
   specialty: string;
   region: string;
   difficulty: Difficulty;
-  review: ReviewStatus;
+  /** Estado de revisión por experto. Cambiar a 'aprobada' cuando el Dr. Lester valide la técnica. */
+  revisionExperto: ReviewStatus;
   /** Para fichas de catálogo: por qué no se simula. */
   catalogNote?: string;
 }
 
 const PL = 'Cirugía plástica y reconstructiva';
-const E = (id: string, name: string, kind: string, region: string, difficulty: Difficulty, specialty = PL): FlapCatalogEntry => ({ id, name, interactive: true, kind, specialty, region, difficulty, review: 'pendiente' });
-const C = (id: string, name: string, kind: string, region: string, difficulty: Difficulty, catalogNote: string, specialty = PL): FlapCatalogEntry => ({ id, name, interactive: false, kind, specialty, region, difficulty, review: 'pendiente', catalogNote });
+const E = (id: string, name: string, kind: string, region: string, difficulty: Difficulty, specialty = PL): FlapCatalogEntry => ({ id, name, interactive: true, kind, specialty, region, difficulty, revisionExperto: 'pendiente' });
+const C = (id: string, name: string, kind: string, region: string, difficulty: Difficulty, catalogNote: string, specialty = PL): FlapCatalogEntry => ({ id, name, interactive: false, kind, specialty, region, difficulty, revisionExperto: 'pendiente', catalogNote });
 
 export const FLAP_CATALOG: FlapCatalogEntry[] = [
   // Ocho colgajos base

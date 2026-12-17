@@ -1,6 +1,35 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
+test.describe('layout: resultado no se solapa con la escena en pantalla ancha', () => {
+  test('1440×900 — la tarjeta de puntaje es visible y no queda detrás de la escena tras confirmar', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page);
+    // Técnica de nudo: solo vueltas → se puede completar sin clics en la escena 3D
+    await page.goto('/app/laboratorio/nudo?vista=plano');
+    // Registrar dos vueltas del nudo cuadrado
+    await page.getByTestId('vuelta-simple-1').click();
+    await page.getByTestId('vuelta-simple-2').click();
+    await page.getByTestId('btn-confirmar').click();
+    await page.getByTestId('btn-guardar').click();
+    // Esperar la tarjeta de resultado
+    await expect(page.getByTestId('resultado')).toBeVisible({ timeout: 30_000 });
+    // Verificar que la tarjeta de puntaje no se solapa con el contenedor de la escena
+    const escenarioBBox = await page.getByTestId('escenario').boundingBox();
+    const resultadoBBox = await page.getByTestId('resultado').boundingBox();
+    expect(escenarioBBox).not.toBeNull();
+    expect(resultadoBBox).not.toBeNull();
+    if (escenarioBBox && resultadoBBox) {
+      const escenarioBottom = escenarioBBox.y + escenarioBBox.height;
+      const resultadoTop = resultadoBBox.y;
+      // En 1440px, la escena (col 1) y el resultado (col-span-2 en fila 2) no deben solaparse.
+      // Permitimos un margen de 2px para sub-pixel rendering.
+      expect(escenarioBottom - resultadoTop).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
 test.describe('práctica de sutura: demostración previa y vista 3D', () => {
   test('la demostración hace las pasadas, el acercamiento y el nudo, y luego deja practicar sin tocar el intento', async ({ page }) => {
     test.setTimeout(120_000);

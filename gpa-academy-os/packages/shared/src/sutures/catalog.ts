@@ -2,11 +2,14 @@ import type { ReviewStatus } from '../common/types';
 import type { Difficulty } from '../flaps/catalog';
 
 export interface SutureCatalogEntry {
-  id: string; name: string; interactive: boolean; kind: string; specialty: string; region: string; difficulty: Difficulty; review: ReviewStatus; catalogNote?: string;
+  id: string; name: string; interactive: boolean; kind: string; specialty: string; region: string; difficulty: Difficulty;
+  /** Estado de revisión por experto. Cambiar a 'aprobada' cuando el Dr. Lester valide la técnica. */
+  revisionExperto: ReviewStatus;
+  catalogNote?: string;
 }
 const GEN = 'Cirugía general', PL = 'Cirugía plástica y reconstructiva', HAND = 'Cirugía de la mano', VASC = 'Cirugía vascular', DIG = 'Cirugía general y digestiva';
-const E = (id: string, name: string, kind: string, specialty: string, region: string, difficulty: Difficulty): SutureCatalogEntry => ({ id, name, interactive: true, kind, specialty, region, difficulty, review: 'pendiente' });
-const C = (id: string, name: string, kind: string, specialty: string, region: string, difficulty: Difficulty, catalogNote: string): SutureCatalogEntry => ({ id, name, interactive: false, kind, specialty, region, difficulty, review: 'pendiente', catalogNote });
+const E = (id: string, name: string, kind: string, specialty: string, region: string, difficulty: Difficulty): SutureCatalogEntry => ({ id, name, interactive: true, kind, specialty, region, difficulty, revisionExperto: 'pendiente' });
+const C = (id: string, name: string, kind: string, specialty: string, region: string, difficulty: Difficulty, catalogNote: string): SutureCatalogEntry => ({ id, name, interactive: false, kind, specialty, region, difficulty, revisionExperto: 'pendiente', catalogNote });
 
 export const SUTURE_CATALOG: SutureCatalogEntry[] = [
   E('punto-simple', 'Punto simple', 'Sutura interrumpida', GEN, 'Piel', 'básica'),

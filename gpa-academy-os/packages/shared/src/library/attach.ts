@@ -14,7 +14,8 @@ export interface LibraryEntry {
   region: string;
   difficulty: Difficulty;
   interactive: boolean;
-  review: ReviewStatus;
+  /** Estado de revisión por experto. Cambiar a 'aprobada' en el catálogo de la técnica cuando el Dr. Lester la valide. */
+  revisionExperto: ReviewStatus;
   summary: string;
   description: string;
   steps: string[];
@@ -37,7 +38,7 @@ export const LIBRARY: LibraryEntry[] = [
   if (!t) throw new Error(`Falta el texto de la ficha ${f.id}`);
   return {
     id: f.id, module, name: f.name, kind: f.kind, specialty: f.specialty, region: f.region, difficulty: f.difficulty,
-    interactive: f.interactive, review: f.review, summary: t.description.split('. ')[0].replace(/\.$/, '') + '.',
+    interactive: f.interactive, revisionExperto: f.revisionExperto, summary: t.description.split('. ')[0].replace(/\.$/, '') + '.',
     description: t.description, steps: t.steps, notes: figureFit(f.id) ? [FIGURE_FIT_NOTICE, ...t.notes] : t.notes, references: t.references, catalogNote: f.catalogNote,
   };
 });

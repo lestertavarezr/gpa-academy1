@@ -37,7 +37,7 @@ export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: 
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="space-y-3 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
+      <div className={`space-y-3${!saved ? ' xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ModeBar mode={mode} onChange={sim.changeMode} locked={sim.actions.length > 0 || !!saved} />
           <div className="flex flex-wrap items-center gap-3">{activeView === '3d' && useWebgl && <QualitySelect value={quality} onChange={setQuality} />}<ViewToggle view={activeView} onChange={setView} webgl /></div>
@@ -127,7 +127,7 @@ export function SutureLab({ id, title, initialMode, initialView = '3d' }: { id: 
               <label className="block"><span className="flex justify-between text-slate-300"><span>Ángulo de entrada (modelo)</span><span className="font-data">{sim.angle}°</span></span>
                 <input type="range" min={10} max={90} step={5} value={sim.angle} onChange={(e) => sim.setAngle(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-angulo" /></label>
               <label className="block"><span className="flex justify-between text-slate-300"><span>Profundidad (modelo)</span><span className="font-data">{sim.depth.toFixed(1).replace('.', ',')} mm</span></span>
-                <input type="range" min={0.5} max={8} step={0.5} value={sim.depth} onChange={(e) => sim.setDepth(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-profundidad" /></label>
+                <input type="range" min={0.5} max={8} step={0.1} value={sim.depth} onChange={(e) => sim.setDepth(+e.target.value)} disabled={locked} className="w-full accent-cyan" data-testid="slider-profundidad" /></label>
               <p className="text-[11px] text-slate-500">Los valores se fijan al registrar cada pasada. Para cambiarlos en una pasada, deshazla y vuelve a marcarla.</p>
               {sim.passes.length > 0 && (
                 <ul className="space-y-1" aria-label="Pasadas registradas">

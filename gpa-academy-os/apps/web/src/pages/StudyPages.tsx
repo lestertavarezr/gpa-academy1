@@ -15,7 +15,7 @@ function Card({ p, to }: { p: ProcedureCard; to: string }) {
       <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
         <Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge>
       </div>
-      <div className="flex items-center justify-between text-xs text-slate-400"><span className="truncate">{p.specialty}</span><Badge tone="gold">Revisión: {p.review}</Badge></div>
+      <div className="flex items-center justify-between text-xs text-slate-400"><span className="truncate">{p.specialty}</span><span title="Material de práctica educativa supervisada. Rev. experto: pendiente de aprobación."><Badge tone="muted">Práctica supervisada</Badge></span></div>
     </Link>
   );
 }
@@ -71,7 +71,8 @@ export function TechniquePage() {
       <nav className="mb-3 text-sm text-slate-400" aria-label="Migas de pan"><Link className="inline-block py-1.5 hover:text-white" to="/app/tecnicas">Biblioteca</Link> / <span className="text-slate-200">{p.name}</span></nav>
       <PageHeader title={p.name} subtitle={p.kind}
         actions={p.interactive ? <Button onClick={() => nav(`/app/laboratorio/${p.id}`)}>Abrir en el laboratorio</Button> : <Badge tone="muted">Solo catálogo · no interactiva</Badge>} />
-      <div className="mb-5 flex flex-wrap gap-2"><Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge><Badge tone="muted">{p.specialty}</Badge><Badge tone="gold">Revisión por experto: {p.review}</Badge></div>
+      <div className="mb-5 flex flex-wrap gap-2"><Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge><Badge tone="muted">{p.specialty}</Badge><Badge tone="gold">Rev. experto: {p.revisionExperto}</Badge></div>
+      {p.revisionExperto === 'pendiente' && <Notice tone="info" title="Material de práctica educativa supervisada" className="mb-5">Esta técnica es un ejercicio de simulación sobre una figura de práctica. Los parámetros aún están en revisión por el Dr. Lester Tavarez. No uses esta información como referencia clínica.</Notice>}
       {!p.interactive && <Notice tone="info" title="Esta técnica no tiene simulador" className="mb-5">{p.catalogNote}</Notice>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

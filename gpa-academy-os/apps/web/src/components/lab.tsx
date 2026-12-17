@@ -3,7 +3,7 @@ import { MODE_HELP, MODE_LABEL, MODES, type Control, type AttemptEvaluation, typ
 import { DEMO } from '../lib/api';
 import { Badge, Bar, Button, Notice, Tabs, fmtScore } from './ui';
 
-export const SIM_DISCLAIMER = 'Comportamiento simulado: el laboratorio compara tus marcas con una construcción geométrica sobre una figura de práctica. No reproduce la biomecánica real del tejido y los milímetros no son medidas clínicas.';
+export const SIM_DISCLAIMER = `Comportamiento simulado: el laboratorio compara tus marcas con una construcción geométrica sobre una figura de práctica. No reproduce la biomecánica real del tejido y los milímetros no son medidas clínicas.${DEMO ? ' Modo demostración: el puntaje se calcula en tu navegador y no tiene valor oficial.' : ' El puntaje oficial lo valida el servidor.'}`;
 
 export function ModeBar({ mode, onChange, locked }: { mode: Mode; onChange: (m: Mode) => void; locked?: boolean }) {
   return (

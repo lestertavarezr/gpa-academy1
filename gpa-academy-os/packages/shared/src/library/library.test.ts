@@ -7,7 +7,7 @@ describe('biblioteca de técnicas', () => {
     expect(new Set(LIBRARY.map((e) => e.id)).size).toBe(74);
   });
   it('todo el contenido clínico empieza como pendiente y nada se marca validado', () => {
-    expect(LIBRARY.every((e) => e.review === 'pendiente')).toBe(true);
+    expect(LIBRARY.every((e) => e.revisionExperto === 'pendiente')).toBe(true);
   });
   it('cada ficha tiene descripción, pasos, notas y referencias (o "pendiente de revisión")', () => {
     for (const e of LIBRARY) {
@@ -50,7 +50,7 @@ describe('biblioteca de técnicas', () => {
       expect(by('kessler-modificado').references[0]).toMatch(/pendiente de verificación/);
     });
     it('ninguna ficha se presenta como validada y todas tienen al menos una referencia o su aviso de pendiente', () => {
-      for (const e of LIBRARY) { expect(e.review, e.id).toBe('pendiente'); expect(e.references.length, e.id).toBeGreaterThan(0); }
+      for (const e of LIBRARY) { expect(e.revisionExperto, e.id).toBe('pendiente'); expect(e.references.length, e.id).toBeGreaterThan(0); }
     });
     it('el nudo y el punto simple aclaran que las vueltas son las características y no un recuento clínico', () => {
       expect(by('nudo').notes.join(' ')).toMatch(/no es un recuento clínico/);
