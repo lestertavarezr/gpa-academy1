@@ -66,6 +66,8 @@ Son datos de **ejemplo** (`is_example`): la interfaz los rotula como tales. El r
 | `npm run typecheck` | TypeScript en los tres paquetes |
 | `npm test` | Vitest: motor compartido + integración de la API contra PostgreSQL real |
 | `npm run test:e2e` | Playwright (levanta la app si no está corriendo; `PW_CHROMIUM=/ruta/chromium` para usar un Chromium instalado) |
+
+**Las pruebas e2e no requieren preparar PostgreSQL a mano:** `npm run test:e2e` ejecuta `scripts/start-local.sh`, que usa Docker si está disponible (en macOS intenta abrir Docker Desktop) y, si no, un PostgreSQL local (`initdb`), y luego migra, siembra y levanta la API y la web. Si no hay ni Docker ni PostgreSQL instalados, instala uno de los dos (`brew install postgresql@16` en macOS) y vuelve a correr el comando; con `DATABASE_URL` puedes apuntar a una base existente. Si ya tienes la app corriendo con `npm run start:local`, las pruebas la reutilizan.
 | `npm run build` | Compilación de producción |
 | `npm run build:demo` | Compilación estática en modo demostración (ver arriba) |
 | `node scripts/capture-evidence.mjs` | Regenera capturas y video en `docs/evidence/` |
