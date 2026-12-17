@@ -48,7 +48,7 @@ test.describe('biblioteca', () => {
     await page.goto('/app/tecnicas/diep');
     await expect(page.getByText('Solo catálogo')).toBeVisible();
     await expect(page.getByText('Limitaciones educativas')).toBeVisible();
-    await expect(page.getByText(/Revisión por experto: pendiente/)).toBeVisible();
+    await expect(page.getByText(/Rev\. experto: pendiente/)).toBeVisible();
     await page.goto('/app/laboratorio/diep');
     await expect(page.getByText('Esta técnica no tiene simulador')).toBeVisible();
   });
