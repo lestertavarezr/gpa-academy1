@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { applyTransform, closingHull, deg, dist, fromWorld, polyLength, polyUpTo, sampleSurface, toWorld, type Transform, type Vec2 } from '@gpa/shared';
+import { applyTransform, bedPolys, closingHull, deg, dist, fromWorld, polyLength, polyUpTo, sampleSurface, toWorld, type Transform, type Vec2 } from '@gpa/shared';
 import type { HeadData } from './head';
-import { Chip, drape, EPS, grow, LIFT_H, makeGround, anchorOf, smooth, THK, type Ground, type GuidedSceneProps, type GuidedView } from './GuidedScene';
+import { centroidOf, Chip, drape, EPS, grow, LIFT_H, makeGround, anchorOf, smooth, THK, type Ground, type GuidedSceneProps, type GuidedView } from './GuidedScene';
 import { tessellate, type Tess } from './tissue';
 import { SoftRenderer, vertexNormals, type SoftMesh, type TexData, type V3 } from './soft3d';
 import { attachGestures, demoInstrument } from './gestures';
@@ -216,14 +216,14 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       const beds: Patch3[] = [];
       if (def.defect.length > 2) beds.push(patch(g, head, skin, def.defect, undefined, 0, 0, 'bed', [116, 18, 31]));
       for (const s of def.fixed) if (s.kind === 'circle') beds.push(patch(g, head, skin, Array.from({ length: 40 }, (_, i) => ({ x: s.pts[0].x + Math.cos((i / 40) * Math.PI * 2) * (s.r ?? 1), y: s.pts[0].y + Math.sin((i / 40) * Math.PI * 2) * (s.r ?? 1) })), undefined, 0, 0, 'bed', [116, 18, 31]));
-      if ((k > 0 || lift > 0.001) && closeT <= 0) for (const pc of pieces) beds.push(patch(g, head, skin, pc.poly, undefined, 0, 0, 'bed', [116, 18, 31]));
+      if ((k > 0 || lift > 0.001) && closeT <= 0) for (const poly of bedPolys(design, k)) beds.push(patch(g, head, skin, poly, undefined, 0, 0, 'bed', [116, 18, 31]));
       if (closeT > 0 && closeT < 0.999 && p.donor) beds.push(patch(g, head, skin, closingHull(p.donor, closeT), undefined, 0, 0, 'bed', [116, 18, 31]));
       for (const b of beds) r.draw(b.top);
       if (lift > 0.02 && k < 0.9) for (const pc of pieces) r.draw(patch(g, head, skin, growMemo(pc.poly), pc.transform, k, 0, 'ghost', [26, 11, 11], 0.26 * lift * (1 - smooth(0.6, 0.9, k))).top);
       const flaps: Patch3[] = [];
       if (!(showPlan && stage < 2)) for (const pc of pieces) flaps.push(patch(g, head, skin, pc.poly, pc.transform, k, lift, 'skin', [255, 255, 255]));
       for (const f of flaps) { r.draw(f.top); if (f.skirt) r.draw(f.skirt); }
-      if (outlinesVisible) for (const pc of pieces) r.draw(patch(g, head, skin, pc.poly, undefined, 0, 0, 'ghost', [39, 176, 196], 0.2).top);
+      if (outlinesVisible) for (const pc of pieces) r.draw(patch(g, head, skin, pc.poly, undefined, 0, 0, 'ghost', pc.tint ? hex(pc.tint) : [39, 176, 196], pc.tint ? 0.34 : 0.2).top);
 
       const ctx = cv.getContext('2d')!;
       ctx.putImageData(r.image, 0, 0);
@@ -248,13 +248,24 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
     };
     const dot = (w: THREE.Vector3, rad: number, fill: string, ring?: string) => { const v = vis(w); if (!v.ok) return; ctx.beginPath(); ctx.arc(v.x, v.y, px(rad), 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); if (ring) { ctx.lineWidth = px(1.6); ctx.strokeStyle = ring; ctx.stroke(); } };
     if (p.guides || showPlan) for (const s of def.fixed) {
-      if (s.kind === 'line') line(drape(g, s.pts, 0.012), '#51606b', 1.4, [6, 5]);
+      if (s.kind === 'line') { if (!(design.skin && k > 0.001)) line(drape(g, s.pts, 0.012), '#51606b', 1.4, [6, 5]); }
       else if (s.kind === 'point' && s.role === 'pivot') dot(g.at(s.pts[0], 0.016), 4.5, GOLD, '#fff');
       else if (s.kind === 'poly') line(drape(g, [...s.pts, s.pts[0]], 0.012), '#d94a5e', 1.6, [6, 5]);
     }
-    if (outlinesVisible) for (const pc of pieces) line(drape(g, [...pc.poly, pc.poly[0]], 0.014), '#1d94a6', 1.4, [5, 4]);
-    if (p.guides && (showPlan && stage >= 2 || kind === 'incision')) for (const l of incisionPaths) line(drape(g, l, 0.016), '#2c3a44', 1.3, [5, 4], 0.85);
-    for (const l of showIncisionDone ? incisionPaths : traced) { line(drape(g, l, 0.012), '#f0b4aa', 6, undefined, 0.55); line(drape(g, l, 0.014), '#4d0b15', 2.6); }
+    if (outlinesVisible) for (const pc of pieces) line(drape(g, [...pc.poly, pc.poly[0]], 0.014), pc.tint ?? '#1d94a6', pc.tint ? 1.8 : 1.4, [5, 4]);
+    const chip = (w: THREE.Vector3, text: string, bg: string, fg: string, ring?: string, round = false) => {
+      const v = vis(w); if (!v.ok) return;
+      ctx.save(); ctx.font = `700 ${px(round ? 13 : 11.5)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = round ? px(26) : ctx.measureText(text).width + px(16), th = round ? px(26) : px(20);
+      ctx.beginPath(); ctx.roundRect(v.x - tw / 2, v.y - th / 2, tw, th, round ? th / 2 : px(5)); ctx.fillStyle = bg; ctx.fill();
+      if (ring) { ctx.lineWidth = px(2); ctx.strokeStyle = ring; ctx.stroke(); }
+      ctx.fillStyle = fg; ctx.fillText(text, v.x, v.y + px(0.5)); ctx.restore();
+    };
+    if ((showPlan && stage === 1) && p.guides) for (const a of design.arcs ?? []) { line(drape(g, a.pts, 0.02, 0.6), '#00a3b1', 2.2); chip(g.at(a.at, 0.05), a.label, '#1f2a33', '#fff'); }
+    if (p.guides && !(showPlan && stage < 2) && kind !== 'suturar') for (const pc of pieces) if (pc.tag) chip(g.at(applyTransform(centroidOf(pc.poly), pc.transform, k), 0.05 + 0.11 * lift * (1 - smooth(0.85, 1, k))), pc.tag, '#071426', pc.tint ?? '#fff', pc.tint ?? '#fff', true);
+    const moved = !!design.skin && k > 0.001; // en la Z-plastia las incisiones pasan a ser los bordes de los colgajos y del lecho
+    if (p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !moved) for (const l of incisionPaths) line(drape(g, l, 0.016), '#2c3a44', 1.3, [5, 4], 0.85);
+    if (!moved) for (const l of showIncisionDone ? incisionPaths : traced) { line(drape(g, l, 0.012), '#f0b4aa', 6, undefined, 0.55); line(drape(g, l, 0.014), '#4d0b15', 2.6); }
     for (const f of flaps) if (f.rim.length) line(f.rim, '#7a2630', 1.6, undefined, 0.9);
     if (closeT >= 0.999 && p.donor) { const ln = drape(g, [p.donor.a, p.donor.b], 0.012, 0.6); line(ln, '#f0b4aa', 6, undefined, 0.55); line(ln, '#4d0b15', 2.6); }
     if (showPlan && stage >= 1) for (const m of p.marks) dot(g.at(m, 0.014), 6, '#1c2b36', '#fff');

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { applyToPoly, closingHull, donorClosure, transferDrag, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
+import { applyToPoly, bedPolys, closingHull, donorClosure, transferDrag, type FixedShape, type FlapDesign, type FlapCaseDef, type Vec2 } from '@gpa/shared';
 
 const path = (pts: Vec2[], close = true) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + (close ? ' Z' : '');
 
@@ -61,15 +61,15 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
       <g transform="scale(1,-1)">
         {grid.map((x) => <line key={`x${x}`} x1={x} x2={x} y1={cy - half} y2={cy + half} stroke="rgba(7,20,38,.12)" strokeWidth={x % 10 === 0 ? 0.18 : 0.08} />)}
         {gridY.map((y) => <line key={`y${y}`} y1={y} y2={y} x1={cx - half} x2={cx + half} stroke="rgba(7,20,38,.12)" strokeWidth={y % 10 === 0 ? 0.18 : 0.08} />)}
-        {def.fixed.map((s) => <Shape key={s.id} s={s} />)}
+        {def.fixed.filter((s) => !(design?.skin && k > 0 && s.kind === 'line')).map((s) => <Shape key={s.id} s={s} />)}
         {showRef && showCompare && refDesign && (<g data-testid="comparar-ref" opacity={0.95}>
           {refDesign.incisions.map((l, i) => <path key={`ri${i}`} d={path(l, false)} fill="none" stroke="#C9A227" strokeWidth={0.5} strokeDasharray="2 1.2" />)}
           {refDesign.pieces.map((p) => <path key={p.id} d={path(applyToPoly(p.poly, p.transform, 1))} fill="rgba(201,162,39,.25)" stroke="#C9A227" strokeWidth={0.4} strokeDasharray="2 1.2" />)}
         </g>)}
         {showRef && !showCompare && refMarks.map((m, i) => <circle key={`rm${i}`} cx={m.x} cy={m.y} r={1.1} fill="none" stroke="#C9A227" strokeWidth={0.35} strokeDasharray="0.8 0.6" data-testid="marca-ref" />)}
         {design && (<g>
-          {design.pieces.map((p) => <path key={`o${p.id}`} d={path(p.poly)} fill="rgba(0,194,209,.10)" stroke="#007f89" strokeWidth={0.3} strokeDasharray="1 0.8" />)}
-          {design.incisions.map((l, i) => {
+          {!(design.skin && k > 0) && design.pieces.map((p) => <path key={`o${p.id}`} d={path(p.poly)} fill={p.tint ? `${p.tint}55` : 'rgba(0,194,209,.10)'} stroke={p.tint ?? '#007f89'} strokeWidth={p.tint ? 0.4 : 0.3} strokeDasharray="1 0.8" />)}
+          {!(design.skin && k > 0) && design.incisions.map((l, i) => {
             const n = l.length; const upto = Math.max(1, Math.round((n - 1) * incFrac) + 1);
             const pts = incFrac >= 1 ? l : l.slice(0, upto);
             return <path key={`i${i}`} d={path(pts, false)} fill="none" stroke="#0B1E3D" strokeWidth={0.55} strokeLinecap="round" strokeLinejoin="round" />;
@@ -85,10 +85,15 @@ export function FlapPlan({ def, marks, design, refDesign, refMarks, showRef, sho
               })}
             </g>
           )}
+          {design.skin && k > 0 && bedPolys(design, k).map((poly, i) => <path key={`bed${i}`} d={path(poly)} fill="rgba(116,18,31,.85)" pointerEvents="none" data-testid="lecho-z" />)}
+          {k <= 0 && design.arcs?.map((a, i) => (
+            <g key={`arc${i}`} pointerEvents="none"><path d={path(a.pts, false)} fill="none" stroke="#007f89" strokeWidth={0.45} /><g transform={`translate(${a.at.x} ${a.at.y}) scale(1,-1)`}><text textAnchor="middle" fontSize={fs * 1.2} fontWeight={700} fill="#0B1E3D" stroke="rgba(255,255,255,.85)" strokeWidth={fs * 0.3} paintOrder="stroke" fontFamily="IBM Plex Sans, sans-serif">{a.label}</text></g></g>
+          ))}
           {k > 0 && design.pieces.map((p) => <path key={`m${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="rgba(0,194,209,.38)" stroke="#00606a" strokeWidth={0.45} pointerEvents="none" />)}
+          {design.pieces.map((p) => { if (!p.tag) return null; const c = p.poly.reduce((a, q) => ({ x: a.x + q.x / p.poly.length, y: a.y + q.y / p.poly.length }), { x: 0, y: 0 }); const m = applyToPoly([c], p.transform, k)[0]; return <g key={`t${p.id}`} transform={`translate(${m.x} ${m.y}) scale(1,-1)`} pointerEvents="none"><circle r={1.9} fill="#071426" stroke={p.tint ?? '#fff'} strokeWidth={0.35} /><text textAnchor="middle" dominantBaseline="central" fontSize={fs * 1.3} fontWeight={700} fill={p.tint ?? '#fff'} fontFamily="IBM Plex Sans, sans-serif">{p.tag}</text></g>; })}
           {onScrub && design.pieces.map((p) => (
             <path key={`h${p.id}`} d={path(applyToPoly(p.poly, p.transform, k))} fill="transparent" data-hit="flap" data-testid={`colgajo-${p.id}`} style={{ cursor: 'grab' }}
-              onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture?.(e.pointerId); onScrubStart?.(); pieceDrag.current = transferDrag(design.pieces[0].transform, k, toPlan(e)); }} />
+              onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture?.(e.pointerId); onScrubStart?.(); pieceDrag.current = transferDrag(p.transform, k, toPlan(e)); }} />
           ))}
         </g>)}
         {marks.map((m, i) => (

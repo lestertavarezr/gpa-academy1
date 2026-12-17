@@ -143,7 +143,17 @@ function zVariant(opts: { id: string; title: string; axisDeg: number; theta: num
       if (marks.length < 2) return null;
       const local = toLocal(marks);
       const d = zplastyModel.design(local, params)!;
-      const pieces = d.pieces.map((p) => ({ ...p, poly: toWorld(p.poly), transform: { kind: 'rotate' as const, pivot: O, angle: Math.PI } }));
+      if (!opts.four) {
+        // Z oblicua: es la misma Z con el eje girado, así que la transposición (giro de cada colgajo) y el lecho se giran con ella.
+        const wt = (t: FlapDesign['pieces'][number]['transform']) => (t.kind === 'rotate' ? { ...t, pivot: world(t.pivot) } : t);
+        return {
+          incisions: d.incisions.map((l) => toWorld(l)),
+          pieces: d.pieces.map((p) => ({ ...p, poly: toWorld(p.poly), transform: wt(p.transform) })),
+          skin: d.skin ? { from: toWorld(d.skin.from), to: toWorld(d.skin.to) } : undefined,
+          arcs: d.arcs?.map((a) => ({ ...a, pts: toWorld(a.pts), at: world(a.at) })),
+        };
+      }
+      const pieces = d.pieces.map((p) => ({ ...p, tag: undefined, tint: undefined, poly: toWorld(p.poly), transform: { kind: 'rotate' as const, pivot: O, angle: Math.PI } }));
       let out = pieces;
       if (opts.four) {
         // cada triángulo de 90° se divide por la bisectriz en dos de 45°

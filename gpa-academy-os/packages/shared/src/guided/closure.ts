@@ -29,6 +29,7 @@ function hullOf(pts: Vec2[]): Vec2[] {
  * por ninguna pieza ya movida. Si es pequeña (p. ej. Z-plastia, donde los triángulos se intercambian) no hay nada que cerrar.
  */
 export function donorClosure(design: FlapDesign, step = 1): DonorClosure | null {
+  if (design.skin) return null; // los colgajos cubren el lecho deformado (Z-plastia): no queda defecto donante
   const moved = design.pieces.map((p) => applyToPoly(p.poly, p.transform, 1));
   const open: Vec2[] = [];
   let srcArea = 0, openArea = 0;

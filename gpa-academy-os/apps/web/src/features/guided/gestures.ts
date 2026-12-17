@@ -36,7 +36,9 @@ export function attachGestures<T>(
 ): () => void {
   let drag: { id: number; fn?: (pt: Vec2) => number; startY?: number; lift0?: number; close?: boolean } | null = null;
   const piecesAt = (k: number): Vec2[][] => props.current.design.pieces.map((pc) => pc.poly.map((q) => applyTransform(q, pc.transform, k)));
-  const onPiece = (pl: Vec2, k: number) => piecesAt(k).some((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5);
+  /** Índice del colgajo bajo el puntero (null si no hay ninguno). */
+  const pieceAt = (pl: Vec2, k: number): number | null => { const i = piecesAt(k).findIndex((poly) => pointInPolygon(pl, poly) || nearestOnPolyline([...poly, poly[0]], pl).dist < 2.5); return i < 0 ? null : i; };
+  const onPiece = (pl: Vec2, k: number) => pieceAt(pl, k) !== null;
   const gesturePhase = (P: GestureProps) => !P.demo && P.tool !== 'explore' && (P.kind === 'incision' || P.kind === 'levantar' || P.kind === 'transponer' || P.kind === 'cerrar' || P.kind === 'control');
 
   const onDown = (ev: Event) => {
@@ -58,8 +60,8 @@ export function attachGestures<T>(
       const sd = dv(pl), c0 = P.closure ?? 0;
       drag = { id: e.pointerId, close: true, fn: (q) => Math.max(0, Math.min(1, c0 + (sd - dv(q)) / D.half)) };
     } else if (P.kind === 'transponer' || P.kind === 'control') {
-      if (!onPiece(pl, P.k)) return;
-      drag = { id: e.pointerId, fn: transferDrag(P.design.pieces[0].transform, P.k, pl) };
+      const hit = pieceAt(pl, P.k); if (hit === null) return;
+      drag = { id: e.pointerId, fn: transferDrag(P.design.pieces[hit].transform, P.k, pl) };
     } else return;
     opts.onGrab?.(true);
     try { (el as Element & { setPointerCapture(id: number): void }).setPointerCapture(e.pointerId); } catch { /* sin captura: el gesto sigue mientras el puntero esté sobre el visor */ }

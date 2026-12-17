@@ -12,11 +12,31 @@ export function applyTransform(p: Vec2, t: Transform, k = 1): Vec2 {
 }
 export const applyToPoly = (poly: Vec2[], t: Transform, k = 1): Vec2[] => poly.map((p) => applyTransform(p, t, k));
 
-export interface FlapPiece { id: string; label: string; poly: Vec2[]; transform: Transform }
+export interface FlapPiece {
+  id: string; label: string; poly: Vec2[]; transform: Transform;
+  /** Letra que se muestra sobre el colgajo (p. ej. «A» y «B» en la Z-plastia) y su color de realce. */
+  tag?: string; tint?: string;
+}
+/** Anotación del plan: un arco con su rótulo (p. ej. el ángulo de una rama de la Z). */
+export interface DesignArc { pts: Vec2[]; label: string; at: Vec2 }
 export interface FlapDesign {
   /** Polilíneas de incisión (se recorren al "reproducir incisión"). */
   incisions: Vec2[][];
   pieces: FlapPiece[];
+  /**
+   * Contorno del lecho que se abre al levantar los colgajos y cómo se deforma la piel vecina al transponerlos
+   * (de `from` en k = 0 a `to` en k = 1). Sin él, el lecho es simplemente el sitio de origen de cada pieza.
+   * En la Z-plastia los colgajos no dejan un defecto: la piel vecina se estira en un sentido y se acorta en el otro.
+   */
+  skin?: { from: Vec2[]; to: Vec2[] };
+  /** Arcos de ángulo y otras anotaciones del plan. */
+  arcs?: DesignArc[];
+}
+
+/** Contornos del lecho cruento en la fracción k del movimiento (cada pieza en su origen, o el contorno que se deforma). */
+export function bedPolys(d: FlapDesign, k: number): Vec2[][] {
+  if (d.skin) return [d.skin.from.map((p, i) => ({ x: p.x + (d.skin!.to[i].x - p.x) * k, y: p.y + (d.skin!.to[i].y - p.y) * k }))];
+  return d.pieces.map((p) => p.poly);
 }
 
 export interface FixedShape {

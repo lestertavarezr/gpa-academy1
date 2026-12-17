@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FLAP_CATALOG, FLAP_MODELS, evaluateFlapAttempt, zFactor, getFlapModel, effectiveParams, applyToPoly } from '../index';
-import { coverage, dist, rad, rotate, v, polygonArea } from '../geometry/math';
+import { FLAP_CATALOG, FLAP_MODELS, evaluateFlapAttempt, zFactor, getFlapModel, effectiveParams, applyToPoly, donorClosure } from '../index';
+import { coverage, deg, dist, rad, rotate, v, polygonArea, type Vec2 } from '../geometry/math';
 import { computeScore } from '../common/score';
 import { replay } from '../common/session';
 
@@ -88,12 +88,70 @@ describe('Z-plastia', () => {
     expect(effectiveParams('z-plastia', 'practica', { angle: 30 }).angle).toBe(30);
     expect(effectiveParams('z-plastia', 'practica', { angle: 33 }).angle).toBe(60);
   });
-  it('los triángulos girados 180° alrededor del centro del eje se intercambian', () => {
-    const m = FLAP_MODELS['z-plastia'];
-    const d = m.design(m.referenceMarks({ angle: 60 }), { angle: 60 })!;
-    const t1 = d.pieces[0].poly;
-    const moved = t1.map((p) => rotate(p, Math.PI, v(0, 0)));
-    expect(dist(moved[2], d.pieces[1].poly[2])).toBeLessThan(1e-9);
+  describe('transposición', () => {
+    const final = (marks: Vec2[], angle: number) => {
+      const m = FLAP_MODELS['z-plastia'];
+      const d = m.design(marks, { angle })!;
+      return { d, polys: d.pieces.map((p) => applyToPoly(p.poly, p.transform, 1)) };
+    };
+    const ref = (a: number, mirror = false) => {
+      const m = FLAP_MODELS['z-plastia'];
+      const [t1, t2] = m.referenceMarks({ angle: a });
+      return mirror ? [v(t1.x, -t1.y), v(t2.x, -t2.y)] : [t1, t2];
+    };
+    for (const a of [30, 45, 60]) {
+      for (const mirror of [false, true]) {
+        it(`${a}°${mirror ? ' (en espejo)' : ''}: los dos colgajos quedan unidos por sus ramas, sin solaparse y con el eje alargado`, () => {
+          const { d, polys } = final(ref(a, mirror), a);
+          const L = 20;
+          // Cada colgajo conserva su forma (movimiento rígido).
+          d.pieces.forEach((p, i) => p.poly.forEach((q, j) => expect(dist(q, p.poly[(j + 1) % 3])).toBeCloseTo(dist(polys[i][j], polys[i][(j + 1) % 3]), 9)));
+          // Comparten un lado completo (la rama de uno suturada a la del otro): el eje nuevo, de longitud L.
+          const shared = polys[0].flatMap((p, i) => polys[0].map((q, j) => [i, j] as const).filter(([x, y]) => x < y).map(([i2, j2]) => [polys[0][i2], polys[0][j2]] as const)).filter(([p1, p2]) => polys[1].some((q1) => dist(q1, p1) < 1e-6) && polys[1].some((q2) => dist(q2, p2) < 1e-6));
+          expect(shared.length).toBe(1);
+          expect(dist(shared[0][0], shared[0][1])).toBeCloseTo(L, 6);
+          // Sin solapamiento y con el área del paralelogramo original.
+          const area = d.pieces.reduce((s, p) => s + Math.abs(polygonArea(p.poly)), 0);
+          expect(polys.reduce((s, q) => s + Math.abs(polygonArea(q)), 0)).toBeCloseTo(area, 9);
+          expect(coverage(polys[0], [polys[1]])).toBeLessThan(0.01);
+          // El contorno del conjunto transpuesto es el contorno final del lecho, y su diagonal larga (sobre el eje original) mide L·√(5−4cosθ).
+          const to = d.skin!.to;
+          const xs = to.map((p) => p.x), ys = to.map((p) => p.y);
+          expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(L * zFactor(a), 6);
+          expect(Math.abs(Math.max(...ys) + Math.min(...ys))).toBeLessThan(1e-6);
+          polys.flat().forEach((p) => expect(to.some((q) => dist(p, q) < 1e-6)).toBe(true));
+          // El lecho parte del paralelogramo del diseño y llega al contorno final con el mismo área.
+          expect(Math.abs(polygonArea(d.skin!.from))).toBeCloseTo(area, 9);
+          expect(Math.abs(polygonArea(to))).toBeCloseTo(area, 9);
+          // Giro de cada colgajo: a 60° el eje nuevo queda perpendicular al original.
+          if (a === 60) expect(Math.abs(shared[0][0].x - shared[0][1].x)).toBeLessThan(1e-6);
+        });
+      }
+    }
+    it('el giro de los dos colgajos es el mismo y cada uno gira alrededor de su propio punto (no 180° alrededor del centro)', () => {
+      const { d } = final(ref(60), 60);
+      const [t1, t2] = d.pieces.map((p) => p.transform);
+      if (t1.kind !== 'rotate' || t2.kind !== 'rotate') throw new Error('debe girar');
+      expect(Math.abs(deg(t1.angle))).toBeCloseTo(30, 6);
+      expect(t2.angle).toBeCloseTo(t1.angle, 9);
+      expect(dist(t1.pivot, t2.pivot)).toBeGreaterThan(10);
+    });
+    it('incisión en Z con las puntas asignadas a su propio extremo aun con ángulos pequeños', () => {
+      const m = FLAP_MODELS['z-plastia'];
+      const d = m.design(m.referenceMarks({ angle: 30 }), { angle: 30 })!;
+      const [tp, P, Q, tq] = d.incisions[0];
+      expect(dist(tp, P)).toBeCloseTo(20, 6);
+      expect(dist(tq, Q)).toBeCloseTo(20, 6);
+    });
+    it('los colgajos se rotulan A (superior) y B (inferior) y el plan lleva dos arcos de ángulo', () => {
+      const { d } = final(ref(60), 60);
+      expect(d.pieces.map((p) => p.tag).sort()).toEqual(['A', 'B']);
+      expect(d.arcs!.map((x) => x.label)).toEqual(['60°', '60°']);
+    });
+    it('no hay defecto donante que cerrar: el lecho se cierra al deformarse la piel vecina', () => {
+      const { d } = final(ref(60), 60);
+      expect(donorClosure(d)).toBeNull();
+    });
   });
   it('rechaza ramas desiguales y no paralelas', () => {
     const r = evaluateFlapAttempt('z-plastia', 'practica', { marks: [v(-4, 14), v(14, 3)] }, act());

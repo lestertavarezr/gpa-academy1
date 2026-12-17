@@ -17,7 +17,7 @@ Cada colgajo es un `FlapModel` (`types.ts`): `caseDef` (defecto, formas fijas, v
 - **Transferencia**: transformación rígida de cada pieza (`rotate` alrededor de un pivote o `translate`). La animación interpola la fracción *k* (0–1) con una elevación visual `sin(πk)·3`. No hay deformación del tejido.
 - **Cierre**: fracción del defecto cubierta por las piezas transferidas, muestreada en rejilla de 0,5 mm de la figura.
 - **Limberg**: se prueban las 4 orientaciones válidas y se elige la mejor (`fitRotation`); cualquiera de las cuatro se acepta.
-- **Z-plastia**: factor de alargamiento √(5 − 4·cosθ). En **evaluación** el ángulo queda fijo en 60° (`evaluationParams`); en guiado y práctica se puede elegir.
+- **Z-plastia**: factor de alargamiento √(5 − 4·cosθ); los colgajos A y B se transponen con un giro rígido propio (≈ 30° a 60°) y el lecho se deforma con ellos (ver `GUIDED_PRACTICE.md`). En **evaluación** el ángulo queda fijo en 60° (`evaluationParams`); en guiado y práctica se puede elegir.
 - **Motor de ajuste a figura (18 añadidas; `figureFit`)**: el polígono inicial es la transformada inversa de un polígono final que cubre el defecto; las marcas del estudiante reemplazan vértices; el control de cada marca es su distancia a la referencia (crédito completo hasta 2 mm de la figura, cero a 8 mm); el cierre es la cobertura del defecto. Es una evaluación de **ajuste a una construcción**, no una simulación biomecánica. Estos colgajos **no derivan su trazado de las reglas de diseño**: cada ficha y el laboratorio lo avisan (`FIGURE_FIT_NOTICE`) para que nadie aprenda el diseño de una figura genérica.
 
 ## Reglas por modo

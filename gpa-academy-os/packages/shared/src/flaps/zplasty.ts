@@ -1,7 +1,7 @@
 import { angleBetween, cross, deg, dist, fromAngle, lineAngle, mid, rad, sub, v, add, scale, type Vec2 } from '../geometry/math';
 import { bandScore, makeControl } from '../common/score';
 import type { EvalResult } from '../common/types';
-import type { FlapCaseDef, FlapDesign, FlapModel, FlapParams } from './types';
+import { applyTransform, type FlapCaseDef, type FlapDesign, type FlapModel, type FlapParams } from './types';
 
 const L = 20;
 const P = v(-L / 2, 0), Q = v(L / 2, 0);
@@ -13,7 +13,10 @@ const ang = (p: FlapParams) => p.angle ?? 60;
 
 function assign(marks: Vec2[]): [Vec2, Vec2] {
   const [a, b] = marks;
-  return dist(a, P) + dist(b, Q) <= dist(a, Q) + dist(b, P) ? [a, b] : [b, a];
+  // Cada punta está a una distancia L (la del eje) de su propio extremo; con ángulos pequeños la punta de una rama queda más cerca
+  // del extremo opuesto, así que no basta con elegir el extremo más cercano.
+  const c1 = Math.abs(dist(a, P) - L) + Math.abs(dist(b, Q) - L), c2 = Math.abs(dist(a, Q) - L) + Math.abs(dist(b, P) - L);
+  return c1 <= c2 ? [a, b] : [b, a];
 }
 
 function refTips(theta: number, mirror = false): [Vec2, Vec2] {
@@ -23,15 +26,78 @@ function refTips(theta: number, mirror = false): [Vec2, Vec2] {
   return [tp, tq];
 }
 
+/**
+ * Transposición ideal de una Z con ramas iguales al eje (L) a θ°, en la orientación de la figura de referencia
+ * (la rama del extremo P baja a la derecha y la del extremo Q sube a la izquierda).
+ *
+ * Cada colgajo es el triángulo entre el eje y una rama; su borde libre es la «bisagra» (el lado no cortado). Al transponer, la rama de
+ * un colgajo queda suturada a la del otro (el eje nuevo) y el borde del eje de cada colgajo queda frente a la rama de la piel vecina.
+ * La posición final sale de exigir que (1) los dos triángulos queden unidos por sus ramas, (2) formen un paralelogramo igual al
+ * original y (3) su diagonal larga quede sobre la dirección del eje original. Resultado: cada colgajo es un giro rígido de
+ * α (−30° a 60°) alrededor de un punto fuera del colgajo; la diagonal larga (= L·√(5 − 4 cos θ)) es el eje alargado y el eje nuevo
+ * (las dos ramas unidas) mide L y queda casi perpendicular al original (exactamente a 60°).
+ */
+export function zTransposition(theta: number): { angle: number; centerQ: Vec2; final: { lf: Vec2; tUp: Vec2; bDown: Vec2 } } {
+  const t = rad(theta);
+  const tU = add(Q, v(-L * Math.cos(t), L * Math.sin(t)));
+  const h2 = 2 * L * L * (1 - Math.cos(t));
+  const d = (L / 2) * zFactor(theta);
+  const a = (h2 - L * L) / (4 * d);
+  const b = Math.sqrt(Math.max(0, (L * L) / 4 - a * a));
+  const lf = v(-d, 0), tUp = v(a, b), bDown = v(-a, -b);
+  const angle = Math.atan2(tUp.y - lf.y, tUp.x - lf.x) - Math.atan2(tU.y - P.y, tU.x - P.x);
+  // Centro del giro: Lf = c + R(P − c)  →  c = (I − R)⁻¹ (Lf − R·P)
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const rx = c * P.x - s * P.y, ry = s * P.x + c * P.y;
+  const wx = lf.x - rx, wy = lf.y - ry, det = 2 - 2 * c;
+  const centerQ = v(((1 - c) * wx - s * wy) / det, (s * wx + (1 - c) * wy) / det);
+  return { angle, centerQ, final: { lf, tUp, bDown } };
+}
+
+/** Ángulo (grados) de cada rama con el eje, a partir de las marcas. */
+function measuredTheta(tp: Vec2, tq: Vec2): number {
+  const a = deg(angleBetween(sub(Q, P), sub(tp, P))), b = deg(angleBetween(sub(P, Q), sub(tq, Q)));
+  return Math.min(85, Math.max(15, (a + b) / 2));
+}
+
+function arcOf(center: Vec2, from: number, to: number, r: number): Vec2[] {
+  return Array.from({ length: 17 }, (_, i) => { const t = from + ((to - from) * i) / 16; return v(center.x + r * Math.cos(t), center.y + r * Math.sin(t)); });
+}
+
 function design(marks: Vec2[]): FlapDesign | null {
   if (marks.length < 2) return null;
   const [tp, tq] = assign(marks);
-  const tf = { kind: 'rotate' as const, pivot: O, angle: Math.PI };
+  // Orientación: s = −1 si la rama del extremo P baja (figura de referencia) y +1 si sube (imagen en espejo, una S).
+  const s = tp.y > 0 ? 1 : -1;
+  const th = measuredTheta(tp, tq);
+  const T = zTransposition(th);
+  const mir = (p: Vec2): Vec2 => (s > 0 ? v(p.x, -p.y) : p);
+  const ang = s > 0 ? -T.angle : T.angle;
+  // Colgajo de la rama de P: giro alrededor de −c; colgajo de la rama de Q: alrededor de c (por simetría central).
+  const tfP = { kind: 'rotate' as const, pivot: mir(scale(T.centerQ, -1)), angle: ang };
+  const tfQ = { kind: 'rotate' as const, pivot: mir(T.centerQ), angle: ang };
+  const upperIsP = tp.y > tq.y;
+  const mk = (id: string, poly: Vec2[], tf: typeof tfP, upper: boolean) => ({
+    id, label: upper ? 'Colgajo A (superior)' : 'Colgajo B (inferior)', poly, transform: tf,
+    tag: upper ? 'A' : 'B', tint: upper ? '#27b0c4' : '#e0a82e',
+  });
+  const tri1 = mk('tri-1', [P, Q, tp], tfP, upperIsP);
+  const tri2 = mk('tri-2', [Q, P, tq], tfQ, !upperIsP);
+  const rp = 0.3 * L, rq = 0.3 * L;
+  const aP = Math.atan2(tp.y - P.y, tp.x - P.x), aQ = Math.atan2(tq.y - Q.y, tq.x - Q.x);
+  const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+  const aQw = Math.PI + wrap(aQ - Math.PI);
+  const arcP = arcOf(P, 0, aP, rp), arcQ = arcOf(Q, Math.PI, aQw, rq);
+  const lab = (c: Vec2, a0: number, a1: number, r: number) => { const m = (a0 + a1) / 2; return v(c.x + r * Math.cos(m), c.y + r * Math.sin(m)); };
+  const F = (p: Vec2, tf: typeof tfP) => applyTransform(p, tf, 1);
   return {
     incisions: [[tp, P, Q, tq]],
-    pieces: [
-      { id: 'tri-1', label: 'Triángulo superior', poly: [P, Q, tp], transform: tf },
-      { id: 'tri-2', label: 'Triángulo inferior', poly: [Q, P, tq], transform: tf },
+    pieces: [tri1, tri2],
+    // Lecho: el paralelogramo P-tq-Q-tp se deforma hasta el que forman los dos colgajos ya transpuestos.
+    skin: { from: [P, tq, Q, tp], to: [F(P, tfQ), F(tq, tfQ), F(Q, tfP), F(tp, tfP)] },
+    arcs: [
+      { pts: arcP, label: `${Math.round(deg(Math.abs(aP)))}°`, at: lab(P, 0, aP, rp * 1.75) },
+      { pts: arcQ, label: `${Math.round(deg(Math.abs(aQw - Math.PI)))}°`, at: lab(Q, Math.PI, aQw, rq * 1.75) },
     ],
   };
 }
@@ -79,8 +145,8 @@ export const zplastyModel: FlapModel = {
     const theta = ang(p);
     return {
       id: 'z-plastia', title: 'Z-plastia',
-      instruction: `El eje es la cicatriz de ${L} mm. Marca las dos puntas de las ramas: iguales al eje, paralelas, en lados opuestos y a ${theta}° del eje.`,
-      hint: `Desde cada extremo del eje traza una rama de ${L} mm a ${theta}° del eje, una por arriba y otra por abajo, de modo que sean paralelas. Gira los dos triángulos 180° alrededor del centro del eje.`,
+      instruction: `El eje es la cicatriz de ${L} mm (miembro central). Marca las puntas de los dos miembros laterales: iguales al eje, paralelos entre sí, en lados opuestos y a ${theta}° del eje, de modo que el trazo forme una Z.`,
+      hint: `Desde cada extremo del eje traza un miembro de ${L} mm a ${theta}° del eje: uno hacia arriba y otro hacia abajo, paralelos (una Z). Quedan dos colgajos triangulares, A y B, entre el eje y cada miembro. Se levantan, se transponen (cada uno cambia de lado) y se suturan: la cicatriz central gira y se alarga en el sentido del eje original.`,
       markLabels: ['Punta de la rama 1', 'Punta de la rama 2'], markCount: 2,
       defect: [],
       fixed: [{ id: 'eje', kind: 'line', pts: [P, Q], role: 'guide', label: 'Eje (cicatriz)' }, { id: 'centro', kind: 'point', pts: [O], role: 'pivot', label: 'Centro del eje' }],
@@ -95,7 +161,7 @@ export const zplastyModel: FlapModel = {
       const d = (t: [Vec2, Vec2]) => { const [x, y] = assign(near); return dist(x, t[0]) + dist(y, t[1]); };
       return d(a) <= d(b) ? a : b;
     }
-    return a;
+    return b; // figura de referencia: la rama del extremo P baja a la derecha y la del extremo Q sube a la izquierda
   },
   design: (m) => design(m),
   evaluate,

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Html, Line } from '@react-three/drei';
-import { applyToPoly, closingHull, deg, donorClosure, transferDrag, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
+import { applyToPoly, bedPolys, closingHull, deg, donorClosure, transferDrag, type FlapDesign, type FlapCaseDef, type Transform, type Vec2 } from '@gpa/shared';
 import { OVERLAY_Z } from '../scene/skinTextures';
 
 const Z = OVERLAY_Z;
@@ -123,19 +123,20 @@ function PieceDrag({ design, k, onStart, onSet }: { design: FlapDesign; k: numbe
       const p = plane.current.worldToLocal(h.point.clone());
       return { x: p.x, y: p.y };
     };
-    const inside = (pt: { x: number; y: number }, kk: number) => live.current.design.pieces.some((pc) => {
+    const pieceAt = (pt: { x: number; y: number }, kk: number) => live.current.design.pieces.findIndex((pc) => {
       const poly = applyToPoly(pc.poly, pc.transform, kk);
       let ins = false;
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if (a.y > pt.y !== b.y > pt.y && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) ins = !ins; }
       return ins;
     });
+    const inside = (pt: { x: number; y: number }, kk: number) => pieceAt(pt, kk) >= 0;
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const pt = planPoint(e); if (!pt || !inside(pt, live.current.k)) return;
       e.stopPropagation(); e.preventDefault();
       if (controls) controls.enabled = false;
       live.current.onStart();
-      fn = transferDrag(live.current.design.pieces[0].transform, live.current.k, pt); pid = e.pointerId;
+      fn = transferDrag(live.current.design.pieces[Math.max(0, pieceAt(pt, live.current.k))].transform, live.current.k, pt); pid = e.pointerId;
       try { el.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
       el.dataset.arrastrando = '1';
     };
@@ -171,7 +172,7 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
   return (
     <group>
       {design && drag && <PieceDrag design={design} k={drag.k} onStart={drag.onStart} onSet={drag.onSet} />}
-      {def.fixed.map((s) => {
+      {def.fixed.filter((s) => !(design?.skin && moved && s.kind === 'line')).map((s) => {
         const defect = s.role === 'defect';
         if (s.kind === 'poly') return (
           <group key={s.id}>
@@ -186,20 +187,28 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
         if (s.kind === 'line') return <Line key={s.id} points={l3(s.pts, Z + 0.2)} color="#c9d6e8" lineWidth={1} dashed dashSize={1.4} gapSize={1} />;
         return <mesh key={s.id} position={[s.pts[0].x, s.pts[0].y, Z + 0.3]}><sphereGeometry args={[0.6, 14, 14]} /><meshPhysicalMaterial color={s.role === 'pivot' ? '#C9A227' : '#c9d6e8'} roughness={0.3} clearcoat={0.8} /></mesh>;
       })}
+      {design && design.skin && moved && closeT <= 0 && bedPolys(design, k).map((poly, i) => <group key={`lecho${i}`}><WoundBed pts={poly} /><Line points={l3(closed(poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} /></group>)}
       {design && design.pieces.map((p) => (
         <group key={p.id}>
           {moved
             ? <>
                 {/* Lecho cruento: donde estaba el colgajo queda tejido expuesto. */}
-                {closeT <= 0 && <><WoundBed pts={p.poly} /><Line points={l3(closed(p.poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} /></>}
+                {!design.skin && closeT <= 0 && <><WoundBed pts={p.poly} /><Line points={l3(closed(p.poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} /></>}
               </>
             : <>
-                <Poly pts={p.poly} color="#00C2D1" opacity={0.2} z={Z + 0.05} />
-                <Line points={l3(closed(p.poly), Z + 0.15)} color="#00C2D1" lineWidth={1.1} dashed dashSize={0.9} gapSize={0.6} />
+                <Poly pts={p.poly} color={p.tint ?? '#00C2D1'} opacity={p.tint ? 0.34 : 0.2} z={Z + 0.05} />
+                <Line points={l3(closed(p.poly), Z + 0.15)} color={p.tint ?? '#00C2D1'} lineWidth={p.tint ? 1.6 : 1.1} dashed dashSize={0.9} gapSize={0.6} />
               </>}
+          {p.tag && (() => { const c = p.poly.reduce((a, q) => ({ x: a.x + q.x / p.poly.length, y: a.y + q.y / p.poly.length }), { x: 0, y: 0 }); const m = applyToPoly([c], p.transform, k)[0]; return <Html position={[m.x, m.y, Z + 1]} center style={{ pointerEvents: 'none' }}><span style={{ display: 'inline-flex', width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: '#071426', color: p.tint ?? '#fff', border: `2px solid ${p.tint ?? '#fff'}`, fontWeight: 700, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>{p.tag}</span></Html>; })()}
         </group>
       ))}
-      {design && design.incisions.map((l, i) => {
+      {design && !moved && design.arcs?.map((a, i) => (
+        <group key={`arc${i}`}>
+          <Line points={l3(a.pts, Z + 0.3)} color="#00C2D1" lineWidth={2} />
+          <Html position={[a.at.x, a.at.y, Z + 1]} center style={{ pointerEvents: 'none' }}><span style={{ background: 'rgba(7,20,38,.85)', color: '#fff', border: '1px solid rgba(0,194,209,.6)', borderRadius: 5, padding: '1px 6px', fontSize: 12, fontFamily: 'IBM Plex Mono, monospace' }}>{a.label}</span></Html>
+        </group>
+      ))}
+      {design && !(design.skin && moved) && design.incisions.map((l, i) => {
         const upto = incFrac >= 1 ? l.length : Math.max(2, Math.round((l.length - 1) * incFrac) + 1);
         if (!(incFrac > 0 || !anim.kind)) return null;
         const pts = l3(l.slice(0, upto), Z + 0.35);

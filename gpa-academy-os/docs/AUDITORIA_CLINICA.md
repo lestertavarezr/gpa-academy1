@@ -21,7 +21,7 @@
 | **Dedo cruzado y frontal paramediano** | Se clasificaban como "colgajo a distancia". Son colgajos regionales pediculados en dos tiempos. | Tipo corregido. | Media-alta |
 | **Kessler modificado** | Citaba como propia la referencia del Kessler original. | Referencia separada y marcada como pendiente de verificación. | Alta |
 | **Nudo / punto simple** | Presentaban dos vueltas como si fueran el recuento real. | Se aclara que son las vueltas características y que en la práctica se añaden según el material. | Alta |
-| **Z-plastia** | — | Se añade que la ganancia teórica es mayor que la real en tejido. | Alta |
+| **Z-plastia** | — | Se añade que la ganancia teórica es mayor que la real en tejido. **Corregida la transposición** (antes se giraban los dos triángulos 180° alrededor del centro del eje): ahora cada colgajo gira unos 30° (a 60°) y los dos quedan unidos por sus ramas, con el eje alargado a L·√(5 − 4 cos θ). Pendiente de revisión por el cirujano. | Alta |
 | **Note flap** | "Colgajo en muesca" no tenía fuente. | Identificado con el capítulo de colgajos locales (ver segunda auditoría). | — |
 
 ## Aviso de "figura de referencia"

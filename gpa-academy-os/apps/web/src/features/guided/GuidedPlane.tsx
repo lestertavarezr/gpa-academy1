@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { applyTransform, closingHull, deg, dist, polyLength, polyUpTo, type Vec2 } from '@gpa/shared';
+import { applyTransform, bedPolys, closingHull, deg, dist, polyLength, polyUpTo, type Vec2 } from '@gpa/shared';
 import type { GuidedSceneProps } from './GuidedScene';
 import { attachGestures, demoInstrument } from './gestures';
 
@@ -108,19 +108,22 @@ export function GuidedPlane(p: PlaneProps) {
         {def.defect.length > 2 && <polygon points={pts(def.defect)} fill="#74121f" />}
         {def.fixed.filter((s) => s.kind === 'circle').map((s) => <circle key={s.id} cx={s.pts[0].x} cy={s.pts[0].y} r={s.r ?? 1} fill="#74121f" />)}
         {/* Lecho donante */}
-        {(k > 0 || lift > 0.001) && closeT <= 0 && pieces.map((pc) => <polygon key={`b${pc.id}`} points={pts(pc.poly)} fill="#74121f" />)}
+        {(k > 0 || lift > 0.001) && closeT <= 0 && bedPolys(design, k).map((poly, i) => <polygon key={`b${i}`} points={pts(poly)} fill="#74121f" />)}
         {closeT > 0 && closeT < 0.999 && p.donor && <polygon points={pts(closingHull(p.donor, closeT))} fill="#74121f" />}
         {closeT >= 0.999 && p.donor && <g pointerEvents="none"><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#f0b4aa" strokeOpacity={0.55} {...stroke(6)} /><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#4d0b15" {...stroke(2.6)} /></g>}
         {/* Referencias fijas */}
         {(p.guides || showPlan) && def.fixed.map((s) => {
-          if (s.kind === 'line') return <polyline key={s.id} points={pts(s.pts)} fill="none" stroke="#51606b" strokeDasharray="6 5" {...stroke(1.4)} />;
+          if (s.kind === 'line') return design.skin && k > 0.001 ? null : <polyline key={s.id} points={pts(s.pts)} fill="none" stroke="#51606b" strokeDasharray="6 5" {...stroke(1.4)} />;
           if (s.kind === 'point' && s.role === 'pivot') return <circle key={s.id} cx={s.pts[0].x} cy={s.pts[0].y} r={half * 0.022} fill={GOLD} stroke="#fff" strokeWidth={half * 0.006} />;
           if (s.kind === 'poly') return <polygon key={s.id} points={pts(s.pts)} fill="none" stroke="#d94a5e" strokeDasharray="6 5" {...stroke(1.6)} />;
           return null;
         })}
         {/* Plan: contornos, incisión prevista, marcas */}
-        {outlinesVisible && pieces.map((pc) => <polygon key={`g${pc.id}`} points={pts(pc.poly)} fill="#27b0c4" fillOpacity={0.18} stroke="#1d94a6" strokeDasharray="5 4" {...stroke(1.4)} />)}
-        {p.guides && (showPlan && stage >= 2 || kind === 'incision') && design.incisions.map((l, i) => <polyline key={`gi${i}`} points={pts(l)} fill="none" stroke="#2c3a44" strokeDasharray="5 4" strokeOpacity={0.85} {...stroke(1.3)} />)}
+        {outlinesVisible && pieces.map((pc) => <polygon key={`g${pc.id}`} points={pts(pc.poly)} fill={pc.tint ?? '#27b0c4'} fillOpacity={pc.tint ? 0.32 : 0.18} stroke={pc.tint ?? '#1d94a6'} strokeDasharray="5 4" {...stroke(pc.tint ? 1.8 : 1.4)} />)}
+        {/* Ángulos de los miembros de la Z */}
+        {(showPlan && stage === 1) && p.guides && design.arcs?.map((a, i) => (
+          <g key={`arc${i}`} pointerEvents="none"><polyline points={pts(a.pts)} fill="none" stroke="#00a3b1" {...stroke(2.4)} /><Label at={a.at}>{a.label}</Label></g>
+        ))}
         {showPlan && stage >= 1 && p.marks.map((m, i) => (
           <g key={i}><circle cx={m.x} cy={m.y} r={half * 0.03} fill="#1c2b36" stroke="#fff" strokeWidth={half * 0.008} />{stage === 1 && def.markLabels[i] && <Label at={{ x: m.x, y: m.y + half * 0.09 }}>{def.markLabels[i]}</Label>}</g>
         ))}
@@ -132,12 +135,16 @@ export function GuidedPlane(p: PlaneProps) {
             <g key={pc.id} transform={move(pc.transform)} style={{ filter: up > 0.02 ? `drop-shadow(0 ${(up * 7).toFixed(1)}px ${(up * 9).toFixed(1)}px rgba(60,20,20,.55))` : undefined }} pointerEvents="none">
               <g transform={`translate(${c.x} ${c.y}) scale(${sc}) translate(${-c.x} ${-c.y})`}>
                 <polygon points={pts(pc.poly)} fill="#f0c6b3" stroke="#7a2630" strokeOpacity={0.9} {...stroke(1.6)} />
+                {p.guides && kind !== 'suturar' && pc.tag && <g transform={`translate(${c.x} ${c.y}) scale(1 -1)`}><circle r={half * 0.045} fill="#071426" stroke={pc.tint ?? '#fff'} strokeWidth={half * 0.008} /><text textAnchor="middle" dominantBaseline="central" fontSize={half * 0.058} fontWeight={700} fill={pc.tint ?? '#fff'} fontFamily="Inter, system-ui, sans-serif">{pc.tag}</text></g>}
               </g>
             </g>
           );
         })}
+        {/* Realce de color de los colgajos (A y B) sobre la piel, y guía de la incisión */}
+        {outlinesVisible && pieces.filter((pc) => pc.tint).map((pc) => <polygon key={`t${pc.id}`} points={pts(pc.poly)} fill={pc.tint} fillOpacity={0.32} stroke={pc.tint} strokeDasharray="5 4" pointerEvents="none" {...stroke(1.8)} />)}
+        {p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !(design.skin && k > 0.001) && design.incisions.map((l, i) => <polyline key={`gi${i}`} points={pts(l)} fill="none" stroke="#2c3a44" strokeDasharray="5 4" strokeOpacity={0.85} pointerEvents="none" {...stroke(1.3)} />)}
         {/* Incisión trazada */}
-        {(showIncisionDone ? design.incisions : traced).map((l, i) => (
+        {!(design.skin && k > 0.001) && (showIncisionDone ? design.incisions : traced).map((l, i) => (
           <g key={`inc${i}`} pointerEvents="none"><polyline points={pts(l)} fill="none" stroke="#f0b4aa" strokeOpacity={0.55} {...stroke(6)} /><polyline points={pts(l)} fill="none" stroke="#4d0b15" {...stroke(2.6)} /></g>
         ))}
         {kind === 'incision' && fullPath[0] && p.trace < 0.5 && p.guides && <Label at={{ x: fullPath[0].x, y: fullPath[0].y + half * 0.1 }}>Empieza aquí</Label>}

@@ -102,15 +102,15 @@ test.describe('práctica guiada sobre la cabeza', () => {
     const mid = num(await page.getByTestId('progreso-valor').innerText());
     expect(mid).toBeGreaterThan(30); expect(mid).toBeLessThan(90);
     await page.mouse.move(cx, cy - 230, { steps: 4 }); await page.mouse.up();
-    await expect(page.getByTestId('titulo-paso')).toHaveText('Gira los colgajos', { timeout: 10_000 });
+    await expect(page.getByTestId('titulo-paso')).toHaveText('Transpón los colgajos', { timeout: 10_000 });
 
-    // Girar: el puntero recorre el arco alrededor del pivote (ida hasta la mitad, vuelta parcial y ida completa).
+    // Transponer: el puntero recorre el arco del colgajo alrededor de su propio punto de giro (ida hasta la mitad, vuelta parcial y ida completa).
     const t = piezas[0].transform; if (t.kind !== 'rotate') throw new Error('Z-plastia debe girar');
     const R = Math.hypot(cen.x - t.pivot.x, cen.y - t.pivot.y), a0 = Math.atan2(cen.y - t.pivot.y, cen.x - t.pivot.x);
     const at = async (f: number) => proj(page, { x: t.pivot.x + R * Math.cos(a0 + t.angle * f), y: t.pivot.y + R * Math.sin(a0 + t.angle * f) });
     await page.mouse.move(cx, cy); await page.mouse.down();
     for (let i = 5; i <= 25; i += 5) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); }
-    await expect(page.getByTestId('progreso-valor')).toContainText('90°');
+    await expect(page.getByTestId('progreso-valor')).toContainText('15°'); // la mitad del giro de 30° de cada colgajo
     for (let i = 20; i >= 15; i -= 5) { const [x, y] = await at(i / 50); await page.mouse.move(x, y); } // retroceder deshace
     const back = num(await page.getByTestId('progreso-valor').innerText());
     expect(back).toBeLessThan(90);

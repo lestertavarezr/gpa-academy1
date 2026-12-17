@@ -4,7 +4,7 @@ import { Html, Line, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   closingHull, type DonorClosure, advanceTrace, angleDelta, applyTransform, deg, dist, fromWorld, nearestOnPolyline, pointInPolygon, polyLength, polyUpTo, rotate, sampleSurface, toWorld,
-  type FlapCaseDef, type FlapDesign, type GuidedKind, type GuidedTool, type Transform, type Vec2,
+  type FlapCaseDef, type FlapDesign, type GuidedKind, type GuidedTool, type Transform, type Vec2, bedPolys,
 } from '@gpa/shared';
 import type { HeadData } from './head';
 import { tessellate } from './tissue';
@@ -142,6 +142,8 @@ export function grow(poly: Vec2[], f: number): Vec2[] {
   const c = poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
   return poly.map((q) => ({ x: c.x + (q.x - c.x) * f, y: c.y + (q.y - c.y) * f }));
 }
+
+export const centroidOf = (poly: Vec2[]): Vec2 => poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
 
 export function anchorOf(poly: Vec2[], t: Transform): Vec2 {
   if (t.kind === 'rotate') return t.pivot;
@@ -358,7 +360,7 @@ function GuidedWorld(p: GuidedSceneProps) {
       {def.fixed.filter((s) => s.kind === 'circle').map((s) => <Patch key={s.id} g={g} head={head} poly={Array.from({ length: 40 }, (_, i) => ({ x: s.pts[0].x + Math.cos((i / 40) * Math.PI * 2) * (s.r ?? 1), y: s.pts[0].y + Math.sin((i / 40) * Math.PI * 2) * (s.r ?? 1) }))} k={0} lift={0} kind="bed" />)}
 
       {/* Lecho donde estaba cada colgajo + el colgajo. */}
-      {(k > 0 || lift > 0.001) && closeT <= 0 && pieces.map((pc) => <Patch key={`b${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="bed" />)}
+      {(k > 0 || lift > 0.001) && closeT <= 0 && bedPolys(design, k).map((poly, i) => <Patch key={`b${i}`} g={g} head={head} poly={poly} k={0} lift={0} kind="bed" />)}
       {closeT > 0 && closeT < 0.999 && p.donor && <Patch g={g} head={head} poly={closingHull(p.donor, closeT)} k={0} lift={0} kind="bed" />}
       {closeT >= 0.999 && p.donor && (
         <group>
@@ -371,7 +373,7 @@ function GuidedWorld(p: GuidedSceneProps) {
 
       {/* Referencias fijas */}
       {(p.guides || showPlan) && def.fixed.map((s) => {
-        if (s.kind === 'line') return <Line key={s.id} points={drape(g, s.pts, 0.012)} color="#51606b" lineWidth={1.4} dashed dashSize={0.02} gapSize={0.014} />;
+        if (s.kind === 'line') return design.skin && k > 0.001 ? null : <Line key={s.id} points={drape(g, s.pts, 0.012)} color="#51606b" lineWidth={1.4} dashed dashSize={0.02} gapSize={0.014} />;
         if (s.kind === 'point' && s.role === 'pivot') return <mesh key={s.id} position={g.at(s.pts[0], 0.014)} raycast={() => null}><sphereGeometry args={[0.011, 14, 14]} /><meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={0.5} /></mesh>;
         if (s.kind === 'poly') return <Line key={s.id} points={drape(g, [...s.pts, s.pts[0]], 0.012)} color="#d94a5e" lineWidth={1.6} dashed dashSize={0.02} gapSize={0.012} />;
         return null;
@@ -379,12 +381,25 @@ function GuidedWorld(p: GuidedSceneProps) {
 
       {/* Plan: marcas y contornos */}
       {showPlan && stage >= 1 && p.marks.map((m, i) => <Mark key={i} g={g} p={m} label={stage === 1 ? def.markLabels[i] : undefined} />)}
-      {outlinesVisible && pieces.map((pc) => <Patch key={`g${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="ghost" opacity={0.2} />)}
-      {outlinesVisible && pieces.map((pc) => <Line key={`o${pc.id}`} points={drape(g, [...pc.poly, pc.poly[0]], 0.014)} color="#1d94a6" lineWidth={1.4} dashed dashSize={0.016} gapSize={0.01} />)}
-      {(showPlan && stage >= 2 || kind === 'incision') && p.guides && incisionPaths.map((l, i) => <Line key={`gi${i}`} points={drape(g, l, 0.016)} color="#2c3a44" lineWidth={1.3} dashed dashSize={0.014} gapSize={0.01} transparent opacity={0.85} />)}
+      {outlinesVisible && pieces.map((pc) => <Patch key={`g${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="ghost" color={pc.tint} opacity={pc.tint ? 0.34 : 0.2} />)}
+      {outlinesVisible && pieces.map((pc) => <Line key={`o${pc.id}`} points={drape(g, [...pc.poly, pc.poly[0]], 0.014)} color={pc.tint ?? '#1d94a6'} lineWidth={pc.tint ? 1.8 : 1.4} dashed dashSize={0.016} gapSize={0.01} />)}
+      {/* Ángulos de los miembros de la Z (plan) */}
+      {(showPlan && stage === 1) && p.guides && design.arcs?.map((a, i) => (
+        <group key={`arc${i}`}>
+          <Line points={drape(g, a.pts, 0.02, 0.6)} color="#00a3b1" lineWidth={2.2} />
+          <Html position={g.at(a.at, 0.05)} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}><Chip tone="dark">{a.label}</Chip></Html>
+        </group>
+      ))}
+      {/* Letras A/B sobre los colgajos (siguen al colgajo) */}
+      {p.guides && !(showPlan && stage < 2) && kind !== 'suturar' && pieces.map((pc) => pc.tag ? (
+        <Html key={`tag${pc.id}`} position={g.at(applyTransform(centroidOf(pc.poly), pc.transform, k), 0.05 + 0.11 * lift * (1 - smooth(0.85, 1, k)))} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}>
+          <span style={{ display: 'inline-flex', width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: '#071426', color: pc.tint ?? '#fff', border: `2px solid ${pc.tint ?? '#fff'}`, fontWeight: 700, fontSize: 13, fontFamily: 'Inter, system-ui, sans-serif' }}>{pc.tag}</span>
+        </Html>
+      ) : null)}
+      {(showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && p.guides && !(design.skin && k > 0.001) && incisionPaths.map((l, i) => <Line key={`gi${i}`} points={drape(g, l, 0.016)} color="#2c3a44" lineWidth={1.3} dashed dashSize={0.014} gapSize={0.01} transparent opacity={0.85} />)}
 
       {/* Incisión trazada */}
-      {(showIncisionDone ? incisionPaths : tracedPaths).map((l, i) => (
+      {!(design.skin && k > 0.001) && (showIncisionDone ? incisionPaths : tracedPaths).map((l, i) => (
         <group key={`inc${i}`}>
           <Line points={drape(g, l, 0.012)} color="#f0b4aa" lineWidth={5.2} transparent opacity={0.5} />
           <Line points={drape(g, l, 0.014)} color="#4d0b15" lineWidth={2.4} />
