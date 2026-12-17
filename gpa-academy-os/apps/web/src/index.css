@@ -1,0 +1,62 @@
+@import '@fontsource/outfit/latin-400.css';
+@import '@fontsource/outfit/latin-500.css';
+@import '@fontsource/outfit/latin-600.css';
+@import '@fontsource/outfit/latin-700.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import 'tailwindcss';
+
+@theme {
+  --color-navy: #0b1e3d;
+  --color-navy-700: #102a52;
+  --color-navy-600: #17356a;
+  --color-ink: #071426;
+  --color-cyan: #00c2d1;
+  --color-cyan-300: #5be3ee;
+  --color-gold: #c9a227;
+  --color-gold-300: #e6c56a;
+  --color-danger: #ff6b6b;
+  --color-ok: #3ddc97;
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: #071426;
+  color: #e7eefb;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(0, 194, 209, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(201, 162, 39, 0.07), transparent 55%);
+  background-attachment: fixed;
+}
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
+.font-data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Panel de vidrio (glass HUD) */
+.glass {
+  background: linear-gradient(180deg, rgba(16, 42, 82, 0.62), rgba(11, 30, 61, 0.55));
+  border: 1px solid rgba(120, 190, 255, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 40px rgba(2, 8, 20, 0.45);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+.glass-solid { background: #0b1e3d; border: 1px solid rgba(120, 190, 255, 0.16); }
+.hairline { border-color: rgba(120, 190, 255, 0.14); }
+.text-balance { text-wrap: balance; }
+
+:focus-visible { outline: 2px solid #00c2d1; outline-offset: 2px; border-radius: 6px; }
+button:disabled { cursor: not-allowed; }
+
+input[type='range'] { accent-color: #00c2d1; }
+::selection { background: rgba(0, 194, 209, 0.35); }
+* { scrollbar-width: thin; scrollbar-color: #234a86 transparent; }
+
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

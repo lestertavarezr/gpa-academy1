@@ -1,0 +1,65 @@
+name: GPA ACADEMY OS
+
+on:
+  push:
+    paths: ["gpa-academy-os/**", ".github/workflows/gpa-academy-os.yml"]
+  pull_request:
+    paths: ["gpa-academy-os/**", ".github/workflows/gpa-academy-os.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpa-academy-os-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: gpa-academy-os
+
+env:
+  DATABASE_URL: postgres://gpa:gpa_local_dev@127.0.0.1:54329/gpa_academy
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gpa
+          POSTGRES_PASSWORD: gpa_local_dev
+          POSTGRES_DB: gpa_academy
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gpa -d gpa_academy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gpa-academy-os/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Tipos
+        run: npm run typecheck
+      - name: Pruebas unitarias e integración (Vitest, PostgreSQL real)
+        run: npm test
+      - name: Compilación
+        run: npm run build
+      - name: Navegador para Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de humo (Playwright)
+        run: npm run test:e2e
+      - name: Informe de fallos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: gpa-academy-os/test-results
+          if-no-files-found: ignore

@@ -1,0 +1,33 @@
+{
+  "name": "gpa-academy-os",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GPA ACADEMY OS — plataforma educativa de simulación quirúrgica (GPA Surgical Interactive)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start:local": "bash scripts/start-local.sh",
+    "dev": "npm-run-all --parallel dev:api dev:web",
+    "dev:api": "npm run dev -w @gpa/api",
+    "dev:web": "npm run dev -w @gpa/web",
+    "db:migrate": "npm run db:migrate -w @gpa/api",
+    "db:seed": "npm run db:seed -w @gpa/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w @gpa/shared && npm run build -w @gpa/web",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "build:demo": "node scripts/build-demo.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.0",
+    "npm-run-all2": "^7.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.8"
+  }
+}
