@@ -211,7 +211,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       const r = rend.current; r.resize(cw, ch);
       if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
       r.setCamera(camera());
-      r.clear([233, 235, 232]);
+      r.clear([251, 252, 254], [207, 216, 229]);
       r.draw(headMesh);
       const beds: Patch3[] = [];
       if (def.defect.length > 2) beds.push(patch(g, head, skin, def.defect, undefined, 0, 0, 'bed', [116, 18, 31]));
@@ -223,7 +223,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       const flaps: Patch3[] = [];
       if (!(showPlan && stage < 2)) for (const pc of pieces) flaps.push(patch(g, head, skin, pc.poly, pc.transform, k, lift, 'skin', [255, 255, 255]));
       for (const f of flaps) { r.draw(f.top); if (f.skirt) r.draw(f.skirt); }
-      if (outlinesVisible) for (const pc of pieces) r.draw(patch(g, head, skin, pc.poly, undefined, 0, 0, 'ghost', pc.tint ? hex(pc.tint) : [39, 176, 196], pc.tint ? 0.34 : 0.2).top);
+      if (outlinesVisible) for (const pc of pieces) r.draw(patch(g, head, skin, pc.poly, undefined, 0, 0, 'ghost', pc.tint ? hex(pc.tint) : [0, 194, 209], pc.tint ? 0.36 : 0.34).top);
 
       const ctx = cv.getContext('2d')!;
       ctx.putImageData(r.image, 0, 0);
@@ -252,24 +252,24 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       else if (s.kind === 'point' && s.role === 'pivot') dot(g.at(s.pts[0], 0.016), 4.5, GOLD, '#fff');
       else if (s.kind === 'poly') line(drape(g, [...s.pts, s.pts[0]], 0.012), '#d94a5e', 1.6, [6, 5]);
     }
-    if (outlinesVisible) for (const pc of pieces) line(drape(g, [...pc.poly, pc.poly[0]], 0.014), pc.tint ?? '#1d94a6', pc.tint ? 1.8 : 1.4, [5, 4]);
+    if (outlinesVisible) for (const pc of pieces) line(drape(g, [...pc.poly, pc.poly[0]], 0.014), pc.tint ?? '#007c89', 2, [5, 4]);
     const chip = (w: THREE.Vector3, text: string, bg: string, fg: string, ring?: string, round = false) => {
       const v = vis(w); if (!v.ok) return;
-      ctx.save(); ctx.font = `700 ${px(round ? 13 : 11.5)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.save(); ctx.font = `700 ${px(13)}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const tw = round ? px(26) : ctx.measureText(text).width + px(16), th = round ? px(26) : px(20);
       ctx.beginPath(); ctx.roundRect(v.x - tw / 2, v.y - th / 2, tw, th, round ? th / 2 : px(5)); ctx.fillStyle = bg; ctx.fill();
       if (ring) { ctx.lineWidth = px(2); ctx.strokeStyle = ring; ctx.stroke(); }
       ctx.fillStyle = fg; ctx.fillText(text, v.x, v.y + px(0.5)); ctx.restore();
     };
-    if ((showPlan && stage === 1) && p.guides) for (const a of design.arcs ?? []) { line(drape(g, a.pts, 0.02, 0.6), '#00a3b1', 2.2); chip(g.at(a.at, 0.05), a.label, '#1f2a33', '#fff'); }
+    if ((showPlan && stage === 1) && p.guides) for (const a of design.arcs ?? []) { line(drape(g, a.pts, 0.02, 0.6), '#00a3b1', 2.2); chip(g.at(a.at, 0.05), a.label, '#0b1e3d', '#fff'); }
     if (p.guides && !(showPlan && stage < 2) && kind !== 'suturar') for (const pc of pieces) if (pc.tag) chip(g.at(applyTransform(centroidOf(pc.poly), pc.transform, k), 0.05 + 0.11 * lift * (1 - smooth(0.85, 1, k))), pc.tag, '#071426', pc.tint ?? '#fff', pc.tint ?? '#fff', true);
     const moved = !!design.skin && k > 0.001; // en la Z-plastia las incisiones pasan a ser los bordes de los colgajos y del lecho
-    if (p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !moved) for (const l of incisionPaths) line(drape(g, l, 0.016), '#2c3a44', 1.3, [5, 4], 0.85);
-    if (!moved) for (const l of showIncisionDone ? incisionPaths : traced) { line(drape(g, l, 0.012), '#f0b4aa', 6, undefined, 0.55); line(drape(g, l, 0.014), '#4d0b15', 2.6); }
+    if (p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !moved) for (const l of incisionPaths) { line(drape(g, l, 0.015), '#ffffff', 4.6, undefined, 0.65); line(drape(g, l, 0.016), '#0b1e3d', 2, [7, 5]); }
+    if (!moved) for (const l of showIncisionDone ? incisionPaths : traced) { line(drape(g, l, 0.012), '#ffffff', 6.4, undefined, 0.62); line(drape(g, l, 0.014), '#6d0a18', 3.2); }
     for (const f of flaps) if (f.rim.length) line(f.rim, '#7a2630', 1.6, undefined, 0.9);
-    if (closeT >= 0.999 && p.donor) { const ln = drape(g, [p.donor.a, p.donor.b], 0.012, 0.6); line(ln, '#f0b4aa', 6, undefined, 0.55); line(ln, '#4d0b15', 2.6); }
-    if (showPlan && stage >= 1) for (const m of p.marks) dot(g.at(m, 0.014), 6, '#1c2b36', '#fff');
-    if (kind === 'incision' && p.trace < totalLen) dot(g.at(tip, 0.02), 4, '#fff', '#1f2a33');
+    if (closeT >= 0.999 && p.donor) { const ln = drape(g, [p.donor.a, p.donor.b], 0.012, 0.6); line(ln, '#ffffff', 6.4, undefined, 0.62); line(ln, '#6d0a18', 3.2); }
+    if (showPlan && stage >= 1) for (const m of p.marks) dot(g.at(m, 0.014), 6, '#0b1e3d', '#fff');
+    if (kind === 'incision' && p.trace < totalLen) dot(g.at(tip, 0.02), 4, '#fff', '#0b1e3d');
     if ((kind === 'levantar' || kind === 'transponer') && t0) {
       if (t0.kind === 'rotate') {
         let far = pieces[0].poly[0], rr = 0;
@@ -336,7 +336,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
           const next = i === p.stitches;
           return (
             <button key={i} type="button" data-testid={`punto-${i + 1}`} aria-label={`Punto ${i + 1}`} disabled={!next} onClick={() => p.onStitch(i)}
-              style={{ position: 'absolute', left: s.left, top: s.top, transform: 'translate(-50%,-50%)', pointerEvents: 'auto', width: 28, height: 28, borderRadius: 999, border: `2px solid ${next ? '#1f2a33' : '#aab3b8'}`, background: next ? '#fff' : 'rgba(255,255,255,.7)', color: next ? '#1f2a33' : '#8a949a', fontSize: 12, fontWeight: 600, cursor: next ? 'pointer' : 'default', boxShadow: next ? '0 0 0 4px rgba(31,42,51,.15)' : 'none' }}>{i + 1}</button>
+              style={{ position: 'absolute', left: s.left, top: s.top, transform: 'translate(-50%,-50%)', pointerEvents: 'auto', width: 28, height: 28, borderRadius: 999, border: `2px solid ${next ? '#0b1e3d' : '#aab3b8'}`, background: next ? '#fff' : 'rgba(255,255,255,.7)', color: next ? '#0b1e3d' : '#8a949a', fontSize: 12, fontWeight: 600, cursor: next ? 'pointer' : 'default', boxShadow: next ? '0 0 0 4px rgba(11,30,61,.15)' : 'none' }}>{i + 1}</button>
           );
         })}
       </div>

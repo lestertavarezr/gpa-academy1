@@ -63,12 +63,12 @@ export function FlapLab({ id, head, initialMode, initialView = '3d' }: { id: str
         <ActionBar note={activeView === '3d' ? 'Clic: marcar. Arrastra la piel para girar o un colgajo para moverlo.' : `Marcas: ${sim.marks.length}/${def.markCount}. Arrastra una marca para ajustarla.`}
           play={<PlayBar kind={sim.anim.kind === 'incision' ? 'Incisión' : sim.anim.kind === 'transfer' ? 'Transferencia' : null} running={sim.anim.running} paused={sim.anim.paused} onPause={sim.pause} onResume={sim.resume} onReset={sim.resetAnim} speed={sim.anim.speed} onSpeed={sim.setSpeed} label="Animación" />}>
           <Button size="sm" variant={v('revisar')} onClick={sim.review} disabled={locked} data-testid="btn-revisar">Revisar caso</Button>
-          <Button size="sm" variant="ghost" onClick={sim.undo} disabled={locked || sim.marks.length === 0}>Deshacer marca</Button>
-          <Button size="sm" variant="ghost" onClick={sim.clear} disabled={locked || sim.marks.length === 0}>Limpiar marcas</Button>
+          <Button size="sm" variant="ghost" onClick={sim.undo} disabled={locked || sim.marks.length === 0}>Deshacer</Button>
+          <Button size="sm" variant="ghost" onClick={sim.clear} disabled={locked || sim.marks.length === 0}>Limpiar</Button>
           <Button size="sm" variant={v('confirmar')} onClick={sim.confirm} disabled={locked || !sim.complete} data-testid="btn-confirmar">Confirmar diseño</Button>
-          <Button size="sm" variant="ghost" onClick={sim.playIncision} disabled={!sim.design} data-testid="btn-incision">Reproducir incisión</Button>
-          <Button size="sm" variant={v('mover')} onClick={sim.transfer} disabled={!sim.design || locked} data-testid="btn-transferir">Transferir colgajo</Button>
-          <Button size="sm" variant="ghost" onClick={() => sim.setCompare(!sim.compare)} disabled={!canRef} aria-pressed={sim.compare} data-testid="btn-comparar" title={canRef ? undefined : mode === 'evaluacion' ? 'Disponible tras guardar' : 'Pide ayuda para ver la referencia'}>{sim.compare ? 'Ocultar comparación' : 'Comparar con referencia'}</Button>
+          <Button size="sm" variant="ghost" onClick={sim.playIncision} disabled={!sim.design} data-testid="btn-incision">Ver incisión</Button>
+          <Button size="sm" variant={v('mover')} onClick={sim.transfer} disabled={!sim.design || locked} data-testid="btn-transferir">Transferir</Button>
+          <Button size="sm" variant="ghost" onClick={() => sim.setCompare(!sim.compare)} disabled={!canRef} aria-pressed={sim.compare} data-testid="btn-comparar" title={canRef ? undefined : mode === 'evaluacion' ? 'Disponible tras guardar' : 'Pide ayuda para ver la referencia'}>{sim.compare ? 'Ocultar comparación' : 'Comparar'}</Button>
           {mode === 'practica' && !sim.help && !locked && <Button size="sm" variant="ghost" onClick={sim.askHelp} data-testid="btn-ayuda">Pedir ayuda contextual</Button>}
           <span className="ml-auto flex items-center gap-2">
             {sim.error && <span className="text-xs text-danger" role="alert">{sim.error}</span>}

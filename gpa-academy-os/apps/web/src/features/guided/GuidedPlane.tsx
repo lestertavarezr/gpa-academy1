@@ -82,7 +82,7 @@ export function GuidedPlane(p: PlaneProps) {
 
   const Label = ({ at, children, tone = 'dark' }: { at: Vec2; children: React.ReactNode; tone?: 'dark' | 'gold' | 'light' }) => (
     <g transform={`translate(${at.x} ${at.y}) scale(1 -1)`} pointerEvents="none">
-      <text textAnchor="middle" fontSize={fs} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fill={tone === 'gold' ? '#7a5d0a' : '#1f2a33'} stroke="#fff" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round">{children}</text>
+      <text textAnchor="middle" fontSize={fs} fontFamily="Inter, system-ui, sans-serif" fontWeight={600} fill={tone === 'gold' ? '#7a5d0a' : '#0b1e3d'} stroke="#fff" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round">{children}</text>
     </g>
   );
   const move = (t: NonNullable<typeof t0>) => (t.kind === 'rotate' ? `rotate(${deg(t.angle * k)} ${t.pivot.x} ${t.pivot.y})` : `translate(${t.vec.x * k} ${t.vec.y * k})`);
@@ -95,7 +95,7 @@ export function GuidedPlane(p: PlaneProps) {
       viewBox={`${cx - R} ${-(cy + R)} ${2 * R} ${2 * R}`}
       preserveAspectRatio="xMidYMid meet"
       className="h-full w-full"
-      style={{ touchAction: tool === 'explore' ? 'auto' : 'none', cursor: tool === 'explore' ? 'default' : 'crosshair', background: '#e9ebe8' }}
+      style={{ touchAction: tool === 'explore' ? 'auto' : 'none', cursor: tool === 'explore' ? 'default' : 'crosshair', background: '#e4eaf2' }}
       role="img"
       aria-label="Vista plana de la piel con el colgajo"
     >
@@ -110,7 +110,7 @@ export function GuidedPlane(p: PlaneProps) {
         {/* Lecho donante */}
         {(k > 0 || lift > 0.001) && closeT <= 0 && bedPolys(design, k).map((poly, i) => <polygon key={`b${i}`} points={pts(poly)} fill="#74121f" />)}
         {closeT > 0 && closeT < 0.999 && p.donor && <polygon points={pts(closingHull(p.donor, closeT))} fill="#74121f" />}
-        {closeT >= 0.999 && p.donor && <g pointerEvents="none"><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#f0b4aa" strokeOpacity={0.55} {...stroke(6)} /><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#4d0b15" {...stroke(2.6)} /></g>}
+        {closeT >= 0.999 && p.donor && <g pointerEvents="none"><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#fff" strokeOpacity={0.62} {...stroke(6.4)} /><line x1={p.donor.a.x} y1={p.donor.a.y} x2={p.donor.b.x} y2={p.donor.b.y} stroke="#6d0a18" {...stroke(3.2)} /></g>}
         {/* Referencias fijas */}
         {(p.guides || showPlan) && def.fixed.map((s) => {
           if (s.kind === 'line') return design.skin && k > 0.001 ? null : <polyline key={s.id} points={pts(s.pts)} fill="none" stroke="#51606b" strokeDasharray="6 5" {...stroke(1.4)} />;
@@ -119,13 +119,13 @@ export function GuidedPlane(p: PlaneProps) {
           return null;
         })}
         {/* Plan: contornos, incisión prevista, marcas */}
-        {outlinesVisible && pieces.map((pc) => <polygon key={`g${pc.id}`} points={pts(pc.poly)} fill={pc.tint ?? '#27b0c4'} fillOpacity={pc.tint ? 0.32 : 0.18} stroke={pc.tint ?? '#1d94a6'} strokeDasharray="5 4" {...stroke(pc.tint ? 1.8 : 1.4)} />)}
+        {outlinesVisible && pieces.map((pc) => <polygon key={`g${pc.id}`} points={pts(pc.poly)} fill={pc.tint ?? '#27b0c4'} fillOpacity={pc.tint ? 0.32 : 0.24} stroke={pc.tint ?? '#007c89'} strokeDasharray="5 4" {...stroke(pc.tint ? 1.8 : 1.4)} />)}
         {/* Ángulos de los miembros de la Z */}
         {(showPlan && stage === 1) && p.guides && design.arcs?.map((a, i) => (
           <g key={`arc${i}`} pointerEvents="none"><polyline points={pts(a.pts)} fill="none" stroke="#00a3b1" {...stroke(2.4)} /><Label at={a.at}>{a.label}</Label></g>
         ))}
         {showPlan && stage >= 1 && p.marks.map((m, i) => (
-          <g key={i}><circle cx={m.x} cy={m.y} r={half * 0.03} fill="#1c2b36" stroke="#fff" strokeWidth={half * 0.008} />{stage === 1 && def.markLabels[i] && <Label at={{ x: m.x, y: m.y + half * 0.09 }}>{def.markLabels[i]}</Label>}</g>
+          <g key={i}><circle cx={m.x} cy={m.y} r={half * 0.03} fill="#0b1e3d" stroke="#fff" strokeWidth={half * 0.008} />{stage === 1 && def.markLabels[i] && <Label at={{ x: m.x, y: m.y + half * 0.09 }}>{def.markLabels[i]}</Label>}</g>
         ))}
         {/* Colgajos (con su desplazamiento, elevación y sombra) */}
         {!(showPlan && stage < 2) && pieces.map((pc) => {
@@ -142,13 +142,13 @@ export function GuidedPlane(p: PlaneProps) {
         })}
         {/* Realce de color de los colgajos (A y B) sobre la piel, y guía de la incisión */}
         {outlinesVisible && pieces.filter((pc) => pc.tint).map((pc) => <polygon key={`t${pc.id}`} points={pts(pc.poly)} fill={pc.tint} fillOpacity={0.32} stroke={pc.tint} strokeDasharray="5 4" pointerEvents="none" {...stroke(1.8)} />)}
-        {p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !(design.skin && k > 0.001) && design.incisions.map((l, i) => <polyline key={`gi${i}`} points={pts(l)} fill="none" stroke="#2c3a44" strokeDasharray="5 4" strokeOpacity={0.85} pointerEvents="none" {...stroke(1.3)} />)}
+        {p.guides && (showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && !(design.skin && k > 0.001) && design.incisions.map((l, i) => <g key={`gi${i}`} pointerEvents="none"><polyline points={pts(l)} fill="none" stroke="#fff" strokeOpacity={0.65} {...stroke(4.6)} /><polyline points={pts(l)} fill="none" stroke="#0b1e3d" strokeDasharray="7 5" {...stroke(2)} /></g>)}
         {/* Incisión trazada */}
         {!(design.skin && k > 0.001) && (showIncisionDone ? design.incisions : traced).map((l, i) => (
-          <g key={`inc${i}`} pointerEvents="none"><polyline points={pts(l)} fill="none" stroke="#f0b4aa" strokeOpacity={0.55} {...stroke(6)} /><polyline points={pts(l)} fill="none" stroke="#4d0b15" {...stroke(2.6)} /></g>
+          <g key={`inc${i}`} pointerEvents="none"><polyline points={pts(l)} fill="none" stroke="#fff" strokeOpacity={0.62} {...stroke(6.4)} /><polyline points={pts(l)} fill="none" stroke="#6d0a18" {...stroke(3.2)} /></g>
         ))}
         {kind === 'incision' && fullPath[0] && p.trace < 0.5 && p.guides && <Label at={{ x: fullPath[0].x, y: fullPath[0].y + half * 0.1 }}>Empieza aquí</Label>}
-        {kind === 'incision' && p.trace < totalLen && <circle cx={tip.x} cy={tip.y} r={half * 0.02} fill="#fff" stroke="#1f2a33" strokeWidth={half * 0.006} pointerEvents="none" />}
+        {kind === 'incision' && p.trace < totalLen && <circle cx={tip.x} cy={tip.y} r={half * 0.02} fill="#fff" stroke="#0b1e3d" strokeWidth={half * 0.006} pointerEvents="none" />}
         {/* Guía del movimiento */}
         {(kind === 'levantar' || kind === 'transponer') && t0 && (arc ? (
           <g pointerEvents="none">
@@ -176,8 +176,8 @@ export function GuidedPlane(p: PlaneProps) {
           return (
             <g key={i} transform={`translate(${tg.p.x} ${tg.p.y})`} role="button" tabIndex={isNext ? 0 : -1} aria-disabled={!isNext} aria-label={`Punto ${i + 1}`} data-testid={`punto-${i + 1}`}
               style={{ cursor: isNext ? 'pointer' : 'default' }} onClick={() => isNext && p.onStitch(i)} onKeyDown={(e) => { if (isNext && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.onStitch(i); } }}>
-              <circle r={r} fill={isNext ? '#fff' : 'rgba(255,255,255,.7)'} stroke={isNext ? '#1f2a33' : '#aab3b8'} strokeWidth={half * 0.007} />
-              <g transform="scale(1 -1)"><text textAnchor="middle" dominantBaseline="central" fontSize={r * 1.05} fontWeight={600} fill={isNext ? '#1f2a33' : '#8a949a'} fontFamily="Inter, system-ui, sans-serif">{i + 1}</text></g>
+              <circle r={r} fill={isNext ? '#fff' : 'rgba(255,255,255,.7)'} stroke={isNext ? '#0b1e3d' : '#aab3b8'} strokeWidth={half * 0.007} />
+              <g transform="scale(1 -1)"><text textAnchor="middle" dominantBaseline="central" fontSize={r * 1.05} fontWeight={600} fill={isNext ? '#0b1e3d' : '#8a949a'} fontFamily="Inter, system-ui, sans-serif">{i + 1}</text></g>
             </g>
           );
         })}
@@ -185,7 +185,7 @@ export function GuidedPlane(p: PlaneProps) {
         {inst && tool !== 'explore' && tool !== 'suture' && (
           <g transform={`translate(${inst.at.x} ${inst.at.y})`} pointerEvents="none">
             {tool === 'scalpel'
-              ? <><line x1={0} y1={0} x2={half * 0.11} y2={half * 0.16} stroke="#3a4650" {...stroke(5)} /><circle r={half * 0.012} fill="#fff" stroke="#1f2a33" strokeWidth={half * 0.005} /></>
+              ? <><line x1={0} y1={0} x2={half * 0.11} y2={half * 0.16} stroke="#3a4650" {...stroke(5)} /><circle r={half * 0.012} fill="#fff" stroke="#0b1e3d" strokeWidth={half * 0.005} /></>
               : <><line x1={0} y1={0} x2={half * (inst.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /><line x1={0} y1={0} x2={-half * (inst.grip ? 0.02 : 0.05)} y2={half * 0.16} stroke="#7d8a92" {...stroke(3)} /></>}
           </g>
         )}

@@ -22,7 +22,7 @@ function Poly({ pts, color, opacity = 1, z = Z }: { pts: Vec2[]; color: string; 
 
 function WoundBed({ pts }: { pts: Vec2[] }) {
   const geo = useMemo(() => new THREE.ShapeGeometry(shapeOf(pts)), [pts]);
-  return <mesh geometry={geo} material={bedMaterial} position={[0, 0, Z - 0.1]} renderOrder={2} />;
+  return <mesh geometry={geo} material={bedMaterial} position={[0, 0, Z - 0.06]} renderOrder={2} />;
 }
 
 /** Colgajo con espesor y bisel: una lámina de piel que se levanta, no un polígono pintado. */
@@ -176,15 +176,15 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
         const defect = s.role === 'defect';
         if (s.kind === 'poly') return (
           <group key={s.id}>
-            <Poly pts={s.pts} color={defect ? '#5c0f1b' : '#b98b78'} opacity={defect ? 1 : 0.3} z={defect ? Z - 0.25 : Z} />
-            <Line points={l3(closed(s.pts), Z + 0.25)} color={defect ? '#ff8f9c' : '#c9d6e8'} lineWidth={defect ? 1.6 : 1.1} dashed={defect} dashSize={1.1} gapSize={0.7} />
+            <Poly pts={s.pts} color={defect ? '#5c0f1b' : '#b98b78'} opacity={defect ? 1 : 0.3} z={defect ? Z - 0.08 : Z} />
+            <Line points={l3(closed(s.pts), Z + 0.05)} color={defect ? '#8f1d2c' : '#0b1e3d'} lineWidth={defect ? 2.2 : 1.1} />
           </group>
         );
         if (s.kind === 'circle') {
           const c = s.pts[0]; const pts = Array.from({ length: 49 }, (_, i) => ({ x: c.x + Math.cos((i / 48) * Math.PI * 2) * (s.r ?? 1), y: c.y + Math.sin((i / 48) * Math.PI * 2) * (s.r ?? 1) }));
-          return <group key={s.id}>{defect && <Poly pts={pts} color="#5c0f1b" z={Z - 0.25} />}<Line points={l3(pts, Z + 0.25)} color={defect ? '#ff8f9c' : '#c9d6e8'} lineWidth={defect ? 1.6 : 1.1} dashed dashSize={1.1} gapSize={0.7} /></group>;
+          return <group key={s.id}>{defect && <Poly pts={pts} color="#5c0f1b" z={Z - 0.08} />}<Line points={l3(pts, Z + 0.05)} color={defect ? '#8f1d2c' : '#0b1e3d'} lineWidth={defect ? 2.2 : 1.1} /></group>;
         }
-        if (s.kind === 'line') return <Line key={s.id} points={l3(s.pts, Z + 0.2)} color="#c9d6e8" lineWidth={1} dashed dashSize={1.4} gapSize={1} />;
+        if (s.kind === 'line') return <Line key={s.id} points={l3(s.pts, Z + 0.2)} color="#f4f8ff" lineWidth={1.6} dashed dashSize={1.4} gapSize={1} />;
         return <mesh key={s.id} position={[s.pts[0].x, s.pts[0].y, Z + 0.3]}><sphereGeometry args={[0.6, 14, 14]} /><meshPhysicalMaterial color={s.role === 'pivot' ? '#C9A227' : '#c9d6e8'} roughness={0.3} clearcoat={0.8} /></mesh>;
       })}
       {design && design.skin && moved && closeT <= 0 && bedPolys(design, k).map((poly, i) => <group key={`lecho${i}`}><WoundBed pts={poly} /><Line points={l3(closed(poly), Z + 0.2)} color="#d9485b" lineWidth={1.6} /></group>)}
@@ -212,13 +212,13 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
         const upto = incFrac >= 1 ? l.length : Math.max(2, Math.round((l.length - 1) * incFrac) + 1);
         if (!(incFrac > 0 || !anim.kind)) return null;
         const pts = l3(l.slice(0, upto), Z + 0.35);
-        return <group key={i}><Line points={pts} color="#f3b9b0" lineWidth={5.5} transparent opacity={0.45} /><Line points={pts} color="#4a0b14" lineWidth={2.4} /></group>;
+        return <group key={i}><Line points={pts} color="#ffffff" lineWidth={6.5} transparent opacity={0.6} /><Line points={pts} color="#6d0a18" lineWidth={3} /></group>;
       })}
       {donor && closeT > 0 && closeT < 0.999 && <WoundBed pts={closingHull(donor, closeT)} />}
       {donor && closeT >= 0.999 && (
         <group>
-          <Line points={[[donor.a.x, donor.a.y, Z + 0.3], [donor.b.x, donor.b.y, Z + 0.3]]} color="#f3b9b0" lineWidth={5.5} transparent opacity={0.45} />
-          <Line points={[[donor.a.x, donor.a.y, Z + 0.35], [donor.b.x, donor.b.y, Z + 0.35]]} color="#4a0b14" lineWidth={2.4} />
+          <Line points={[[donor.a.x, donor.a.y, Z + 0.3], [donor.b.x, donor.b.y, Z + 0.3]]} color="#ffffff" lineWidth={6.5} transparent opacity={0.6} />
+          <Line points={[[donor.a.x, donor.a.y, Z + 0.35], [donor.b.x, donor.b.y, Z + 0.35]]} color="#6d0a18" lineWidth={3} />
           {Array.from({ length: Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4)) }, (_, i) => {
                 const nn = Math.max(2, Math.round(Math.hypot(donor.b.x - donor.a.x, donor.b.y - donor.a.y) / 4));
             const t = (i + 0.5) / nn, x = donor.a.x + (donor.b.x - donor.a.x) * t, y = donor.a.y + (donor.b.y - donor.a.y) * t;
@@ -232,7 +232,7 @@ export function FlapScene({ def, marks, design, refDesign, refMarks, showRef, sh
         const f = applyToPoly(p.poly, p.transform, 1);
         return <group key={`r${p.id}`}><Poly pts={f} color="#C9A227" opacity={0.3} z={Z + 0.4} /><Line points={l3(closed(f), Z + 0.5)} color={GOLD} lineWidth={1.8} dashed dashSize={1.2} gapSize={0.7} /></group>;
       })}
-      {showRef && !showCompare && refMarks.map((m, i) => <mesh key={`rm${i}`} position={[m.x, m.y, Z + 0.4]}><torusGeometry args={[0.9, 0.12, 8, 24]} /><meshStandardMaterial color={GOLD} emissive="#C9A227" emissiveIntensity={0.5} /></mesh>)}
+      {showRef && !showCompare && refMarks.map((m, i) => <mesh key={`rm${i}`} position={[m.x, m.y, Z + 0.4]}><torusGeometry args={[0.95, 0.17, 10, 32]} /><meshStandardMaterial color="#0b1e3d" emissive="#00616c" emissiveIntensity={0.5} /></mesh>)}
       {marks.map((m, i) => (
         <group key={i} position={[m.x, m.y, Z + 0.5]}>
           <mesh castShadow><sphereGeometry args={[0.75, 24, 24]} /><meshPhysicalMaterial color="#0d2147" roughness={0.18} clearcoat={1} clearcoatRoughness={0.08} /></mesh>

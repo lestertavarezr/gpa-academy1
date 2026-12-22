@@ -84,9 +84,13 @@ export class SoftRenderer {
     return { o: pos, d: norm([f[0] + r[0] * x + u[0] * y, f[1] + r[1] * x + u[1] * y, f[2] + r[2] * x + u[2] * y]) };
   }
 
-  clear(bg: V3) {
-    const d = this.image.data;
-    for (let i = 0; i < d.length; i += 4) { d[i] = bg[0]; d[i + 1] = bg[1]; d[i + 2] = bg[2]; d[i + 3] = 255; }
+  /** Fondo: color plano o degradado vertical entre `bg` y `bottom`. */
+  clear(bg: V3, bottom: V3 = bg) {
+    const d = this.image.data, { w, h } = this;
+    for (let y = 0; y < h; y++) {
+      const t = h > 1 ? y / (h - 1) : 0, r = bg[0] + (bottom[0] - bg[0]) * t, g = bg[1] + (bottom[1] - bg[1]) * t, b = bg[2] + (bottom[2] - bg[2]) * t;
+      for (let i = y * w * 4, e = i + w * 4; i < e; i += 4) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; }
+    }
     this.depth.fill(1e9);
   }
 
@@ -118,7 +122,7 @@ export class SoftRenderer {
         let s = 1;
         if (m.doubleSided && nx * dx + ny * dy + nz * dz > 0) s = -1;
         const d1 = Math.max(0, s * (nx * l1[0] + ny * l1[1] + nz * l1[2])), d2 = Math.max(0, s * (nx * l2[0] + ny * l2[1] + nz * l2[2]));
-        inten[i] = Math.min(1.25, 0.5 + 0.62 * d1 + 0.2 * d2);
+        inten[i] = Math.min(1.08, 0.44 + 0.56 * d1 + 0.12 * d2); // sin quemar la piel clara
       }
     }
     const out = this.image.data, zb = this.depth;

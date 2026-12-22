@@ -72,8 +72,8 @@ export function SutureLab({ id, head, initialMode, initialView = '3d' }: { id: s
         <ActionBar note={activeView === '3d' ? 'Clic: entrada y salida. Arrastra para girar la vista.' : 'Clic: entrada y salida de cada pasada.'}
           play={<PlayBar kind={sim.anim.running ? 'Aguja' : null} running={sim.anim.running} paused={sim.anim.paused} onPause={sim.pause} onResume={sim.resume} onReset={sim.resetAnim} speed={sim.anim.speed} onSpeed={sim.setSpeed} label="Animación de la aguja" />}>
           <Button size="sm" variant={v('revisar')} onClick={sim.review} disabled={locked} data-testid="btn-revisar">{tendon ? 'Revisar el tendón' : 'Revisar herida'}</Button>
-          <Button size="sm" variant="ghost" onClick={sim.undoPass} disabled={locked || (!sim.passes.length && !sim.pending)}>Deshacer pasada</Button>
-          <Button size="sm" variant="ghost" onClick={sim.clearAll} disabled={locked || !sim.passes.length}>Limpiar pasadas</Button>
+          <Button size="sm" variant="ghost" onClick={sim.undoPass} disabled={locked || (!sim.passes.length && !sim.pending)}>Deshacer</Button>
+          <Button size="sm" variant="ghost" onClick={sim.clearAll} disabled={locked || !sim.passes.length}>Limpiar</Button>
           <Button size="sm" variant={v('confirmar')} onClick={sim.confirm} disabled={locked || (def.passCount > 0 ? !sim.full : sim.turns.length < need)} data-testid="btn-confirmar">Confirmar pasadas</Button>
           <Button size="sm" variant={v('mover')} onClick={sim.play} disabled={def.passCount === 0 ? sim.turns.length < need : !sim.passes.length} data-testid="btn-aguja">{def.passCount === 0 ? 'Cerrar el nudo' : 'Animar la aguja'}</Button>
           <Button size="sm" variant="ghost" onClick={() => sim.setCompare(!sim.compare)} disabled={!sim.revealed} aria-pressed={sim.compare} data-testid="btn-comparar" title={sim.revealed ? undefined : mode === 'evaluacion' ? 'Disponible tras guardar' : 'Pide ayuda para ver la referencia'}>{sim.compare ? 'Ocultar comparación' : 'Comparar'}</Button>

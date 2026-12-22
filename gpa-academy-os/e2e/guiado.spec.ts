@@ -223,11 +223,11 @@ test.describe('sin WebGL: vista 3D por software', () => {
     await expect(page.getByTestId('aviso-3d-software')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('visor-guiado')).toBeVisible();
     expect(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2') || !!document.createElement('canvas').getContext('webgl'))).toBe(false);
-    // La imagen no está en blanco: hay muchos píxeles distintos del fondo (la piel de la cabeza).
+    // La imagen no está en blanco: buena parte de la escena es piel.
     await expect.poll(() => page.evaluate(() => {
       const c = document.querySelector('[data-testid="visor-guiado"]') as HTMLCanvasElement;
       const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-      let n = 0; for (let i = 0; i < d.length; i += 40) if (Math.abs(d[i] - 233) + Math.abs(d[i + 1] - 235) + Math.abs(d[i + 2] - 232) > 40) n++;
+      let n = 0; for (let i = 0; i < d.length; i += 40) if (d[i] > d[i + 2] + 15) n++; // tono cálido de la piel; el fondo es gris azulado
       return n / (d.length / 40);
     }), { timeout: 20_000 }).toBeGreaterThan(0.5);
     await page.getByTestId('vista-oblique').click();

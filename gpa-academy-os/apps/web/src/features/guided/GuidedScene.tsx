@@ -62,13 +62,15 @@ export function drape(g: Ground, pts: Vec2[], dz: number, step = 0.8): THREE.Vec
 }
 
 export function Chip({ children, tone = 'dark' }: { children: React.ReactNode; tone?: 'dark' | 'gold' | 'light' }) {
-  const st = tone === 'gold' ? { background: 'rgba(255,250,235,.96)', color: '#7a5d0a', border: '1px solid rgba(201,162,39,.6)' } : tone === 'light' ? { background: 'rgba(255,255,255,.94)', color: '#293d4b', border: '1px solid #c8cdca' } : { background: '#1f2a33', color: '#fff', border: '1px solid #1f2a33' };
-  return <span style={{ ...st, borderRadius: 5, padding: '3px 8px', fontSize: 11.5, fontFamily: 'Inter, system-ui, sans-serif', whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.18)' }}>{children}</span>;
+  const st = tone === 'gold' ? { background: 'rgba(255,250,235,.96)', color: '#7a5d0a', border: '1px solid rgba(201,162,39,.6)' } : tone === 'light' ? { background: 'rgba(255,255,255,.94)', color: '#0b1e3d', border: '1px solid #c8cdca' } : { background: '#0b1e3d', color: '#fff', border: '1px solid #0b1e3d' };
+  return <span style={{ ...st, borderRadius: 5, padding: '3px 8px', fontSize: 13, fontFamily: 'Inter, system-ui, sans-serif', whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.18)' }}>{children}</span>;
 }
 
 /** Lámina de tejido que se adapta a la superficie: colgajo (con piel de su origen), lecho cruento o relleno de plan. */
-function Patch({ g, head, poly, t, k, lift, kind, color, opacity = 1 }: {
+function Patch({ g, head, poly, t, k, lift, kind, color, opacity = 1, over }: {
   g: Ground; head: HeadData; poly: Vec2[]; t?: Transform; k: number; lift: number; kind: 'skin' | 'bed' | 'ghost'; color?: string; opacity?: number;
+  /** Realce que va encima de la piel del colgajo (el de la sombra va debajo). */
+  over?: boolean;
 }) {
   const tess = useMemo(() => tessellate(poly), [poly]);
   const maxD = useMemo(() => {
@@ -101,7 +103,7 @@ function Patch({ g, head, poly, t, k, lift, kind, color, opacity = 1 }: {
     const sp = skirt.getAttribute('position') as THREE.BufferAttribute;
     const settle = smooth(0.85, 1, k);
     const up = LIFT_H * lift * (1 - settle);
-    const base = kind === 'skin' ? EPS : kind === 'bed' ? 0.0025 : 0.004;
+    const base = kind === 'skin' ? EPS : kind === 'bed' ? 0.0025 : over ? EPS + 0.003 : 0.004;
     const pts: THREE.Vector3[] = [];
     tess.pts.forEach((q, i) => {
       const d = t ? applyTransform(q, t, k) : q;
@@ -120,7 +122,7 @@ function Patch({ g, head, poly, t, k, lift, kind, color, opacity = 1 }: {
     geo.computeVertexNormals(); geo.computeBoundingSphere(); skirt.computeVertexNormals(); skirt.computeBoundingSphere();
     outline.current = [...pts, pts[0]].map((p) => p.clone().addScaledVector(new THREE.Vector3(...head.frame.n), 0.002));
     lineRef.current?.geometry?.setPositions?.(outline.current.flatMap((p) => [p.x, p.y, p.z]));
-  }, [geo, skirt, tess, g, t, k, lift, kind, maxD, head.frame.n]);
+  }, [geo, skirt, tess, g, t, k, lift, kind, over, maxD, head.frame.n]);
 
   const skin = useMemo(() => new THREE.MeshStandardMaterial({ map: head.map, normalMap: head.normalMap, roughness: 0.62, metalness: 0, color: '#fff1ea', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide }), [head]);
   const bed = useMemo(() => new THREE.MeshStandardMaterial({ color: color ?? '#74121f', roughness: 0.28, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }), [color]);
@@ -157,7 +159,7 @@ function Mark({ g, p, label }: { g: Ground; p: Vec2; label?: string }) {
   const w = useMemo(() => g.at(p, 0.012), [g, p]);
   return (
     <group position={w}>
-      <mesh raycast={() => null}><sphereGeometry args={[0.012, 18, 18]} /><meshStandardMaterial color="#1c2b36" roughness={0.25} metalness={0.1} /></mesh>
+      <mesh raycast={() => null}><sphereGeometry args={[0.012, 18, 18]} /><meshStandardMaterial color="#0b1e3d" roughness={0.25} metalness={0.1} /></mesh>
       <mesh raycast={() => null}><torusGeometry args={[0.019, 0.0028, 10, 28]} /><meshBasicMaterial color="#fff" /></mesh>
       {label && <Html position={[0, 0.03, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}><Chip tone="light">{label}</Chip></Html>}
     </group>
@@ -220,7 +222,6 @@ export function GuidedStage(props: GuidedSceneProps) {
       onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; }}
       style={{ touchAction: props.tool === 'explore' ? 'pan-y' : 'none' }}
     >
-      <color attach="background" args={['#e9ebe8']} />
       <GuidedWorld {...props} />
     </Canvas>
   );
@@ -349,10 +350,11 @@ function GuidedWorld(p: GuidedSceneProps) {
 
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#cdbfb6', 1.05]} />
-      <directionalLight position={[2.5, 4, 5]} intensity={2.1} />
-      <directionalLight position={[-4, 1.5, 3]} intensity={0.75} color="#fff4ec" />
-      <directionalLight position={[0, -2, 4]} intensity={0.35} />
+      <hemisphereLight args={['#ffffff', '#d8c6bb', 0.95]} />
+      <directionalLight position={[2.5, 4, 5]} intensity={2.3} color="#fffaf5" />
+      <directionalLight position={[-4, 1.5, 3]} intensity={0.6} color="#fff4ec" />
+      <directionalLight position={[0, -2, 4]} intensity={0.3} />
+      <directionalLight position={[-3, 3, -4]} intensity={1.1} color="#e6f0ff" />
       <mesh ref={headRef} geometry={head.geometry} material={headMat} />
 
       {/* Defecto: lecho de herida. */}
@@ -364,8 +366,8 @@ function GuidedWorld(p: GuidedSceneProps) {
       {closeT > 0 && closeT < 0.999 && p.donor && <Patch g={g} head={head} poly={closingHull(p.donor, closeT)} k={0} lift={0} kind="bed" />}
       {closeT >= 0.999 && p.donor && (
         <group>
-          <Line points={drape(g, [p.donor.a, p.donor.b], 0.012, 0.6)} color="#f0b4aa" lineWidth={5.2} transparent opacity={0.5} />
-          <Line points={drape(g, [p.donor.a, p.donor.b], 0.014, 0.6)} color="#4d0b15" lineWidth={2.4} />
+          <Line points={drape(g, [p.donor.a, p.donor.b], 0.012, 0.6)} color="#ffffff" lineWidth={6.4} transparent opacity={0.62} />
+          <Line points={drape(g, [p.donor.a, p.donor.b], 0.014, 0.6)} color="#6d0a18" lineWidth={3.2} />
         </group>
       )}
       {lift > 0.02 && k < 0.9 && pieces.map((pc) => <Patch key={`s${pc.id}`} g={g} head={head} poly={grow(pc.poly, 1.14)} t={pc.transform} k={k} lift={0} kind="ghost" color="#1a0b0b" opacity={0.26 * lift * (1 - smooth(0.6, 0.9, k))} />)}
@@ -381,8 +383,8 @@ function GuidedWorld(p: GuidedSceneProps) {
 
       {/* Plan: marcas y contornos */}
       {showPlan && stage >= 1 && p.marks.map((m, i) => <Mark key={i} g={g} p={m} label={stage === 1 ? def.markLabels[i] : undefined} />)}
-      {outlinesVisible && pieces.map((pc) => <Patch key={`g${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="ghost" color={pc.tint} opacity={pc.tint ? 0.34 : 0.2} />)}
-      {outlinesVisible && pieces.map((pc) => <Line key={`o${pc.id}`} points={drape(g, [...pc.poly, pc.poly[0]], 0.014)} color={pc.tint ?? '#1d94a6'} lineWidth={pc.tint ? 1.8 : 1.4} dashed dashSize={0.016} gapSize={0.01} />)}
+      {outlinesVisible && pieces.map((pc) => <Patch key={`g${pc.id}`} g={g} head={head} poly={pc.poly} k={0} lift={0} kind="ghost" over color={pc.tint ?? '#00c2d1'} opacity={pc.tint ? 0.36 : 0.3} />)}
+      {outlinesVisible && pieces.map((pc) => <Line key={`o${pc.id}`} points={drape(g, [...pc.poly, pc.poly[0]], 0.014)} color={pc.tint ?? '#007c89'} lineWidth={2} dashed dashSize={0.016} gapSize={0.01} />)}
       {/* Ángulos de los miembros de la Z (plan) */}
       {(showPlan && stage === 1) && p.guides && design.arcs?.map((a, i) => (
         <group key={`arc${i}`}>
@@ -396,13 +398,18 @@ function GuidedWorld(p: GuidedSceneProps) {
           <span style={{ display: 'inline-flex', width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 999, background: '#071426', color: pc.tint ?? '#fff', border: `2px solid ${pc.tint ?? '#fff'}`, fontWeight: 700, fontSize: 13, fontFamily: 'Inter, system-ui, sans-serif' }}>{pc.tag}</span>
         </Html>
       ) : null)}
-      {(showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && p.guides && !(design.skin && k > 0.001) && incisionPaths.map((l, i) => <Line key={`gi${i}`} points={drape(g, l, 0.016)} color="#2c3a44" lineWidth={1.3} dashed dashSize={0.014} gapSize={0.01} transparent opacity={0.85} />)}
+      {(showPlan && stage >= (design.arcs ? 1 : 2) || kind === 'incision') && p.guides && !(design.skin && k > 0.001) && incisionPaths.map((l, i) => (
+        <group key={`gi${i}`}>
+          <Line points={drape(g, l, 0.015)} color="#ffffff" lineWidth={4.6} transparent opacity={0.65} />
+          <Line points={drape(g, l, 0.016)} color="#0b1e3d" lineWidth={2} dashed dashSize={0.02} gapSize={0.012} />
+        </group>
+      ))}
 
       {/* Incisión trazada */}
       {!(design.skin && k > 0.001) && (showIncisionDone ? incisionPaths : tracedPaths).map((l, i) => (
         <group key={`inc${i}`}>
-          <Line points={drape(g, l, 0.012)} color="#f0b4aa" lineWidth={5.2} transparent opacity={0.5} />
-          <Line points={drape(g, l, 0.014)} color="#4d0b15" lineWidth={2.4} />
+          <Line points={drape(g, l, 0.012)} color="#ffffff" lineWidth={6.4} transparent opacity={0.62} />
+          <Line points={drape(g, l, 0.014)} color="#6d0a18" lineWidth={3.2} />
         </group>
       ))}
       {kind === 'incision' && p.guides && p.trace < 0.5 && start && <Html position={g.at(start, 0.05)} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}><Chip>Empieza aquí</Chip></Html>}
@@ -444,7 +451,7 @@ function GuidedWorld(p: GuidedSceneProps) {
               aria-label={`Punto ${i + 1}`}
               disabled={i !== p.stitches}
               onClick={() => p.onStitch(i)}
-              style={{ width: 28, height: 28, borderRadius: 999, border: `2px solid ${i === p.stitches ? '#1f2a33' : '#aab3b8'}`, background: i === p.stitches ? '#fff' : 'rgba(255,255,255,.7)', color: i === p.stitches ? '#1f2a33' : '#8a949a', fontSize: 12, fontWeight: 600, cursor: i === p.stitches ? 'pointer' : 'default', boxShadow: i === p.stitches ? '0 0 0 4px rgba(31,42,51,.15)' : 'none' }}
+              style={{ width: 28, height: 28, borderRadius: 999, border: `2px solid ${i === p.stitches ? '#0b1e3d' : '#aab3b8'}`, background: i === p.stitches ? '#fff' : 'rgba(255,255,255,.7)', color: i === p.stitches ? '#0b1e3d' : '#8a949a', fontSize: 12, fontWeight: 600, cursor: i === p.stitches ? 'pointer' : 'default', boxShadow: i === p.stitches ? '0 0 0 4px rgba(11,30,61,.15)' : 'none' }}
             >{i + 1}</button>
           </Html>
         ) : null;

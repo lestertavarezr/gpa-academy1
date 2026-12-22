@@ -80,7 +80,7 @@ test.describe('sin WebGL: vista 3D de sutura por software', () => {
     await expect.poll(() => page.evaluate(() => {
       const c = document.querySelector('[data-testid="visor-3d"]') as HTMLCanvasElement;
       const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-      let n = 0; for (let i = 0; i < d.length; i += 40) if (Math.abs(d[i] - 9) + Math.abs(d[i + 1] - 22) + Math.abs(d[i + 2] - 42) > 60) n++;
+      let n = 0; for (let i = 0; i < d.length; i += 40) if (d[i] > d[i + 2] + 15) n++; // tono cálido de la piel; el fondo es gris azulado
       return n / (d.length / 40);
     }), { timeout: 20_000 }).toBeGreaterThan(0.3);
     // Dos clics (entrada y salida) registran una pasada.

@@ -55,10 +55,12 @@ function QualityGovernor({ quality, setQuality, locked }: { quality: Quality; se
 }
 
 const SLAB_DEPTH = 8;
+/** El fondo pasa por el mapeo de tonos de la escena: se sube por encima de 1 para que siga viéndose casi blanco. */
+const BACKDROP_GAIN = new THREE.Color(2.3, 2.35, 2.45);
 /** Capas visibles en el borde del bloque de tejido (profundidad medida desde la superficie). Colores didácticos, no histológicos. */
 const LAYERS = [
   { d0: 0, d1: 1.1, top: '#d9a08c', bot: '#c98a76' },     // piel (epidermis y dermis)
-  { d0: 1.1, d1: 4.3, top: '#f2d98f', bot: '#e6c571' },    // grasa subcutánea
+  { d0: 1.1, d1: 4.3, top: '#fbe6b0', bot: '#f3d391' },    // grasa subcutánea
   { d0: 4.3, d1: Infinity, top: '#9a3a40', bot: '#6c2129' }, // músculo
 ];
 
@@ -177,20 +179,20 @@ export function Stage({ children, size = 48, target = [0, 0], distance = 56, onP
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.74 }}
       onCreated={({ gl }) => { gl.outputColorSpace = THREE.SRGBColorSpace; gl.shadowMap.type = THREE.PCFSoftShadowMap; onReady?.(); }}
     >
-      <color attach="background" args={['#071426']} />
-      <mesh renderOrder={-10} scale={[-1, 1, 1]}><sphereGeometry args={[300, 32, 16]} /><meshBasicMaterial map={backdrop} side={THREE.BackSide} depthWrite={false} toneMapped={false} fog={false} /></mesh>
+      <color attach="background" args={['#e4eaf2']} />
+      <mesh renderOrder={-10} scale={[-1, 1, 1]}><sphereGeometry args={[300, 32, 16]} /><meshBasicMaterial map={backdrop} color={BACKDROP_GAIN} side={THREE.BackSide} depthWrite={false} toneMapped={false} fog={false} /></mesh>
       <QualityGovernor quality={quality} setQuality={setAuto} locked={narrow || qualityProp !== 'auto'} />
-      <hemisphereLight args={['#cfe6ff', '#2a1620', 0.32]} />
+      <hemisphereLight args={['#ffffff', '#c9b3a6', 0.55]} />
       <directionalLight position={[target[0] + 36, 44, -target[1] + 22]} intensity={1.55} castShadow={shadowsOn}
         shadow-mapSize={[high ? 2048 : 1024, high ? 2048 : 1024]} shadow-camera-left={-R} shadow-camera-right={R} shadow-camera-top={R} shadow-camera-bottom={-R}
         shadow-camera-near={10} shadow-camera-far={220} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-radius={4} />
-      <directionalLight position={[-34, 24, -30]} intensity={0.35} color="#e6c56a" />
-      <directionalLight position={[-20, 30, 40]} intensity={0.25} color="#9fdcff" />
+      <directionalLight position={[-34, 24, -30]} intensity={0.4} color="#fff1e2" />
+      <directionalLight position={[-20, 30, 40]} intensity={0.35} color="#ffffff" />
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>
           <Lightformer form="rect" intensity={2.4} position={[0, 18, 6]} scale={[30, 10, 1]} rotation-x={Math.PI / 2} color="#ffffff" />
-          <Lightformer form="rect" intensity={1.0} position={[-18, 6, 0]} scale={[14, 10, 1]} rotation-y={Math.PI / 2} color="#9fdcff" />
-          <Lightformer form="rect" intensity={0.6} position={[18, 6, -8]} scale={[10, 8, 1]} rotation-y={-Math.PI / 2} color="#e6c56a" />
+          <Lightformer form="rect" intensity={1.0} position={[-18, 6, 0]} scale={[14, 10, 1]} rotation-y={Math.PI / 2} color="#ffffff" />
+          <Lightformer form="rect" intensity={0.6} position={[18, 6, -8]} scale={[10, 8, 1]} rotation-y={-Math.PI / 2} color="#fff1e2" />
         </Environment>
         {/* Plano de la figura: X→x, Y→−z (mirando desde arriba, +Y queda hacia el fondo), Z→altura. */}
         <group rotation={[-Math.PI / 2, 0, 0]}>
@@ -211,7 +213,7 @@ export function Stage({ children, size = 48, target = [0, 0], distance = 56, onP
         <SMAA />
         {high ? <N8AO halfRes aoRadius={0.12} intensity={0.22} /> : <></>}
         {high ? <Bloom luminanceThreshold={0.9} intensity={0.18} mipmapBlur /> : <></>}
-        {high ? <Vignette offset={0.2} darkness={0.45} /> : <></>}
+        {high ? <Vignette offset={0.2} darkness={0.18} /> : <></>}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>
     </Canvas>

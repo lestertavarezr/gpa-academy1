@@ -175,7 +175,7 @@ export function SutureSoft(p: SutureSoftProps) {
       if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
       const c = camera();
       r.setCamera({ pos: c.pos, target: c.target, up: c.up, fovDeg: c.fovDeg });
-      r.clear([9, 22, 42]);
+      r.clear([246, 249, 252], [207, 216, 229]);
       for (const m of base) r.draw(m);
       const solid: (SoftMesh | null)[] = [];
       passes.forEach((s, i) => {
