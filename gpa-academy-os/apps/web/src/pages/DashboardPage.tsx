@@ -23,7 +23,7 @@ export function DashboardPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {a && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 [&>:last-child]:max-lg:col-span-2">
             <Stat label="Minutos" value={a.minutes.toString().replace('.', ',')} hint="Intentos completados" />
             <Stat label="Intentos" value={a.attempts} />
             <Stat label="Puntaje medio" value={fmtScore(a.avgScore)} unit="/ 100" />

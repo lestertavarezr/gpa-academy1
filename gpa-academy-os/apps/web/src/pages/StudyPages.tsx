@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Bar, Badge, Button, inputCls, Notice, PageHeader, Panel, Spinner, Segmented, fmtDate, fmtScore } from '../components/ui';
+import { Icon } from '../components/icons';
 import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
 import { MODE_NAME, MODULE_NAME, type AttemptDto, type ProcedureCard, type ProcedureDetail } from '../lib/types';
@@ -9,13 +10,13 @@ const DIFF_TONE = { básica: 'ok', intermedia: 'gold', avanzada: 'cyan' } as con
 
 function Card({ p, to }: { p: ProcedureCard; to: string }) {
   return (
-    <Link to={to} className="glass group flex flex-col gap-2 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:border-cyan/40" data-testid="tarjeta-tecnica">
+    <Link to={to} className="glass group flex flex-col gap-1.5 rounded-2xl p-3.5 transition-colors hover:border-cyan/50 sm:gap-2 sm:p-4" data-testid="tarjeta-tecnica">
       <div className="flex items-start justify-between gap-2"><h3 className="font-display text-base font-semibold leading-snug group-hover:text-accent">{p.name}</h3>{p.interactive ? <Badge tone="cyan">Interactiva</Badge> : <Badge tone="muted">Solo catálogo</Badge>}</div>
       <div className="text-xs text-fg-3">{p.kind}</div>
-      <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-1 sm:pt-2">
         <Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-fg-3"><span>{p.specialty}</span><Badge tone="gold">{p.revisionExperto === 'pendiente' ? 'Revisión pendiente' : `Revisión: ${p.revisionExperto}`}</Badge></div>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-fg-3"><span className="max-sm:hidden">{p.specialty}</span><Badge tone="gold">{p.revisionExperto === 'pendiente' ? 'Revisión pendiente' : `Revisión: ${p.revisionExperto}`}</Badge></div>
     </Link>
   );
 }
@@ -31,6 +32,8 @@ export function LibraryPage() {
     p.name.toLowerCase().includes(q.trim().toLowerCase()) &&
     (!f.specialty || p.specialty === f.specialty) && (!f.region || p.region === f.region) && (!f.difficulty || p.difficulty === f.difficulty) &&
     (!f.kind || p.kind === f.kind) && (!f.format || (f.format === 'interactivo') === p.interactive)), [all, q, f]);
+  const [open, setOpen] = useState(false); // en móvil los filtros se despliegan a petición
+  const active = Object.values(f).filter(Boolean).length;
   const sel = (key: keyof typeof f, label: string, opts: string[]) => (
     <select aria-label={label} className={inputCls} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>
       <option value="">{label}: todas</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -40,8 +43,10 @@ export function LibraryPage() {
     <>
       <PageHeader title="Biblioteca de técnicas" subtitle={`${all.length} técnicas de colgajos y suturas. Las interactivas abren un laboratorio; las de catálogo no tienen simulador y lo explican.`} />
       {data && <Notice tone="warn" className="mb-5">{data.notice}</Notice>}
-      <div className="glass mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <input aria-label="Buscar por nombre" className={`${inputCls} lg:col-span-1`} placeholder="Buscar por nombre…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="flex gap-2"><input aria-label="Buscar por nombre" className={inputCls} placeholder="Buscar por nombre…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Button variant="ghost" className="sm:hidden" aria-expanded={open} onClick={() => setOpen((v) => !v)}><Icon name="filtros" size={18} />Filtros{active ? ` (${active})` : ''}</Button></div>
+        <div className={`${open ? 'grid gap-3' : 'hidden'} sm:contents`}>
         {sel('specialty', 'Especialidad', uniq(all.map((p) => p.specialty)))}
         {sel('region', 'Región', uniq(all.map((p) => p.region)))}
         {sel('difficulty', 'Dificultad', ['básica', 'intermedia', 'avanzada'])}
@@ -49,6 +54,7 @@ export function LibraryPage() {
         <select aria-label="Formato" className={inputCls} value={f.format} onChange={(e) => setF({ ...f, format: e.target.value })}>
           <option value="">Formato: todos</option><option value="interactivo">Interactivo</option><option value="catalogo">Solo catálogo</option>
         </select>
+        </div>
       </div>
       {loading && <Spinner />}
       {error && <Notice tone="error">{error}</Notice>}
@@ -116,7 +122,7 @@ function AttemptTable({ rows }: { rows: AttemptDto[] }) {
   const [open, setOpen] = useState<string | null>(null);
   if (rows.length === 0) return <p className="py-10 text-center text-sm text-fg-3">Todavía no hay intentos. Empieza en el <Link to="/app/laboratorio" className="text-accent underline">laboratorio</Link>.</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Historial de intentos">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="text-left text-xs text-fg-3"><tr><th className="p-2">Técnica</th><th className="p-2">Modo</th><th className="p-2">Fecha</th><th className="p-2 text-right">Puntaje</th><th className="p-2 text-right">Pasos</th><th className="p-2 text-right">Saltos</th><th className="p-2" /></tr></thead>
         <tbody>
@@ -185,7 +191,7 @@ export function CohortPage() {
       {rows.some((r) => r.isExample) && <Notice tone="example" title="Datos de ejemplo" className="mb-5">Los estudiantes marcados como "Ejemplo" y sus intentos son de demostración, no personas reales.</Notice>}
       {loading && <Spinner />}{error && <Notice tone="error">{error}</Notice>}
       <Panel pad={false}>
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Estudiantes de la cohorte"><table className="w-full min-w-[720px] text-sm">
           <thead className="text-left text-xs text-fg-3"><tr><th className="p-3">Estudiante</th><th className="p-3 text-right">Intentos</th><th className="p-3 text-right">Minutos</th><th className="p-3 text-right">Media</th><th className="p-3 text-right">Mejor</th><th className="p-3">A reforzar</th><th className="p-3">Última actividad</th></tr></thead>
           <tbody>{rows.map((s) => (
             <tr key={s.id} className="border-t hairline"><td className="p-3"><div className="font-medium">{s.name} {s.isExample && <Badge tone="gold">Ejemplo</Badge>}</div><div className="text-xs text-fg-3">{s.email}</div></td>
