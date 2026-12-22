@@ -3,7 +3,7 @@ import { deg, FIGURE_FIT_NOTICE, MODE_LABEL, type Mode } from '@gpa/shared';
 import { PathNext } from '../../pages/PathPage';
 import { LabFrame, type LabHeader } from '../../components/labframe';
 import { Badge, Button, Notice, Panel, Segmented } from '../../components/ui';
-import { ActionBar, MeasuresStrip, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
+import { ActionBar, showResult, MeasuresStrip, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
 import { easeInOut } from './motion';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
 import { useFlapSimulator } from './useSimulator';
@@ -37,7 +37,7 @@ export function FlapLab({ id, head, initialMode, initialView = '3d' }: { id: str
   const now = sim.preview.steps.find((x) => !x.done)?.id;
   const v = (step: string) => (now === step ? 'primary' : 'ghost') as 'primary' | 'ghost';
   const result = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (saved) result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [saved]);
+  useEffect(() => { if (saved) showResult(result.current); }, [saved]);
 
   return (
     <LabFrame head={head} flow label={`Laboratorio con puntaje: ${def.title}`}>

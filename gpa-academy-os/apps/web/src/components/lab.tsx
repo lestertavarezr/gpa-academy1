@@ -5,6 +5,14 @@ import { Badge, Bar, Button, Notice, Segmented, fmtScore } from './ui';
 
 export const SIM_DISCLAIMER = `Comportamiento simulado: el laboratorio compara tus marcas con una construcción geométrica sobre una figura de práctica. No reproduce la biomecánica real del tejido y los milímetros no son medidas clínicas.${DEMO ? ' Modo demostración: el puntaje se calcula en tu navegador y no tiene valor oficial.' : ' El puntaje oficial lo valida el servidor.'}`;
 
+/** Lleva a la vista el resultado recién guardado sin mover la página entera: en escritorio se desplaza solo la columna del simulador. */
+export function showResult(el: HTMLElement | null) {
+  if (!el) return;
+  const col = el.closest('.lab-main-col');
+  if (col && col.scrollHeight > col.clientHeight + 1) col.scrollTo({ top: col.scrollTop + el.getBoundingClientRect().top - col.getBoundingClientRect().top - 12, behavior: 'smooth' });
+  else el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
 export function ModeBar({ mode, onChange, locked }: { mode: Mode; onChange: (m: Mode) => void; locked?: boolean }) {
   return (
     <div>

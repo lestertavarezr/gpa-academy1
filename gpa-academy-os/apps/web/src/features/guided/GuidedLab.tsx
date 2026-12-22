@@ -19,7 +19,7 @@ function ToolButton({ icon, label, active, locked, onClick, testid }: { icon: Ic
     <button data-testid={testid} aria-pressed={active} aria-disabled={locked ? true : undefined} title={locked ?? label} aria-label={locked ? `${label}. ${locked}` : label} onClick={onClick}
       className={`relative flex min-h-13 w-16 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition-colors ${active ? 'bg-action text-on-action' : locked ? 'cursor-not-allowed text-fg-3' : 'text-fg hover:bg-fg/8'}`}>
       <Icon name={icon} size={22} />{label}
-      {locked && <span className="absolute right-1.5 top-1 rounded-full bg-card" aria-hidden><Icon name="candado" size={12} /></span>}
+      {locked && !active && <span className="absolute right-1.5 top-1 rounded-full bg-card" aria-hidden><Icon name="candado" size={12} /></span>}
     </button>
   );
 }
@@ -154,7 +154,7 @@ export function GuidedLab({ id, head, onClassic }: { id: string; head: LabHeader
             {hasGesture && (
               <div className="mt-3" data-testid="progreso-paso">
                 <div className="flex items-center justify-between text-sm"><span className="text-fg-2">{step.progressLabel}</span><output className="font-data text-fg" data-testid="progreso-valor">{progressText}</output></div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fg/12" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={step.progressLabel}><span className="block h-full rounded-full bg-action transition-[width] duration-100" style={{ width: `${pct}%` }} /></div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fg/12" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={step.progressLabel}><span className="block h-full rounded-full bg-action" style={{ width: `${pct}%` }} /></div>
                 <p className="mt-2 text-sm font-medium text-accent" role="status">{feedback}</p>
               </div>
             )}

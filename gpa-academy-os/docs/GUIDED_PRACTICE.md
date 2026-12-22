@@ -7,7 +7,7 @@ Un recorrido de 9 pasos (10 si el colgajo deja piel abierta), en 4 fases (Plan, 
 
 | Paso | Instrumento | Gesto |
 |---|---|---|
-| Caso y plan (4) | Explorar | botones «Siguiente/Atrás» sobre el modelo; en la Z-plastia se elige el ángulo (30/45/60°) |
+| Caso y plan (4) | Explorar | botones «Atrás» y siguiente en el panel (no tapan el modelo); en la Z-plastia se elige el ángulo (30/45/60°) |
 | Incisión | Bisturí | mantener pulsado y seguir la línea; tolerancia de 3,6 mm; no se puede saltar un tramo |
 | Levantar | Pinzas | sujetar el colgajo y arrastrar hacia arriba (reversible) |
 | Transponer | Pinzas | arrastrar alrededor del pivote (giro) o a lo largo del vector (avance); reversible, con guía dorada y grados |

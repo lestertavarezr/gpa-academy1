@@ -10,6 +10,9 @@
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 @import 'tailwindcss';
 
+/* Ventanas bajas (portátiles): el menú se compacta en lugar de desplazarse. */
+@custom-variant short (@media (max-height: 44rem));
+
 /*
  * Sistema visual. Los componentes usan los tokens semánticos (fg, accent, action, warn, card, well, edge…), nunca un color suelto.
  * La app es oscura; el laboratorio (`.lab`) es la misma interfaz sobre superficie clara: solo cambian los valores de los tokens.
@@ -34,6 +37,9 @@
   --color-danger: #ff8a8a;
   --color-ok: #3ddc97;
   --color-on-ok: #071426;
+  --color-rail: #0a1a35;
+  --color-notice: #1a2138;
+  --color-chart-axis: #8fa3c6;
   --color-card: #0f2444;
   --color-well: rgba(2, 10, 24, 0.34);
   --color-edge: rgba(140, 190, 255, 0.17);
@@ -54,7 +60,7 @@
   --color-on-action: #ffffff;
   --color-warn: #6b5200;
   --color-danger: #b3261e;
-  --color-ok: #0f7a4f;
+  --color-ok: #0c6a44;
   --color-on-ok: #ffffff;
   --color-card: #ffffff;
   --color-well: #f1f4f9;
@@ -114,23 +120,22 @@ input[type='range'] { min-height: 1.75rem; }
 .lab-pill { border-radius: .625rem; background: rgba(255, 255, 255, .94); border: 1px solid var(--color-edge); padding: .25rem .625rem; font-size: .8125rem; color: var(--color-fg); }
 .lab-status { display: flex; min-height: 1.875rem; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .lab-stage-bg { background: radial-gradient(120% 90% at 50% 30%, #fbfcfe 0%, #e4eaf2 62%, #cfd8e5 100%); }
-.lab-stage { position: sticky; top: 3.75rem; z-index: 10; height: 46dvh; min-height: 18rem; overflow: hidden; border-radius: 1rem; border: 1px solid var(--color-edge); background: #e4eaf2; }
+.lab-stage { position: sticky; top: 0; z-index: 10; height: 50dvh; min-height: 18rem; overflow: hidden; border-radius: 1rem; border: 1px solid var(--color-edge); background: #e4eaf2; }
 .lab-flow { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; }
 .lab-main-col, .lab-side { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
-.lab[data-full] .lab-stage { top: 0; }
 
 .guided { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .guided-stage { position: relative; flex: 1; min-height: 0; outline: none; }
 .guided-tools { display: flex; align-items: center; justify-content: center; gap: .125rem; padding: .25rem; background: var(--color-card); border-block: 1px solid var(--color-edge); }
-.guided-side { max-height: 38%; overflow-y: auto; background: var(--color-card); padding: .75rem 1rem 1rem; }
+.guided-side { max-height: 36%; overflow-y: auto; background: var(--color-card); padding: .75rem 1rem 1rem; }
 
+@media (min-width: 40rem) and (max-width: 79.99rem) { .guided-side { max-height: 30%; } }
 @media (min-width: 64rem) {
   .lab-main { padding: .75rem; }
   .lab { border-radius: 1rem; border: 1px solid var(--color-edge); overflow: clip; }
   .lab[data-full] { border-radius: 0; border: 0; }
   .lab-head { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 3rem; }
   .lab-meta { grid-column: auto; order: 0; padding: 0 .5rem; overflow: visible; }
-  .lab-stage { top: 0; }
 }
 @media (min-width: 80rem) {
   .lab-viewport, .lab-viewport:has(.lab:not([data-flow])) { height: max(100dvh, 36rem); }

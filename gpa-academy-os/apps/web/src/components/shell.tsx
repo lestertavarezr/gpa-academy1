@@ -40,14 +40,14 @@ function NavList({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
   const { user } = useAuth();
   const staff = user?.role === 'instructor' || user?.role === 'admin';
   return (
-    <nav aria-label="Navegación principal" className={`flex flex-col ${rail ? 'gap-1' : 'gap-4'}`}>
+    <nav aria-label="Navegación principal" className={`flex flex-col ${rail ? 'gap-1' : 'gap-4 short:gap-1'}`}>
       {NAV.map(({ group, items }, i) => (
         <div key={group ?? 'inicio'} className={rail && i > 0 ? 'border-t border-edge pt-1' : ''}>
-          {group && !rail && <div className="mb-1 px-3 text-xs font-medium text-fg-3">{group}</div>}
+          {group && !rail && <div className="short:hidden mb-1 px-3 text-xs font-medium text-fg-3">{group}</div>}
           <div className="flex flex-col gap-0.5">
             {items.filter((n) => !n.staff || staff).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} aria-label={rail ? n.label : undefined} title={rail ? n.label : undefined}
-                className={({ isActive }) => `relative flex min-h-11 items-center gap-3 rounded-lg text-sm transition-colors ${rail ? 'w-11 justify-center' : 'px-3'} ${isActive ? 'bg-cyan/14 font-medium text-fg before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-full before:bg-cyan' : 'text-fg-2 hover:bg-fg/5 hover:text-fg'}`}>
+                className={({ isActive }) => `relative flex min-h-11 short:lg:min-h-9 items-center gap-3 rounded-lg text-sm transition-colors ${rail ? 'w-11 justify-center' : 'px-3'} ${isActive ? 'bg-cyan/14 font-medium text-fg before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-full before:bg-cyan' : 'text-fg-2 hover:bg-fg/5 hover:text-fg'}`}>
                 <Icon name={n.icon} className="text-accent" />
                 {!rail && <span className="flex-1">{n.label}</span>}
               </NavLink>
@@ -62,7 +62,7 @@ function NavList({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
 /** El modo demostración se anuncia siempre, en una línea; el texto completo está a un toque. */
 function DemoBar() {
   return (
-    <details role="note" data-testid="aviso-demo" className="group border-b border-gold/30 bg-[#1a2138] text-xs text-fg-2">
+    <details role="note" data-testid="aviso-demo" className="group border-b border-gold/30 bg-notice text-xs text-fg-2">
       <summary className="flex min-h-8 cursor-pointer list-none items-center justify-center gap-2 px-4 pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
         <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden /><b className="font-medium text-warn">Modo demostración</b><span className="hidden sm:inline">Los datos se pierden al recargar la página</span>
         <span className="flex items-center text-fg-2 underline underline-offset-4">Detalles<Icon name="abajo" size={14} className="transition-transform group-open:rotate-180" /></span>
@@ -86,7 +86,7 @@ export function Shell() {
 
   return (
     <div className="flex min-h-full">
-      <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-5 border-r border-edge bg-[#0a1a35] lg:flex ${rail ? 'w-[4.25rem] items-center px-3 py-4' : 'w-68 p-4'}`} aria-label="Menú lateral">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-5 border-r border-edge bg-rail lg:flex ${rail ? 'w-[4.25rem] items-center px-3 py-4' : 'w-68 p-4 short:gap-3 short:py-3'}`} aria-label="Menú lateral">
         {rail ? <LogoMark size={36} /> : <Logo />}
         {labRoute && <IconButton icon="menu" label={rail ? 'Desplegar el menú' : 'Plegar el menú'} aria-expanded={!rail} onClick={() => setWide((v) => !v)} className={rail ? '' : 'absolute right-3 top-4'} />}
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden"><NavList rail={rail} /></div>
@@ -94,7 +94,8 @@ export function Shell() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className={labRoute ? 'lab-viewport' : ''}>
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-edge bg-[#0a1a35] px-4 py-2 lg:hidden">
+          {/* Dentro de un laboratorio el teléfono cede esta franja al modelo: la cabecera del laboratorio ya tiene «Volver». */}
+          <header className={`sticky top-0 z-30 items-center justify-between gap-3 border-b border-edge bg-rail px-4 py-2 lg:hidden ${labRoute ? 'hidden' : 'flex'}`}>
             <Logo />
             <Button variant="ghost" size="sm" aria-expanded={open} aria-controls="menu-movil" onClick={() => setOpen((o) => !o)}><Icon name={open ? 'cerrar' : 'menu'} size={18} />{open ? 'Cerrar' : 'Menú'}</Button>
           </header>
@@ -120,13 +121,13 @@ function UserBox({ rail, onLogout }: { rail?: boolean; onLogout: () => void }) {
   const avatar = <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan/15 text-sm font-semibold text-accent" title={`${user.name} · ${ROLE_LABEL[user.role]}`}>{initials}</span>;
   if (rail) return <div className="flex flex-col items-center gap-2">{avatar}<IconButton icon="salir" label="Cerrar sesión" onClick={onLogout} /></div>;
   return (
-    <div className="border-t border-edge pt-4 text-sm">
+    <div className="border-t border-edge pt-4 text-sm short:pt-3">
       <div className="flex items-center gap-3">
         {avatar}
         <div className="min-w-0 flex-1"><div className="truncate font-medium text-fg">{user.name}</div><div className="truncate text-xs text-fg-3">{user.email}</div></div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2"><Badge tone="cyan">{ROLE_LABEL[user.role]}</Badge>{user.isExample && <Badge tone="gold">Cuenta de ejemplo</Badge>}</div>
-      <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={onLogout}><Icon name="salir" size={18} />Cerrar sesión</Button>
+      <div className="mt-3 flex flex-wrap items-center gap-2 short:mt-2"><Badge tone="cyan">{ROLE_LABEL[user.role]}</Badge>{user.isExample && <Badge tone="gold">Cuenta de ejemplo</Badge>}</div>
+      <Button variant="ghost" size="sm" className="mt-3 w-full short:mt-2" onClick={onLogout}><Icon name="salir" size={18} />Cerrar sesión</Button>
     </div>
   );
 }

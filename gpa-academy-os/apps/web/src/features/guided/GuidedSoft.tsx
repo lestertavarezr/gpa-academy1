@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { applyTransform, bedPolys, closingHull, deg, dist, fromWorld, polyLength, polyUpTo, sampleSurface, toWorld, type Transform, type Vec2 } from '@gpa/shared';
 import type { HeadData } from './head';
-import { centroidOf, Chip, drape, EPS, grow, LIFT_H, makeGround, anchorOf, smooth, THK, type Ground, type GuidedSceneProps, type GuidedView } from './GuidedScene';
+import { centroidOf, Chip, drape, EPS, LIFT_H, SHADOW, shadowOf, makeGround, anchorOf, smooth, THK, type Ground, type GuidedSceneProps, type GuidedView } from './GuidedScene';
 import { tessellate, type Tess } from './tissue';
 import { SoftRenderer, vertexNormals, type SoftMesh, type TexData, type V3 } from './soft3d';
 import { attachGestures, demoInstrument } from './gestures';
@@ -219,7 +219,7 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       if ((k > 0 || lift > 0.001) && closeT <= 0) for (const poly of bedPolys(design, k)) beds.push(patch(g, head, skin, poly, undefined, 0, 0, 'bed', [116, 18, 31]));
       if (closeT > 0 && closeT < 0.999 && p.donor) beds.push(patch(g, head, skin, closingHull(p.donor, closeT), undefined, 0, 0, 'bed', [116, 18, 31]));
       for (const b of beds) r.draw(b.top);
-      if (lift > 0.02 && k < 0.9) for (const pc of pieces) r.draw(patch(g, head, skin, growMemo(pc.poly), pc.transform, k, 0, 'ghost', [26, 11, 11], 0.26 * lift * (1 - smooth(0.6, 0.9, k))).top);
+      if (lift > 0.02 && k < 0.9) for (const pc of pieces) for (const f of SHADOW) r.draw(patch(g, head, skin, shadowOf(pc.poly, f), pc.transform, k, 0, 'ghost', [26, 11, 11], 0.1 * lift * (1 - smooth(0.6, 0.9, k))).top);
       const flaps: Patch3[] = [];
       if (!(showPlan && stage < 2)) for (const pc of pieces) flaps.push(patch(g, head, skin, pc.poly, pc.transform, k, lift, 'skin', [255, 255, 255]));
       for (const f of flaps) { r.draw(f.top); if (f.skirt) r.draw(f.skirt); }
@@ -299,7 +299,6 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
       ctx.restore();
     }
   };
-  const growMemo = (poly: Vec2[]) => { let v = growCache.get(poly); if (!v) { v = grow(poly, 1.14); growCache.set(poly, v); } return v; };
 
   const raf = useRef(0);
   useEffect(() => {
@@ -344,5 +343,4 @@ export function GuidedSoft(p: GuidedSceneProps & { onFail: (msg: string) => void
   );
 }
 
-const growCache = new WeakMap<Vec2[], Vec2[]>();
 export type { GuidedView };

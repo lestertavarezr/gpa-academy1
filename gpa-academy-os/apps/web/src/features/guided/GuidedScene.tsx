@@ -145,6 +145,15 @@ export function grow(poly: Vec2[], f: number): Vec2[] {
   return poly.map((q) => ({ x: c.x + (q.x - c.x) * f, y: c.y + (q.y - c.y) * f }));
 }
 
+/** Capas de la sombra (escala respecto al colgajo) y sus polígonos, guardados para no recalcularlos en cada fotograma. */
+export const SHADOW = [1.03, 1.08, 1.14] as const;
+const shadowCache = new WeakMap<Vec2[], Map<number, Vec2[]>>();
+export function shadowOf(poly: Vec2[], f: number): Vec2[] {
+  let m = shadowCache.get(poly); if (!m) { m = new Map(); shadowCache.set(poly, m); }
+  let v = m.get(f); if (!v) { v = grow(poly, f); m.set(f, v); }
+  return v;
+}
+
 export const centroidOf = (poly: Vec2[]): Vec2 => poly.reduce((a, q) => ({ x: a.x + q.x / poly.length, y: a.y + q.y / poly.length }), { x: 0, y: 0 });
 
 export function anchorOf(poly: Vec2[], t: Transform): Vec2 {
@@ -370,7 +379,8 @@ function GuidedWorld(p: GuidedSceneProps) {
           <Line points={drape(g, [p.donor.a, p.donor.b], 0.014, 0.6)} color="#6d0a18" lineWidth={3.2} />
         </group>
       )}
-      {lift > 0.02 && k < 0.9 && pieces.map((pc) => <Patch key={`s${pc.id}`} g={g} head={head} poly={grow(pc.poly, 1.14)} t={pc.transform} k={k} lift={0} kind="ghost" color="#1a0b0b" opacity={0.26 * lift * (1 - smooth(0.6, 0.9, k))} />)}
+      {/* Sombra del colgajo levantado: tres capas para que el borde se difumine. */}
+      {lift > 0.02 && k < 0.9 && pieces.flatMap((pc) => SHADOW.map((f) => <Patch key={`s${pc.id}${f}`} g={g} head={head} poly={shadowOf(pc.poly, f)} t={pc.transform} k={k} lift={0} kind="ghost" color="#1a0b0b" opacity={0.1 * lift * (1 - smooth(0.6, 0.9, k))} />))}
       {!(showPlan && stage < 2) && pieces.map((pc) => <Patch key={pc.id} g={g} head={head} poly={pc.poly} t={pc.transform} k={k} lift={lift} kind="skin" />)}
 
       {/* Referencias fijas */}

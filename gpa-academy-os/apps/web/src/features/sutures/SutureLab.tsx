@@ -4,7 +4,7 @@ import { PathNext } from '../../pages/PathPage';
 import { Icon } from '../../components/icons';
 import { LabFrame, type LabHeader } from '../../components/labframe';
 import { Badge, Button, Notice, Panel, Segmented } from '../../components/ui';
-import { ActionBar, MeasuresStrip, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
+import { ActionBar, showResult, MeasuresStrip, ModeBar, PlayBar, QualitySelect, ResultCard, SIM_DISCLAIMER, StepList, ViewToggle, type QualityChoice } from '../../components/lab';
 import { SceneBoundary, Stage, webglAvailable } from '../scene/Stage';
 import { useSutureLab } from './useSutureLab';
 import { useSutureDemo } from './useSutureDemo';
@@ -40,7 +40,7 @@ export function SutureLab({ id, head, initialMode, initialView = '3d' }: { id: s
   const now = sim.preview.steps.find((x) => !x.done)?.id;
   const v = (step: string) => (now === step ? 'primary' : 'ghost') as 'primary' | 'ghost';
   const result = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (saved) result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [saved]);
+  useEffect(() => { if (saved) showResult(result.current); }, [saved]);
 
   return (
     <LabFrame head={head} flow label={`Laboratorio de sutura: ${head.p.name}`} soft={!useWebgl && activeView === '3d' ? { detail: stageFailed ? 'La escena acelerada falló y se usa esta vista.' : null } : null}>

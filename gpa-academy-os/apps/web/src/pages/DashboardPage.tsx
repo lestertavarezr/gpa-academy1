@@ -7,8 +7,8 @@ import { LIBRARY_COUNTS } from '@gpa/shared';
 import { usePathProgress } from './PathPage';
 import { MODE_NAME, type Analytics } from '../lib/types';
 
-const axis = { stroke: '#7d93b8', fontSize: 11 };
-const tip = { contentStyle: { background: '#0b1e3d', border: '1px solid rgba(120,190,255,.25)', borderRadius: 10, color: '#e7eefb' }, labelStyle: { color: '#5be3ee' } };
+const axis = { stroke: 'var(--color-chart-axis)', fontSize: 12 };
+const tip = { contentStyle: { background: 'var(--color-card)', border: '1px solid rgba(120,190,255,.25)', borderRadius: 10, color: 'var(--color-fg)' }, labelStyle: { color: 'var(--color-accent)' } };
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -35,10 +35,10 @@ export function DashboardPage() {
               {a.series.length < 2 ? <p className="py-10 text-center text-sm text-fg-3">Completa al menos dos intentos en el <Link className="text-accent underline" to="/app/laboratorio">laboratorio</Link> para ver tu evolución.</p> : (
                 <div className="h-64" role="img" aria-label="Gráfico de puntaje por intento">
                   <ResponsiveContainer><AreaChart data={a.series.map((s, i) => ({ n: i + 1, score: s.score, name: s.procedureId }))}>
-                    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00c2d1" stopOpacity={0.55} /><stop offset="100%" stopColor="#00c2d1" stopOpacity={0} /></linearGradient></defs>
+                    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-cyan)" stopOpacity={0.55} /><stop offset="100%" stopColor="var(--color-cyan)" stopOpacity={0} /></linearGradient></defs>
                     <CartesianGrid stroke="rgba(120,190,255,.12)" vertical={false} /><XAxis dataKey="n" {...axis} /><YAxis domain={[0, 100]} {...axis} />
                     <Tooltip {...tip} formatter={(v: number) => [fmtScore(v), 'Puntaje']} labelFormatter={(n) => `Intento ${n}`} />
-                    <Area type="monotone" dataKey="score" stroke="#00c2d1" strokeWidth={2.5} fill="url(#g)" />
+                    <Area type="monotone" dataKey="score" stroke="var(--color-cyan)" strokeWidth={2.5} fill="url(#g)" />
                   </AreaChart></ResponsiveContainer>
                 </div>
               )}
@@ -56,7 +56,7 @@ export function DashboardPage() {
               <div className="h-52" role="img" aria-label="Puntaje medio por modo">
                 <ResponsiveContainer><BarChart data={Object.entries(a.byMode).map(([k, v]) => ({ modo: MODE_NAME[k], score: v.avgScore ?? 0, intentos: v.attempts }))}>
                   <CartesianGrid stroke="rgba(120,190,255,.12)" vertical={false} /><XAxis dataKey="modo" {...axis} /><YAxis domain={[0, 100]} {...axis} />
-                  <Tooltip {...tip} cursor={{ fill: 'rgba(255,255,255,.04)' }} /><RBar dataKey="score" name="Puntaje medio" fill="#c9a227" radius={[6, 6, 0, 0]} />
+                  <Tooltip {...tip} cursor={{ fill: 'rgba(255,255,255,.04)' }} /><RBar dataKey="score" name="Puntaje medio" fill="var(--color-gold)" radius={[6, 6, 0, 0]} />
                 </BarChart></ResponsiveContainer>
               </div>
             </Panel>

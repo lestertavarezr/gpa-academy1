@@ -1,6 +1,6 @@
 # Estado
 
-Última verificación: `npm run typecheck`, `npm test` (219 pruebas) y `npm run build` limpios; Playwright 31/31 (`npm run test:e2e`) contra la app corriendo con PostgreSQL 16 real, incluida la prueba de solapamiento de la tarjeta de puntaje a 1440×900. El CI también las ejecuta con un PostgreSQL 16 de servicio.
+Última verificación: `npm run typecheck`, `npm test` (219 pruebas) y `npm run build` limpios; Playwright 36/36 (`npm run test:e2e`) contra la app corriendo con PostgreSQL 16 real, incluida la prueba de solapamiento de la tarjeta de puntaje a 1440×900. El CI también las ejecuta con un PostgreSQL 16 de servicio.
 
 ## Hecho
 
