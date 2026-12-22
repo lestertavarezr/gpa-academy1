@@ -116,9 +116,10 @@ export function demoRequest(path: string, method: string, body: unknown): DemoRe
     return ok({ attempts: rows.map(toApi) });
   }
   if (p === '/api/me/path-progress') {
+    // Igual que el servidor: los intentos de ejemplo se ven en el panel, pero no cuentan para la ruta.
     const mine = attempts.filter((a) => a.userId === me.id && a.status === 'completado' && a.score !== null);
     const best = new Map<string, number>();
-    for (const a of mine) { const k = `${a.procedureId}|${a.mode}`; best.set(k, Math.max(best.get(k) ?? 0, a.score!)); }
+    for (const a of mine.filter((x) => !x.isExample)) { const k = `${a.procedureId}|${a.mode}`; best.set(k, Math.max(best.get(k) ?? 0, a.score!)); }
     return ok({ attempts: [...best].map(([k, score]) => { const [procedureId, mode] = k.split('|'); return { procedureId, mode, status: 'completado', score, isExample: false }; }), exampleCompleted: mine.filter((x) => x.isExample).length });
   }
   if (p === '/api/me/analytics') return ok({ analytics: computeAnalytics(attempts.filter((a) => a.userId === me.id), moduleOf) });

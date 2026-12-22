@@ -15,7 +15,7 @@ function Card({ p, to }: { p: ProcedureCard; to: string }) {
       <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
         <Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge>
       </div>
-      <div className="flex items-center justify-between text-xs text-slate-400"><span className="truncate">{p.specialty}</span><span title="Material de práctica educativa supervisada. Rev. experto: pendiente de aprobación."><Badge tone="muted">Práctica supervisada</Badge></span></div>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-400"><span>{p.specialty}</span><Badge tone="gold">{p.revisionExperto === 'pendiente' ? 'Revisión pendiente' : `Revisión: ${p.revisionExperto}`}</Badge></div>
     </Link>
   );
 }
