@@ -163,9 +163,9 @@ test.describe('práctica guiada sobre la cabeza', () => {
     await abrir(page, 'z-plastia');
     await page.getByTestId('lab-clasico').click();
     await expect(page).toHaveURL(/lab=clasico/);
-    await expect(page.getByTestId('consigna')).toBeVisible();
+    await expect(page.getByTestId('consigna')).toBeVisible({ timeout: 30_000 }); // sin GPU, montar la otra escena 3D bloquea unos segundos
     await page.getByTestId('lab-guiado').click();
-    await expect(page.getByTestId('escenario-guiado')).toBeVisible();
+    await expect(page.getByTestId('escenario-guiado')).toBeVisible({ timeout: 30_000 });
   });
 
   test('sin WebGL (vista plana 2D) el recorrido de la rotación se hace igual con gestos de ratón', async ({ page }) => {
