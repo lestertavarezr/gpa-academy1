@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { deg, PHASE_LABEL, TOOL_LABEL, type GuidedPhase, type GuidedTool } from '@gpa/shared';
+import { Icon, type IconName } from '../../components/icons';
+import { LabFrame, type LabHeader } from '../../components/labframe';
+import { Button, Segmented } from '../../components/ui';
 import { SceneBoundary, webglAvailable } from '../scene/Stage';
 import { GuidedStage } from './GuidedScene';
 import { GuidedPlane } from './GuidedPlane';
@@ -9,11 +11,20 @@ import { useGuided } from './useGuided';
 
 const PHASES: GuidedPhase[] = ['plan', 'incision', 'transposicion', 'cierre'];
 const TOOLS: GuidedTool[] = ['explore', 'scalpel', 'forceps', 'suture'];
-const INK = '#1f2428';
+const TOOL_ICON: Record<GuidedTool, IconName> = { explore: 'explorar', scalpel: 'bisturi', forceps: 'pinzas', suture: 'sutura' };
 
-const btn = 'rounded-md border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+/** Botón de la barra de instrumentos: icono y nombre. `locked` explica por qué no está disponible en lugar de quedarse mudo. */
+function ToolButton({ icon, label, active, locked, onClick, testid }: { icon: IconName; label: string; active?: boolean; locked?: string | null; onClick: () => void; testid: string }) {
+  return (
+    <button data-testid={testid} aria-pressed={active} aria-disabled={locked ? true : undefined} title={locked ?? label} aria-label={locked ? `${label}. ${locked}` : label} onClick={onClick}
+      className={`relative flex min-h-13 w-16 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition-colors ${active ? 'bg-action text-on-action' : locked ? 'cursor-not-allowed text-fg-3' : 'text-fg hover:bg-fg/8'}`}>
+      <Icon name={icon} size={22} />{label}
+      {locked && <span className="absolute right-1.5 top-1 rounded-full bg-card" aria-hidden><Icon name="candado" size={12} /></span>}
+    </button>
+  );
+}
 
-export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void }) {
+export function GuidedLab({ id, head, onClassic }: { id: string; head: LabHeader; onClassic: () => void }) {
   const webgl = webglAvailable();
   const [failed, setFailed] = useState<string | null>(null);        // falló la escena WebGL
   const [softFailed, setSoftFailed] = useState<string | null>(null); // falló la vista 3D por software
@@ -25,6 +36,10 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
   const { step, def, design } = g;
   const wrap = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState(false);
+  const [why, setWhy] = useState<string | null>(null); // motivo por el que un instrumento está bloqueado (visible también en táctil)
+  const sheet = useRef<HTMLElement>(null);
+  useEffect(() => { sheet.current?.scrollTo({ top: 0 }); }, [g.idx, g.demoDone]); // cada paso se lee desde su título
+  useEffect(() => { if (!why) return; const t = setTimeout(() => setWhy(null), 3200); return () => clearTimeout(t); }, [why]);
   useEffect(() => { const up = () => setPressed(false); window.addEventListener('pointerup', up); return () => window.removeEventListener('pointerup', up); }, []);
 
   if (!step || !design) return <p className="p-6 text-sm text-slate-300">Esta técnica no tiene diseño de referencia para la práctica guiada. <button className="underline" onClick={onClassic}>Abrir el laboratorio clásico</button>.</p>;
@@ -48,28 +63,22 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
     else if (e.key === 'Enter') { e.preventDefault(); if (step.kind === 'suturar') g.placeNext(); else if (step.button && step.kind !== 'control') g.next(); }
   };
 
-  return (
-    <section className="overflow-hidden rounded-2xl border border-[#d9dddc] bg-[#f6f6f4] shadow-xl" style={{ color: INK }} data-testid="guiado" aria-label="Práctica guiada">
-      {/* Barra de instrumentos */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfe2e0] bg-[#f4f4f2] px-4 py-2.5">
-        <span className="text-sm text-[#5b666b]">{def.title}</span>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Instrumentos">
-          {TOOLS.map((t) => {
-            const enabled = !g.demo && (t === 'explore' || step.tool === t);
-            const active = g.tool === t;
-            return <button key={t} data-testid={`herramienta-${t}`} aria-pressed={active} disabled={!enabled} onClick={() => g.setFreeLook(t === 'explore' && step.tool !== 'explore' ? !g.freeLook : false)} className={`${btn} ${active ? 'border-[#9aa3a7] bg-white font-medium shadow-sm' : 'border-transparent bg-transparent text-[#4a555a] hover:bg-white/70'}`}>{TOOL_LABEL[t]}</button>;
-          })}
-          <span className="mx-1 h-5 w-px bg-[#d4d8d6]" />
-          <button className={`${btn} border-transparent hover:bg-white/70`} onClick={g.undo} disabled={!g.canUndo || g.demo} data-testid="guiado-deshacer">Deshacer</button>
-          <button className={`${btn} border-transparent hover:bg-white/70`} onClick={g.restart} data-testid="guiado-reiniciar">Reiniciar</button>
-        </div>
-      </div>
+  const tool = (t: GuidedTool) => {
+    const enabled = !g.demo && (t === 'explore' || step.tool === t);
+    const usedIn = g.steps.find((x) => x.tool === t && x.kind !== 'caso' && x.kind !== 'plan');
+    const locked = enabled ? null : g.demo ? 'Se libera al terminar u omitir la demostración.' : usedIn ? `Se usa en el paso «${usedIn.title}».` : 'No se usa en esta técnica.';
+    return <ToolButton key={t} testid={`herramienta-${t}`} icon={TOOL_ICON[t]} label={TOOL_LABEL[t]} active={g.tool === t} locked={locked}
+      onClick={() => { if (locked) { setWhy(`${TOOL_LABEL[t]}: ${locked}`); return; } setWhy(null); g.setFreeLook(t === 'explore' && step.tool !== 'explore' ? !g.freeLook : false); }} />;
+  };
+  const last = g.steps.length;
 
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_25rem]">
+  return (
+    <LabFrame head={head} testid="guiado" label={`Práctica guiada: ${def.title}`} soft={use3d && !useWebgl ? { detail: failed } : null}>
+      <div className="guided">
         {/* Visor */}
         <div
           ref={wrap}
-          className="relative h-[62vh] min-h-[26rem] bg-[#e9ebe8] outline-none focus-visible:ring-2 focus-visible:ring-[#1f2a33] xl:h-[calc(100vh-15rem)] xl:min-h-[32rem]"
+          className="guided-stage lab-stage-bg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action"
           tabIndex={0} role="application" onKeyDown={onKey} onPointerDown={() => { setPressed(true); wrap.current?.focus({ preventScroll: true }); }}
           aria-label={`Modelo de cabeza para practicar ${def.title}. Mantén pulsado y arrastra para cortar, levantar y mover el colgajo. Teclado: flechas para avanzar o retroceder el gesto, Enter para colocar el siguiente punto.`}
           data-testid="escenario-guiado" data-paso={step.id} data-pulsado={pressed ? '1' : '0'}
@@ -83,127 +92,132 @@ export function GuidedLab({ id, onClassic }: { id: string; onClassic: () => void
               <GuidedStage head={g.head} def={def} design={design} marks={g.marks} kind={step.kind} planStage={planStage} tool={g.tool} guides={g.guides} trace={g.trace} lift={g.lift} k={g.k} stitches={g.stitches} targets={g.targets} view={g.view} viewNonce={g.viewNonce} onTrace={g.setTrace} onLift={g.setLift} onMove={g.setK} onStitch={g.stitch} donor={g.donor} closure={g.closure} onClose={g.setClosure} demo={g.demo} />
             </SceneBoundary>
           ) : (
-            <div className="absolute inset-0 grid place-items-center text-sm text-[#5b666b]" role="status">
-              {g.headError ? <div className="text-center"><p>No se pudo cargar el modelo de cabeza.</p><button className={`${btn} mt-2 bg-white`} onClick={g.retry}>Reintentar</button></div> : 'Cargando el modelo de cabeza…'}
+            <div className="absolute inset-0 grid place-items-center text-sm text-fg-2" role="status">
+              {g.headError ? <div className="text-center"><p>No se pudo cargar el modelo de cabeza.</p><Button size="sm" variant="ghost" className="mt-2" onClick={g.retry}>Reintentar</Button></div> : 'Cargando el modelo de cabeza…'}
             </div>
           )}
-          <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
-          {use3d && <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Cámara">
-            {(['work', 'oblique'] as const).map((v) => <button key={v} aria-pressed={g.view === v} data-testid={`vista-${v}`} onClick={() => g.setView(v)} className={`px-3 py-1.5 ${g.view === v ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{v === 'work' ? 'Vista de trabajo' : 'Oblicua'}</button>)}
-          </div>}
-          <div className="flex overflow-hidden rounded-md border border-[#c8cdca] bg-[#fafbf9]/90 text-sm backdrop-blur" role="group" aria-label="Tipo de vista">
-            {([false, true] as const).map((pl) => <button key={String(pl)} aria-pressed={plano === pl} data-testid={pl ? 'vista-plano' : 'vista-3d'} onClick={() => setPlano(pl)} className={`px-3 py-1.5 ${plano === pl ? 'bg-white font-medium' : 'text-[#4a555a] hover:bg-white/70'}`}>{pl ? 'Plano 2D' : '3D'}</button>)}
+          {/* Controles de vista: una sola fila arriba, fuera de la zona de trabajo */}
+          <div className="absolute inset-x-2 top-2 flex flex-wrap items-center justify-end gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            {use3d && <Segmented size="sm" label="Cámara" className="!bg-card/95 shadow-sm" value={g.view} onChange={g.setView} items={[{ id: 'work', label: 'Trabajo', testid: 'vista-work', title: 'Vista de trabajo' }, { id: 'oblique', label: 'Oblicua', testid: 'vista-oblique' }]} />}
+            <Segmented size="sm" label="Tipo de vista" className="!bg-card/95 shadow-sm" value={plano ? 'plano' : '3d'} onChange={(v) => setPlano(v === 'plano')} items={[{ id: '3d', label: '3D', testid: 'vista-3d' }, { id: 'plano', label: '2D', testid: 'vista-plano', title: 'Plano 2D' }]} />
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-edge bg-card/95 px-3 text-[13px] font-medium text-fg-2 shadow-sm"><input type="checkbox" className="h-4 w-4" checked={g.guides} onChange={(e) => g.setGuides(e.target.checked)} data-testid="guias" />Guías</label>
           </div>
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-start gap-2" role="status">
+            {softFailed && use3d === false && !plano && <p className="lab-pill pointer-events-auto" data-testid="aviso-sin-webgl">No se pudo dibujar la vista 3D: usas la vista plana. <details><summary className="cursor-pointer py-1">Detalle técnico</summary><code className="break-words text-xs">{softFailed}</code></details></p>}
+            {why && <p className="lab-pill font-medium" data-testid="motivo-bloqueo">{why}</p>}
+            {g.freeLook && use3d && <p className="lab-pill">Explorando: arrastra para girar, rueda para acercar</p>}
           </div>
-          <label className="absolute bottom-4 right-4 flex cursor-pointer items-center gap-2 rounded-md bg-white/90 px-3 py-2 text-sm shadow-sm"><input type="checkbox" checked={g.guides} onChange={(e) => g.setGuides(e.target.checked)} data-testid="guias" /> Guías</label>
-          {step.kind === 'plan' && !g.demo && (
-            <div className="absolute bottom-4 left-4 w-48 rounded-md border border-[#c8cdca] bg-white/90 p-2.5 shadow-sm">
-              <p className="mb-2 text-xs text-[#505d65]">Plan de referencia · {(step.planStage ?? 0) + 1} / 3</p>
-              <div className="flex gap-1.5"><button className={`${btn} flex-1 bg-white py-1 text-xs`} onClick={g.back} data-testid="plan-atras">Atrás</button><button className={`${btn} flex-1 border-[#293d4b] bg-[#293d4b] py-1 text-xs text-white`} onClick={g.next} data-testid="plan-siguiente">Siguiente</button></div>
-            </div>
-          )}
-          {use3d && !useWebgl && <p className="absolute left-4 top-4 max-w-[55%] rounded-md border border-[#cfd8d2] bg-white/90 px-3 py-1.5 text-[11px] leading-snug text-[#46525a]" role="status" data-testid="aviso-3d-software">Vista 3D por software: tu navegador no tiene WebGL, así que se dibuja sin aceleración (puede ir algo más lenta).{failed && <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{failed}</code></details>}</p>}
-          {(softFailed || (!webgl && plano)) && <p className="absolute left-4 top-4 max-w-[60%] rounded-md border border-[#e0c97a] bg-[#fff8e0] px-3 py-2 text-xs leading-snug text-[#6b5410]" role="status" data-testid="aviso-sin-webgl">{softFailed ? <>No se pudo dibujar la vista 3D: usas la vista plana. <details className="mt-1"><summary className="cursor-pointer">Detalle técnico</summary><code className="break-words">{softFailed}</code></details></> : 'Vista plana: las mismas acciones, sin la cabeza 3D.'}</p>}
-          {g.freeLook && use3d && <p className="pointer-events-none absolute left-4 top-4 rounded-md bg-[#1f2a33] px-3 py-1.5 text-xs text-white">Explorando: arrastra para girar · rueda para acercar</p>}
         </div>
 
-        {/* Panel guiado */}
-        <aside className="border-l border-[#dfe2e0] bg-[#fbfbfa] p-5 xl:max-h-[calc(100vh-15rem)] xl:overflow-y-auto" aria-label="Guía de la práctica">
-          <div className="mb-3 flex items-center justify-between text-sm text-[#5b666b]"><span>Práctica guiada</span><span data-testid="contador-paso">{String(g.idx + 1).padStart(2, '0')} / {String(g.steps.length).padStart(2, '0')}</span></div>
-          <ol className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Fases">
-            {PHASES.map((ph, i) => <li key={ph} data-fase={ph} aria-current={i === phaseIdx ? 'step' : undefined} className={`border-t-2 pt-1.5 text-xs ${i === phaseIdx ? 'border-[#1f2428] font-medium text-[#1f2428]' : i < phaseIdx ? 'border-[#8a949a] text-[#5b666b]' : 'border-[#d4d8d6] text-[#8a949a]'}`}>{PHASE_LABEL[ph]}</li>)}
-          </ol>
+        {/* Instrumentos */}
+        <div className="guided-tools" role="toolbar" aria-label="Instrumentos">
+          {TOOLS.map(tool)}
+          <span className="mx-1 h-8 w-px bg-edge xl:mx-0 xl:my-1 xl:h-px xl:w-10" aria-hidden />
+          <button className="flex min-h-13 w-13 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium text-fg-2 hover:bg-fg/8 disabled:opacity-45 xl:w-16" onClick={g.undo} disabled={!g.canUndo || g.demo} data-testid="guiado-deshacer"><Icon name="deshacer" size={22} />Deshacer</button>
+          <button className="flex min-h-13 w-13 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium text-fg-2 hover:bg-fg/8 xl:w-16" onClick={g.restart} data-testid="guiado-reiniciar"><Icon name="reiniciar" size={22} />Reiniciar</button>
+        </div>
+
+        {/* Panel guiado (hoja inferior en móvil y tablet) */}
+        <aside ref={sheet} className="guided-side" aria-label="Guía de la práctica">
+          <div className="mb-3 flex items-end gap-3">
+            <ol className="grid flex-1 grid-cols-[.8fr_1fr_1.55fr_.8fr] gap-2" aria-label="Fases">
+              {PHASES.map((ph, i) => (
+                <li key={ph} data-fase={ph} aria-current={i === phaseIdx ? 'step' : undefined} className={`text-xs ${i === phaseIdx ? 'font-semibold text-fg' : 'text-fg-3'}`}>
+                  <span className="mb-1 flex gap-0.5" aria-hidden>{g.steps.map((x, n) => x.phase === ph ? <span key={x.id} className={`h-1.5 flex-1 rounded-full ${n < g.idx || g.finished ? 'bg-action' : n === g.idx ? 'bg-cyan' : 'bg-fg/15'}`} /> : null)}</span>
+                  {PHASE_LABEL[ph]}
+                </li>
+              ))}
+            </ol>
+            <span className="font-data text-[13px] text-fg-2" data-testid="contador-paso">{String(g.idx + 1).padStart(2, '0')} / {String(last).padStart(2, '0')}</span>
+          </div>
 
           {g.demo && (
-            <div className="mb-4 rounded-md border border-[#cdd6dc] bg-[#eef3f6] p-3" data-testid="demo-banner">
-              <p className="flex items-center gap-2 text-sm font-semibold"><span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#2a7f62]" />Demostración automática</p>
-              <p className="mt-0.5 text-[13px] text-[#46525a]">Mira cómo se hace la técnica completa. Después la haces tú.</p>
+            <div className="mb-4 rounded-xl bg-cyan/12 p-3" data-testid="demo-banner">
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />Demostración automática</p>
+              <p className="mt-0.5 text-[13px] text-fg-2">Mira cómo se hace la técnica completa. Después la haces tú.</p>
               {!g.demoDone ? (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <button className={`${btn} bg-white py-1 text-xs`} onClick={() => g.setPaused(!g.paused)} data-testid="demo-pausa" aria-pressed={g.paused}>{g.paused ? 'Reanudar' : 'Pausa'}</button>
-                  {[0.5, 1, 2].map((v) => <button key={v} className={`${btn} py-1 text-xs ${g.speed === v ? 'border-[#1f2428] bg-[#1f2428] text-white' : 'bg-white'}`} onClick={() => g.setSpeed(v)} data-testid={`demo-vel-${v}`} aria-pressed={g.speed === v}>{String(v).replace('.', ',')}×</button>)}
-                  <button className={`${btn} ml-auto border-transparent py-1 text-xs underline`} onClick={g.startPractice} data-testid="demo-omitir">Omitir y practicar</button>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="ghost" className="!bg-card" onClick={() => g.setPaused(!g.paused)} data-testid="demo-pausa" aria-pressed={g.paused}>{g.paused ? 'Reanudar' : 'Pausa'}</Button>
+                  <Segmented size="sm" label="Velocidad" className="!bg-card" value={String(g.speed)} onChange={(v) => g.setSpeed(+v)} items={[0.5, 1, 2].map((v) => ({ id: String(v), label: `${String(v).replace('.', ',')}×`, testid: `demo-vel-${v}` }))} />
+                  <button className="min-h-9 text-[13px] text-accent underline underline-offset-4 pointer-coarse:min-h-11" onClick={g.startPractice} data-testid="demo-omitir">Omitir y practicar</button>
                 </div>
               ) : (
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  <button className={`${btn} border-[#293d4b] bg-[#293d4b] py-2 text-white`} onClick={g.startPractice} data-testid="demo-hazlo">¡Ahora hazlo tú!</button>
-                  <button className={`${btn} bg-white py-2`} onClick={g.startDemo} data-testid="demo-repetir">Ver otra vez</button>
+                  <Button onClick={g.startPractice} data-testid="demo-hazlo">¡Ahora hazlo tú!</Button>
+                  <Button variant="ghost" className="!bg-card" onClick={g.startDemo} data-testid="demo-repetir">Ver otra vez</Button>
                 </div>
               )}
             </div>
           )}
           <div aria-live="polite">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6a757a]">{step.eyebrow}</p>
-            <h2 className="mt-1 text-[1.65rem] font-semibold leading-tight" data-testid="titulo-paso">{step.title}</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#46525a]" data-testid="texto-paso">{step.text}</p>
+            <h2 className="font-display text-xl font-semibold leading-tight xl:text-2xl" data-testid="titulo-paso">{step.title}</h2>
+            {hasGesture && (
+              <div className="mt-3" data-testid="progreso-paso">
+                <div className="flex items-center justify-between text-sm"><span className="text-fg-2">{step.progressLabel}</span><output className="font-data text-fg" data-testid="progreso-valor">{progressText}</output></div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fg/12" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={step.progressLabel}><span className="block h-full rounded-full bg-action transition-[width] duration-100" style={{ width: `${pct}%` }} /></div>
+                <p className="mt-2 text-sm font-medium text-accent" role="status">{feedback}</p>
+              </div>
+            )}
+            <p className="mt-2 text-[15px] leading-relaxed text-fg-2" data-testid="texto-paso">{step.text}</p>
           </div>
 
-          {def.figureFit && <p className="mt-3 rounded-md border border-[#e0c97a] bg-[#fff8e0] p-2.5 text-xs leading-relaxed text-[#6b5410]">Figura de referencia: el programa mueve un bloque guardado de forma rígida; no deriva el trazado real de esta técnica.</p>}
+          {def.figureFit && <p className="mt-3 rounded-lg border border-gold/40 bg-gold/10 p-3 text-[13px] leading-relaxed text-warn">Figura de referencia: el programa mueve un bloque guardado de forma rígida; no deriva el trazado real de esta técnica.</p>}
 
           {onPlan && choices && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm"><span className="text-[#5b666b]">Ángulo del caso:</span>
-              {choices.map((a) => <button key={a} onClick={() => g.setAngle(a)} aria-pressed={g.params.angle === a} data-testid={`angulo-${a}`} className={`${btn} py-1 font-data text-xs ${g.params.angle === a ? 'border-[#1f2428] bg-[#1f2428] text-white' : 'border-[#c8cdca] bg-white hover:bg-[#f1f2f1]'}`}>{a}°</button>)}
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm"><span className="text-fg-2">Ángulo del caso</span>
+              <Segmented size="sm" label="Ángulo del caso" value={String(g.params.angle)} onChange={(a) => g.setAngle(+a)} items={choices.map((a) => ({ id: String(a), label: `${a}°`, testid: `angulo-${a}` }))} />
             </div>
           )}
 
-          {hasGesture && (
-            <div className="mt-5" data-testid="progreso-paso">
-              <div className="flex items-center justify-between text-sm"><span>{step.progressLabel}</span><output className="font-data text-[#46525a]" data-testid="progreso-valor">{progressText}</output></div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded bg-[#e1e4e2]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={step.progressLabel}><span className="block h-full bg-[#2a3640] transition-[width] duration-100" style={{ width: `${pct}%` }} /></div>
-              <p className="mt-3 text-sm text-[#6a757a]" role="status">{feedback}</p>
-            </div>
-          )}
-
-          {step.kind === 'control' && !g.finished && !g.demo && (
-            <div className="mt-5 space-y-3">
-              {g.quick && (
-                <div className="rounded-md border border-[#d9dddc] bg-white p-3" data-testid="pregunta">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6a757a]">Comprobación</p>
-                  <p className="mt-1 text-sm font-medium">{g.quick.question}</p>
-                  <div className="mt-2 space-y-1.5">{g.quick.options.map((o, i) => <button key={i} onClick={() => g.setAnswer(i)} aria-pressed={g.answer === i} data-testid={`respuesta-${i}`} className={`${btn} w-full whitespace-normal text-left text-[13px] ${g.answer === i ? (o.correct ? 'border-[#3d7a5a] bg-[#eef7f1]' : 'border-[#a8505a] bg-[#fbeff0]') : 'border-[#d9dddc] bg-white hover:bg-[#f6f6f4]'}`}>{o.text}</button>)}</div>
-                  {g.answer !== null && <p className="mt-2 text-[13px] leading-snug text-[#46525a]" role="status" data-testid="respuesta-texto">{g.quick.options[g.answer].feedback}</p>}
-                </div>
-              )}
+          {step.kind === 'control' && !g.finished && !g.demo && g.quick && (
+            <div className="mt-5 rounded-xl border border-edge p-3" data-testid="pregunta">
+              <p className="text-[13px] text-fg-3">Comprobación</p>
+              <p className="mt-0.5 text-sm font-medium">{g.quick.question}</p>
+              <div className="mt-2 space-y-2">{g.quick.options.map((o, i) => <button key={i} onClick={() => g.setAnswer(i)} aria-pressed={g.answer === i} data-testid={`respuesta-${i}`} className={`min-h-11 w-full rounded-lg border px-3 py-2 text-left text-sm ${g.answer === i ? (o.correct ? 'border-ok bg-ok/10' : 'border-danger bg-danger/8') : 'border-edge hover:bg-fg/5'}`}>{o.text}</button>)}</div>
+              {g.answer !== null && <p className="mt-2 text-sm leading-snug text-fg-2" role="status" data-testid="respuesta-texto">{g.quick.options[g.answer].feedback}</p>}
             </div>
           )}
 
           {g.finished && (
-            <div className="mt-5 rounded-md border border-[#cfd8d2] bg-[#f1f7f3] p-3 text-sm leading-relaxed" data-testid="terminado">
-              <p className="font-medium">Recorrido completado.</p>
-              <p className="mt-1 text-[#46525a]">Esta práctica guiada no genera puntaje. Para diseñar la técnica tú mismo y recibir una evaluación, abre el laboratorio clásico.</p>
-              <div className="mt-3 flex flex-wrap gap-2"><button className={`${btn} border-[#293d4b] bg-[#293d4b] text-white`} onClick={onClassic} data-testid="ir-clasico">Practicar en el laboratorio clásico</button><button className={`${btn} bg-white`} onClick={g.restart}>Repetir</button></div>
+            <div className="mt-5 rounded-xl bg-ok/10 p-3 text-sm leading-relaxed" data-testid="terminado">
+              <p className="font-semibold">Recorrido completado</p>
+              <p className="mt-1 text-fg-2">Esta práctica guiada no genera puntaje. Para diseñar la técnica tú mismo y recibir una evaluación, abre el laboratorio clásico.</p>
+              <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={onClassic} data-testid="ir-clasico">Practicar con puntaje</Button><Button size="sm" variant="ghost" onClick={g.restart}>Repetir</Button></div>
             </div>
           )}
 
           {step.kind === 'caso' && !g.demo && (
-            <div className="mt-5">
-              <p className="mb-2 text-[13px] text-[#525b5e]">Antes de practicar, mira cómo se hace: el programa la realiza completa, paso a paso.</p>
-              <button className="w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white hover:bg-[#1b2024]" onClick={g.startDemo} data-testid="ver-demo">▶ Ver cómo se hace</button>
+            <div className="mt-4 grid gap-2">
+              <Button onClick={g.startDemo} data-testid="ver-demo"><Icon name="reproducir" size={18} />Ver cómo se hace</Button>
+              <Button variant="ghost" onClick={g.next} data-testid="paso-siguiente">Practicar directamente</Button>
             </div>
           )}
-          {step.button && !g.finished && !g.demo && step.kind !== 'incision' && (
-            <button className={`mt-3 w-full rounded-md px-4 py-3 text-sm font-medium ${step.kind === 'caso' ? 'border border-[#c8cdca] bg-white text-[#252b30] hover:bg-[#f1f2f1]' : 'bg-[#252b30] text-white hover:bg-[#1b2024]'}`} onClick={g.next} data-testid="paso-siguiente">{step.kind === 'caso' ? 'Practicar directamente' : step.button}</button>
+          {step.kind === 'plan' && !g.demo && (
+            <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
+              <Button variant="ghost" onClick={g.back} data-testid="plan-atras">Atrás</Button>
+              <Button onClick={g.next} data-testid="plan-siguiente">{step.button}</Button>
+            </div>
           )}
-          {hasGesture && g.done && !g.demo && <button className="mt-4 w-full rounded-md bg-[#252b30] px-4 py-3 text-sm font-medium text-white" onClick={g.next} data-testid="paso-continuar">Continuar</button>}
+          {step.kind === 'control' && step.button && !g.finished && !g.demo && <Button className="mt-4 w-full" onClick={g.next} data-testid="paso-siguiente">{step.button}</Button>}
+          {hasGesture && g.done && !g.demo && <Button className="mt-4 w-full" onClick={g.next} data-testid="paso-continuar">Continuar</Button>}
 
-          <div className="mt-6 border-t border-[#dfe2e0] pt-4">
-            <h3 className="text-xs font-semibold text-[#3a454b]">Por qué importa este paso</h3>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#525b5e]" data-testid="por-que">{step.why}</p>
-            <Link className="mt-2 inline-block text-[11px] text-[#65727b] underline underline-offset-4" to={`/app/tecnicas/${id}`}>Ver la ficha de la técnica ↗</Link>
+          <div className="mt-5 border-t border-edge pt-4">
+            <h3 className="text-sm font-semibold">Por qué importa este paso</h3>
+            <p className="mt-1 text-sm leading-relaxed text-fg-2" data-testid="por-que">{step.why}</p>
           </div>
 
-          <details className="mt-4 border-t border-[#dfe2e0] pt-3 text-sm"><summary className="cursor-pointer font-medium">Ratón y teclado</summary>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#525b5e]">Mantén pulsado el botón del ratón (o el dedo) sobre la zona marcada y arrastra. Suelta para pausar; arrastra hacia atrás para deshacer un movimiento sin terminar. Los puntos de sutura se colocan uno a uno, en orden.</p>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#525b5e]">Teclado: enfoca el modelo y usa → o ↑ para avanzar el gesto, ← o ↓ para retroceder, y Enter para colocar el siguiente punto o continuar.</p>
+          <details className="mt-4 border-t border-edge text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Ratón y teclado</summary>
+            <p className="leading-relaxed text-fg-2">Mantén pulsado el botón del ratón (o el dedo) sobre la zona marcada y arrastra. Suelta para pausar; arrastra hacia atrás para deshacer un movimiento sin terminar. Los puntos de sutura se colocan uno a uno, en orden.</p>
+            <p className="mb-3 mt-2 leading-relaxed text-fg-2">Teclado: enfoca el modelo y usa → o ↑ para avanzar el gesto, ← o ↓ para retroceder, y Enter para colocar el siguiente punto o continuar.</p>
           </details>
-          <details className="mt-3 border-t border-[#dfe2e0] pt-3 text-sm"><summary className="cursor-pointer font-medium">Límites y créditos</summary>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#525b5e]">Ejercicio de geometría sobre una superficie, no una evaluación de competencia quirúrgica ni una guía operatoria. Los colgajos, la herida y las incisiones son ilustrativos: no hay tejidos, perfusión ni mecánica reales. Revisión por experto: pendiente.</p>
-            <p className="mt-2 text-[12px] leading-relaxed text-[#6a757a]">Superficie de la cabeza: Lee Perry-Smith / Infinite-Realities, vía three.js, <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Textura de color y mapa de normales: InfiniteScan (conversión: Morgan McGuire y Guedis Cardenas; adaptación: Keijiro Takahashi), CC BY 3.0. Geometría y UV sin modificar; no representa a ningún paciente.</p>
+          <details className="border-t border-edge text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Límites y créditos</summary>
+            <p className="leading-relaxed text-fg-2">Ejercicio de geometría sobre una superficie, no una evaluación de competencia quirúrgica ni una guía operatoria. Los colgajos, la herida y las incisiones son ilustrativos: no hay tejidos, perfusión ni mecánica reales. Revisión por experto: pendiente.</p>
+            <p className="mb-3 mt-2 text-[13px] leading-relaxed text-fg-3">Superficie de la cabeza: Lee Perry-Smith / Infinite-Realities, vía three.js, <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Textura de color y mapa de normales: InfiniteScan (conversión: Morgan McGuire y Guedis Cardenas; adaptación: Keijiro Takahashi), CC BY 3.0. Geometría y UV sin modificar; no representa a ningún paciente.</p>
           </details>
-          <button className="mt-4 text-xs text-[#65727b] underline underline-offset-4" onClick={onClassic} data-testid="abrir-clasico">Abrir el laboratorio clásico (diseñas tú, con puntaje)</button>
+          <button className="flex min-h-11 w-full items-center border-t border-edge text-left text-sm text-accent underline underline-offset-4" onClick={onClassic} data-testid="abrir-clasico">Diseñarla tú mismo, con puntaje</button>
         </aside>
       </div>
-    </section>
+    </LabFrame>
   );
 }
 export default GuidedLab;

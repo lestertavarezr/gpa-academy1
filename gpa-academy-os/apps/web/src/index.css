@@ -2,6 +2,7 @@
 @import '@fontsource/outfit/latin-500.css';
 @import '@fontsource/outfit/latin-600.css';
 @import '@fontsource/outfit/latin-700.css';
+@import '@fontsource/playfair-display/latin-700.css';
 @import '@fontsource/ibm-plex-sans/latin-400.css';
 @import '@fontsource/ibm-plex-sans/latin-500.css';
 @import '@fontsource/ibm-plex-sans/latin-600.css';
@@ -9,54 +10,140 @@
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 @import 'tailwindcss';
 
+/*
+ * Sistema visual. Los componentes usan los tokens semánticos (fg, accent, action, warn, card, well, edge…), nunca un color suelto.
+ * La app es oscura; el laboratorio (`.lab`) es la misma interfaz sobre superficie clara: solo cambian los valores de los tokens.
+ * En claro la acción es azul marino porque el cian y el dorado de la marca no alcanzan contraste AA sobre blanco.
+ */
 @theme {
+  /* Marca */
   --color-navy: #0b1e3d;
-  --color-navy-700: #102a52;
   --color-navy-600: #17356a;
   --color-ink: #071426;
   --color-cyan: #00c2d1;
-  --color-cyan-300: #5be3ee;
   --color-gold: #c9a227;
-  --color-gold-300: #e6c56a;
-  --color-danger: #ff6b6b;
+  /* Semánticos */
+  --color-fg: #f4f8ff;
+  --color-fg-2: #cbd8ec;
+  --color-fg-3: #9badca;
+  --color-accent: #5be3ee;
+  --color-action: #00c2d1;
+  --color-action-hover: #5be3ee;
+  --color-on-action: #071426;
+  --color-warn: #e6c56a;
+  --color-danger: #ff8a8a;
   --color-ok: #3ddc97;
+  --color-on-ok: #071426;
+  --color-card: #0f2444;
+  --color-well: rgba(2, 10, 24, 0.34);
+  --color-edge: rgba(140, 190, 255, 0.17);
   --font-display: 'Outfit', system-ui, sans-serif;
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-brand: 'Playfair Display', Georgia, serif;
+}
+
+.lab {
+  color-scheme: light;
+  --color-fg: #0b1e3d;
+  --color-fg-2: #33425c;
+  --color-fg-3: #55637b;
+  --color-accent: #00616c;
+  --color-action: #0b1e3d;
+  --color-action-hover: #1d4182;
+  --color-on-action: #ffffff;
+  --color-warn: #6b5200;
+  --color-danger: #b3261e;
+  --color-ok: #0f7a4f;
+  --color-on-ok: #ffffff;
+  --color-card: #ffffff;
+  --color-well: #f1f4f9;
+  --color-edge: #d3dbe7;
+  color: var(--color-fg);
+  background: #f7f9fc;
 }
 
 html, body, #root { height: 100%; }
 body {
   margin: 0;
   background: #071426;
-  color: #e7eefb;
+  color: var(--color-fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   background-image:
     radial-gradient(1200px 600px at 12% -10%, rgba(0, 194, 209, 0.10), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(201, 162, 39, 0.07), transparent 55%);
+    radial-gradient(900px 500px at 100% 0%, rgba(23, 53, 106, 0.45), transparent 55%);
   background-attachment: fixed;
 }
 h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
 .font-data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-/* Panel de vidrio (glass HUD) */
+/* Tarjetas: superficie sólida con un filo de luz arriba. En el laboratorio, blanca y plana. */
 .glass {
-  background: linear-gradient(180deg, rgba(16, 42, 82, 0.62), rgba(11, 30, 61, 0.55));
-  border: 1px solid rgba(120, 190, 255, 0.16);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 40px rgba(2, 8, 20, 0.45);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  background: linear-gradient(180deg, #122a50, #0d2142);
+  border: 1px solid var(--color-edge);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 34px -18px rgba(1, 6, 16, 0.9);
 }
-.glass-solid { background: #0b1e3d; border: 1px solid rgba(120, 190, 255, 0.16); }
-.hairline { border-color: rgba(120, 190, 255, 0.14); }
+.glass-solid { background: var(--color-card); border: 1px solid var(--color-edge); }
+.lab .glass { background: var(--color-card); box-shadow: none; }
+.hairline { border-color: var(--color-edge); }
 .text-balance { text-wrap: balance; }
 
-:focus-visible { outline: 2px solid #00c2d1; outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
 button:disabled { cursor: not-allowed; }
 
-input[type='range'] { accent-color: #00c2d1; }
+input[type='range'], input[type='checkbox'] { accent-color: var(--color-action); }
+input[type='range'] { min-height: 1.75rem; }
 ::selection { background: rgba(0, 194, 209, 0.35); }
 * { scrollbar-width: thin; scrollbar-color: #234a86 transparent; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ─── Laboratorio ─────────────────────────────────────────────
+   En escritorio ocupa la ventana y las columnas se desplazan por dentro; en móvil y tablet la práctica guiada es
+   modelo + instrumentos + hoja con el paso, y los laboratorios con puntaje fluyen con el modelo fijo arriba. */
+.lab-viewport { display: flex; flex-direction: column; }
+.lab-viewport:has(.lab:not([data-flow])) { height: max(100dvh, 42rem); }
+.lab-main { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; }
+.lab { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; }
+.lab[data-full] { position: fixed; inset: 0; z-index: 50; overflow-y: auto; }
+.lab-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .5rem; padding: .25rem .5rem; background: var(--color-card); border-bottom: 1px solid var(--color-edge); }
+.lab-meta { display: flex; align-items: center; gap: .625rem; grid-column: 1 / -1; order: 3; overflow-x: auto; padding: 0 .25rem .375rem; scrollbar-width: none; }
+.lab-meta:has([aria-expanded='true']) { overflow: visible; }
+.lab-actions { display: flex; align-items: center; }
+.lab-pill { border-radius: .625rem; background: rgba(255, 255, 255, .94); border: 1px solid var(--color-edge); padding: .25rem .625rem; font-size: .8125rem; color: var(--color-fg); }
+.lab-status { display: flex; min-height: 1.875rem; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.lab-stage-bg { background: radial-gradient(120% 90% at 50% 30%, #fbfcfe 0%, #e4eaf2 62%, #cfd8e5 100%); }
+.lab-stage { position: sticky; top: 3.75rem; z-index: 10; height: 46dvh; min-height: 18rem; overflow: hidden; border-radius: 1rem; border: 1px solid var(--color-edge); background: #e4eaf2; }
+.lab-flow { display: flex; flex-direction: column; gap: .75rem; padding: .75rem; }
+.lab-main-col, .lab-side { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.lab[data-full] .lab-stage { top: 0; }
+
+.guided { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.guided-stage { position: relative; flex: 1; min-height: 0; outline: none; }
+.guided-tools { display: flex; align-items: center; justify-content: center; gap: .125rem; padding: .25rem; background: var(--color-card); border-block: 1px solid var(--color-edge); }
+.guided-side { max-height: 38%; overflow-y: auto; background: var(--color-card); padding: .75rem 1rem 1rem; }
+
+@media (min-width: 64rem) {
+  .lab-main { padding: .75rem; }
+  .lab { border-radius: 1rem; border: 1px solid var(--color-edge); overflow: clip; }
+  .lab[data-full] { border-radius: 0; border: 0; }
+  .lab-head { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 3rem; }
+  .lab-meta { grid-column: auto; order: 0; padding: 0 .5rem; overflow: visible; }
+  .lab-stage { top: 0; }
+}
+@media (min-width: 80rem) {
+  .lab-viewport, .lab-viewport:has(.lab:not([data-flow])) { height: max(100dvh, 36rem); }
+  .lab-flow { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 0; padding: 0; }
+  .lab-main-col { overflow-y: auto; padding: .75rem; }
+  .lab-main-col > * { flex: none; }
+  .lab-side { overflow-y: auto; padding: .75rem; background: var(--color-card); border-left: 1px solid var(--color-edge); }
+  .lab-side > * { flex: none; }
+  .lab-stage { position: relative; height: calc(100% - 11.25rem); min-height: 20rem; }
+  .lab[data-side='off'] .lab-side, .lab[data-side='off'] .guided-side { display: none; }
+  .lab[data-side='off'] .lab-flow { grid-template-columns: minmax(0, 1fr); }
+  .guided { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 22rem; }
+  .lab[data-side='off'] .guided { grid-template-columns: 5rem minmax(0, 1fr); }
+  .guided-tools { order: -1; flex-direction: column; justify-content: flex-start; gap: .25rem; padding: .5rem .375rem; border-block: 0; border-right: 1px solid var(--color-edge); }
+  .guided-side { max-height: none; border-left: 1px solid var(--color-edge); padding: 1rem 1.25rem; }
+}

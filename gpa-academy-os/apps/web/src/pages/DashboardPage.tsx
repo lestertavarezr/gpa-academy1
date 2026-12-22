@@ -32,7 +32,7 @@ export function DashboardPage() {
           </div>
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel title="Puntaje a lo largo del tiempo" className="lg:col-span-2">
-              {a.series.length < 2 ? <p className="py-10 text-center text-sm text-slate-400">Completa al menos dos intentos en el <Link className="text-cyan-300 underline" to="/app/laboratorio">laboratorio</Link> para ver tu evolución.</p> : (
+              {a.series.length < 2 ? <p className="py-10 text-center text-sm text-fg-3">Completa al menos dos intentos en el <Link className="text-accent underline" to="/app/laboratorio">laboratorio</Link> para ver tu evolución.</p> : (
                 <div className="h-64" role="img" aria-label="Gráfico de puntaje por intento">
                   <ResponsiveContainer><AreaChart data={a.series.map((s, i) => ({ n: i + 1, score: s.score, name: s.procedureId }))}>
                     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00c2d1" stopOpacity={0.55} /><stop offset="100%" stopColor="#00c2d1" stopOpacity={0} /></linearGradient></defs>
@@ -44,9 +44,9 @@ export function DashboardPage() {
               )}
             </Panel>
             <Panel title="Habilidades a reforzar">
-              {a.areasToImprove.length === 0 ? <p className="py-6 text-sm text-slate-400">Aún no hay áreas por reforzar: completa intentos para generar retroalimentación.</p> : (
+              {a.areasToImprove.length === 0 ? <p className="py-6 text-sm text-fg-3">Aún no hay áreas por reforzar: completa intentos para generar retroalimentación.</p> : (
                 <ul className="space-y-3">{a.areasToImprove.map((x) => (
-                  <li key={x.area}><div className="mb-1 flex justify-between text-sm"><span>{x.area}</span><span className="font-data text-slate-400">{x.count}×</span></div><Bar value={x.count} max={a.areasToImprove[0].count} tone="gold" label={x.area} /></li>
+                  <li key={x.area}><div className="mb-1 flex justify-between text-sm"><span>{x.area}</span><span className="font-data text-fg-3">{x.count}×</span></div><Bar value={x.count} max={a.areasToImprove[0].count} tone="gold" label={x.area} /></li>
                 ))}</ul>
               )}
             </Panel>
@@ -62,11 +62,11 @@ export function DashboardPage() {
             </Panel>
             <Panel title="Empieza aquí">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Link to="/app/ruta" className="rounded-xl border border-gold/40 bg-gold/10 p-4 transition-colors hover:bg-gold/20 sm:col-span-2" data-testid="tarjeta-ruta"><div className="font-display font-semibold">Ruta de aprendizaje</div><p className="mt-1 text-sm text-slate-300">{path.progress.mastered} de {path.progress.total} técnicas dominadas · de lo más básico a lo más complejo.</p></Link>
-                <Link to="/app/laboratorio" className="rounded-xl border border-cyan/30 bg-cyan/10 p-4 transition-colors hover:bg-cyan/20"><div className="font-display font-semibold">Laboratorio de simulación</div><p className="mt-1 text-sm text-slate-300">Colgajos ({a.byModule.colgajos?.attempts ?? 0} intentos) y suturas ({a.byModule.suturas?.attempts ?? 0}).</p></Link>
-                <Link to="/app/tecnicas" className="rounded-xl border hairline bg-white/5 p-4 transition-colors hover:bg-white/10"><div className="font-display font-semibold">Biblioteca de técnicas</div><p className="mt-1 text-sm text-slate-300">{LIBRARY_COUNTS.total} fichas: {LIBRARY_COUNTS.interactive} interactivas y {LIBRARY_COUNTS.catalog} de catálogo.</p></Link>
-                <Link to="/app/evaluaciones" className="rounded-xl border hairline bg-white/5 p-4 transition-colors hover:bg-white/10"><div className="font-display font-semibold">Evaluaciones</div><p className="mt-1 text-sm text-slate-300">Tus intentos en modo evaluación.</p></Link>
-                <Link to="/app/progreso" className="rounded-xl border hairline bg-white/5 p-4 transition-colors hover:bg-white/10"><div className="font-display font-semibold">Mi progreso</div><p className="mt-1 text-sm text-slate-300">Historial completo de intentos.</p></Link>
+                <Link to="/app/ruta" className="rounded-xl border border-gold/40 bg-gold/10 p-4 transition-colors hover:bg-gold/20 sm:col-span-2" data-testid="tarjeta-ruta"><div className="font-display font-semibold">Ruta de aprendizaje</div><p className="mt-1 text-sm text-fg-2">{path.progress.mastered} de {path.progress.total} técnicas dominadas · de lo más básico a lo más complejo.</p></Link>
+                <Link to="/app/laboratorio" className="rounded-xl border border-cyan/30 bg-cyan/10 p-4 transition-colors hover:bg-cyan/20"><div className="font-display font-semibold">Laboratorio de simulación</div><p className="mt-1 text-sm text-fg-2">Colgajos ({a.byModule.colgajos?.attempts ?? 0} intentos) y suturas ({a.byModule.suturas?.attempts ?? 0}).</p></Link>
+                <Link to="/app/tecnicas" className="rounded-xl border hairline bg-fg/5 p-4 transition-colors hover:bg-fg/10"><div className="font-display font-semibold">Biblioteca de técnicas</div><p className="mt-1 text-sm text-fg-2">{LIBRARY_COUNTS.total} fichas: {LIBRARY_COUNTS.interactive} interactivas y {LIBRARY_COUNTS.catalog} de catálogo.</p></Link>
+                <Link to="/app/evaluaciones" className="rounded-xl border hairline bg-fg/5 p-4 transition-colors hover:bg-fg/10"><div className="font-display font-semibold">Evaluaciones</div><p className="mt-1 text-sm text-fg-2">Tus intentos en modo evaluación.</p></Link>
+                <Link to="/app/progreso" className="rounded-xl border hairline bg-fg/5 p-4 transition-colors hover:bg-fg/10"><div className="font-display font-semibold">Mi progreso</div><p className="mt-1 text-sm text-fg-2">Historial completo de intentos.</p></Link>
               </div>
             </Panel>
           </div>

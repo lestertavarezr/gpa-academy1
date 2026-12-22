@@ -13,6 +13,7 @@
     "@fontsource/ibm-plex-mono": "^5.1.1",
     "@fontsource/ibm-plex-sans": "^5.1.1",
     "@fontsource/outfit": "^5.1.1",
+    "@fontsource/playfair-display": "^5.3.1",
     "@gpa/shared": "*",
     "@react-three/drei": "^9.117.3",
     "@react-three/fiber": "^8.17.10",

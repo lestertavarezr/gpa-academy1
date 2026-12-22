@@ -12,11 +12,11 @@ function Frame({ title, subtitle, children, footer }: { title: string; subtitle:
         <div className="mb-6 flex justify-center"><Logo /></div>
         <div className="glass rounded-2xl p-6 sm:p-8">
           <h1 className="font-display text-2xl font-semibold">{title}</h1>
-          <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
+          <p className="mt-1 text-sm text-fg-2">{subtitle}</p>
           <div className="mt-6">{children}</div>
         </div>
-        <p className="mt-5 text-center text-sm text-slate-400">{footer}</p>
-        <p className="mt-6 text-center text-xs text-slate-500">GPA Academy · Santo Domingo, República Dominicana</p>
+        <p className="mt-5 text-center text-sm text-fg-3">{footer}</p>
+        <p className="mt-6 text-center text-xs text-fg-3">GPA Academy · Santo Domingo, República Dominicana</p>
       </div>
     </div>
   );
@@ -38,7 +38,7 @@ export function LoginPage() {
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Frame title="Iniciar sesión" subtitle="Accede a tu laboratorio de simulación quirúrgica." footer={<>¿No tienes cuenta? <Link className="text-cyan-300 underline" to="/registro">Regístrate como estudiante</Link></>}>
+    <Frame title="Iniciar sesión" subtitle="Accede a tu laboratorio de simulación quirúrgica." footer={<>¿No tienes cuenta? <Link className="text-accent underline" to="/registro">Regístrate como estudiante</Link></>}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Correo"><input className={inputCls} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></Field>
         <Field label="Contraseña"><input className={inputCls} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -47,8 +47,8 @@ export function LoginPage() {
       </form>
       {DEMO && (
         <div className="mt-5 rounded-xl border border-gold/30 bg-gold/10 p-4 text-sm" data-testid="demo-accesos">
-          <div className="font-medium text-gold-200">Modo demostración: entra con una cuenta de ejemplo</div>
-          <div className="mt-1 text-xs text-slate-300">Contraseña de todas: <span className="font-data">GpaDemo-2026</span></div>
+          <div className="font-medium text-warn">Modo demostración: entra con una cuenta de ejemplo</div>
+          <div className="mt-1 text-xs text-fg-2">Contraseña de todas: <span className="font-data">GpaDemo-2026</span></div>
           <div className="mt-3 flex flex-wrap gap-2">
             {[['estudiante@gpa.example', 'Estudiante'], ['instructor@gpa.example', 'Instructor'], ['admin@gpa.example', 'Administración']].map(([m, l]) => (
               <Button key={m} type="button" size="sm" variant="ghost" onClick={() => { setEmail(m); setPassword('GpaDemo-2026'); }}>{l}</Button>
@@ -76,7 +76,7 @@ export function RegisterPage() {
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Frame title="Crear cuenta de estudiante" subtitle="El alta pública crea cuentas de estudiante. Las cuentas de instructor y administración las crea el equipo de GPA Academy." footer={<>¿Ya tienes cuenta? <Link className="text-cyan-300 underline" to="/entrar">Inicia sesión</Link></>}>
+    <Frame title="Crear cuenta de estudiante" subtitle="El alta pública crea cuentas de estudiante. Las cuentas de instructor y administración las crea el equipo de GPA Academy." footer={<>¿Ya tienes cuenta? <Link className="text-accent underline" to="/entrar">Inicia sesión</Link></>}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Nombre completo"><input className={inputCls} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Correo"><input className={inputCls} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>

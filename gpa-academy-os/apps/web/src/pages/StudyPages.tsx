@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Bar, Badge, Button, inputCls, Notice, PageHeader, Panel, Spinner, Tabs, fmtDate, fmtScore } from '../components/ui';
+import { Bar, Badge, Button, inputCls, Notice, PageHeader, Panel, Spinner, Segmented, fmtDate, fmtScore } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { useFetch } from '../lib/useFetch';
 import { MODE_NAME, MODULE_NAME, type AttemptDto, type ProcedureCard, type ProcedureDetail } from '../lib/types';
@@ -10,12 +10,12 @@ const DIFF_TONE = { básica: 'ok', intermedia: 'gold', avanzada: 'cyan' } as con
 function Card({ p, to }: { p: ProcedureCard; to: string }) {
   return (
     <Link to={to} className="glass group flex flex-col gap-2 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:border-cyan/40" data-testid="tarjeta-tecnica">
-      <div className="flex items-start justify-between gap-2"><h3 className="font-display text-base font-semibold leading-snug group-hover:text-cyan-300">{p.name}</h3>{p.interactive ? <Badge tone="cyan">Interactiva</Badge> : <Badge tone="muted">Solo catálogo</Badge>}</div>
-      <div className="text-xs text-slate-400">{p.kind}</div>
+      <div className="flex items-start justify-between gap-2"><h3 className="font-display text-base font-semibold leading-snug group-hover:text-accent">{p.name}</h3>{p.interactive ? <Badge tone="cyan">Interactiva</Badge> : <Badge tone="muted">Solo catálogo</Badge>}</div>
+      <div className="text-xs text-fg-3">{p.kind}</div>
       <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
         <Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-400"><span>{p.specialty}</span><Badge tone="gold">{p.revisionExperto === 'pendiente' ? 'Revisión pendiente' : `Revisión: ${p.revisionExperto}`}</Badge></div>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-fg-3"><span>{p.specialty}</span><Badge tone="gold">{p.revisionExperto === 'pendiente' ? 'Revisión pendiente' : `Revisión: ${p.revisionExperto}`}</Badge></div>
     </Link>
   );
 }
@@ -52,9 +52,9 @@ export function LibraryPage() {
       </div>
       {loading && <Spinner />}
       {error && <Notice tone="error">{error}</Notice>}
-      <p className="mb-3 text-sm text-slate-400" aria-live="polite" data-testid="conteo">{list.length} de {all.length} técnicas</p>
+      <p className="mb-3 text-sm text-fg-3" aria-live="polite" data-testid="conteo">{list.length} de {all.length} técnicas</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{list.map((p) => <Card key={p.id} p={p} to={`/app/tecnicas/${p.id}`} />)}</div>
-      {!loading && list.length === 0 && <p className="py-10 text-center text-slate-400">Ninguna técnica coincide con los filtros.</p>}
+      {!loading && list.length === 0 && <p className="py-10 text-center text-fg-3">Ninguna técnica coincide con los filtros.</p>}
     </>
   );
 }
@@ -68,7 +68,7 @@ export function TechniquePage() {
   const p = data.procedure;
   return (
     <>
-      <nav className="mb-3 text-sm text-slate-400" aria-label="Migas de pan"><Link className="inline-block py-1.5 hover:text-white" to="/app/tecnicas">Biblioteca</Link> / <span className="text-slate-200">{p.name}</span></nav>
+      <nav className="mb-3 text-sm text-fg-3" aria-label="Migas de pan"><Link className="inline-block py-1.5 hover:text-fg" to="/app/tecnicas">Biblioteca</Link> / <span className="text-fg-2">{p.name}</span></nav>
       <PageHeader title={p.name} subtitle={p.kind}
         actions={p.interactive ? <Button onClick={() => nav(`/app/laboratorio/${p.id}`)}>Abrir en el laboratorio</Button> : <Badge tone="muted">Solo catálogo · no interactiva</Badge>} />
       <div className="mb-5 flex flex-wrap gap-2"><Badge>{MODULE_NAME[p.module]}</Badge><Badge tone={DIFF_TONE[p.difficulty]}>{p.difficulty}</Badge><Badge tone="muted">{p.region}</Badge><Badge tone="muted">{p.specialty}</Badge><Badge tone="gold">Rev. experto: {p.revisionExperto}</Badge></div>
@@ -76,12 +76,12 @@ export function TechniquePage() {
       {!p.interactive && <Notice tone="info" title="Esta técnica no tiene simulador" className="mb-5">{p.catalogNote}</Notice>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Panel title="Descripción"><p className="leading-relaxed text-slate-200">{p.description}</p></Panel>
-          <Panel title={p.interactive ? 'Pasos en el laboratorio' : 'Pasos'}><ol className="list-decimal space-y-2 pl-5 text-slate-200">{p.steps.map((s) => <li key={s}>{s}</li>)}</ol></Panel>
+          <Panel title="Descripción"><p className="leading-relaxed text-fg-2">{p.description}</p></Panel>
+          <Panel title={p.interactive ? 'Pasos en el laboratorio' : 'Pasos'}><ol className="list-decimal space-y-2 pl-5 text-fg-2">{p.steps.map((s) => <li key={s}>{s}</li>)}</ol></Panel>
         </div>
         <div className="space-y-6">
-          <Panel title="Notas sobre los límites de la simulación"><ul className="list-disc space-y-2 pl-5 text-sm text-slate-200">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul></Panel>
-          <Panel title="Referencias"><ul className="space-y-2 text-sm text-slate-300">{p.references.map((r) => <li key={r}>{r}</li>)}</ul></Panel>
+          <Panel title="Notas sobre los límites de la simulación"><ul className="list-disc space-y-2 pl-5 text-sm text-fg-2">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul></Panel>
+          <Panel title="Referencias"><ul className="space-y-2 text-sm text-fg-2">{p.references.map((r) => <li key={r}>{r}</li>)}</ul></Panel>
           <Notice tone="warn" title="Limitaciones educativas">{data.notice}</Notice>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function LaboratoryPage() {
       <PageHeader title="Laboratorio de simulación" subtitle="Dos laboratorios con tres modos cada uno: guiado, práctica y evaluación. El puntaje oficial siempre lo calcula el servidor." />
       <Notice tone="warn" className="mb-5" title="Comportamiento simulado">El laboratorio compara tus marcas con una construcción geométrica sobre una figura de práctica. No reproduce la biomecánica real del tejido y los milímetros no son medidas clínicas.</Notice>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Tabs label="Módulo" value={tab} onChange={(v) => setSp({ modulo: v })} items={[{ id: 'colgajos', label: 'Colgajos', badge: String(total('colgajos')) }, { id: 'suturas', label: 'Suturas', badge: String(total('suturas')) }]} />
+        <Segmented label="Módulo" value={tab} onChange={(v) => setSp({ modulo: v })} items={[{ id: 'colgajos', label: 'Colgajos', badge: String(total('colgajos')) }, { id: 'suturas', label: 'Suturas', badge: String(total('suturas')) }]} />
         <input aria-label="Buscar técnica" className={`${inputCls} max-w-xs`} placeholder="Buscar técnica…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {loading && <Spinner />}{error && <Notice tone="error">{error}</Notice>}
@@ -114,26 +114,26 @@ function AttemptTable({ rows }: { rows: AttemptDto[] }) {
   const { data } = useFetch<{ procedures: ProcedureCard[] }>('/api/procedures');
   const name = (id: string) => data?.procedures.find((p) => p.id === id)?.name ?? id;
   const [open, setOpen] = useState<string | null>(null);
-  if (rows.length === 0) return <p className="py-10 text-center text-sm text-slate-400">Todavía no hay intentos. Empieza en el <Link to="/app/laboratorio" className="text-cyan-300 underline">laboratorio</Link>.</p>;
+  if (rows.length === 0) return <p className="py-10 text-center text-sm text-fg-3">Todavía no hay intentos. Empieza en el <Link to="/app/laboratorio" className="text-accent underline">laboratorio</Link>.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
-        <thead className="text-left text-xs uppercase tracking-wider text-slate-400"><tr><th className="p-2">Técnica</th><th className="p-2">Modo</th><th className="p-2">Fecha</th><th className="p-2 text-right">Puntaje</th><th className="p-2 text-right">Pasos</th><th className="p-2 text-right">Saltos</th><th className="p-2" /></tr></thead>
+        <thead className="text-left text-xs text-fg-3"><tr><th className="p-2">Técnica</th><th className="p-2">Modo</th><th className="p-2">Fecha</th><th className="p-2 text-right">Puntaje</th><th className="p-2 text-right">Pasos</th><th className="p-2 text-right">Saltos</th><th className="p-2" /></tr></thead>
         <tbody>
           {rows.map((a) => (
             <Fragment key={a.id}>
               <tr className="border-t hairline">
-                <td className="p-2 font-medium">{name(a.procedureId)} {a.isExample && <Badge tone="gold">Ejemplo</Badge>}</td><td className="p-2">{MODE_NAME[a.mode]}</td><td className="p-2 text-slate-300">{fmtDate(a.startedAt)}</td>
-                <td className="p-2 text-right font-data text-white">{a.status === 'completado' ? fmtScore(a.score) : 'En curso'}</td>
+                <td className="p-2 font-medium">{name(a.procedureId)} {a.isExample && <Badge tone="gold">Ejemplo</Badge>}</td><td className="p-2">{MODE_NAME[a.mode]}</td><td className="p-2 text-fg-2">{fmtDate(a.startedAt)}</td>
+                <td className="p-2 text-right font-data text-fg">{a.status === 'completado' ? fmtScore(a.score) : 'En curso'}</td>
                 <td className="p-2 text-right font-data">{a.stepsCompleted ?? '—'}/{a.stepsTotal ?? '—'}</td><td className="p-2 text-right font-data">{a.sequenceViolations ?? '—'}</td>
                 <td className="p-2 text-right">{a.status === 'completado' && <Button variant="ghost" size="sm" onClick={() => setOpen(open === a.id ? null : a.id)} aria-expanded={open === a.id}>{open === a.id ? 'Ocultar' : 'Detalle'}</Button>}</td>
               </tr>
               {open === a.id && (
-                <tr className="bg-black/20"><td colSpan={7} className="p-4">
+                <tr className="bg-well"><td colSpan={7} className="p-4">
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div><h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">Retroalimentación</h4><ul className="list-disc space-y-1 pl-5 text-slate-200">{a.feedback.map((f) => <li key={f}>{f}</li>)}</ul></div>
-                    <div><h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gold-300">Áreas a reforzar</h4>{a.areasToImprove.length ? <ul className="flex flex-wrap gap-1.5">{a.areasToImprove.map((x) => <li key={x}><Badge tone="gold">{x}</Badge></li>)}</ul> : <p className="text-slate-400">Ninguna.</p>}
-                      <div className="mt-3 text-xs text-slate-400">Precisión {fmtScore(a.accuracy)} % · Cierre {fmtScore(a.closure)} % · Ayudas {a.helpUsed}</div></div>
+                    <div><h4 className="mb-2 text-xs font-semibold text-accent">Retroalimentación</h4><ul className="list-disc space-y-1 pl-5 text-fg-2">{a.feedback.map((f) => <li key={f}>{f}</li>)}</ul></div>
+                    <div><h4 className="mb-2 text-xs font-semibold text-warn">Áreas a reforzar</h4>{a.areasToImprove.length ? <ul className="flex flex-wrap gap-1.5">{a.areasToImprove.map((x) => <li key={x}><Badge tone="gold">{x}</Badge></li>)}</ul> : <p className="text-fg-3">Ninguna.</p>}
+                      <div className="mt-3 text-xs text-fg-3">Precisión {fmtScore(a.accuracy)} % · Cierre {fmtScore(a.closure)} % · Ayudas {a.helpUsed}</div></div>
                   </div>
                 </td></tr>
               )}
@@ -186,11 +186,11 @@ export function CohortPage() {
       {loading && <Spinner />}{error && <Notice tone="error">{error}</Notice>}
       <Panel pad={false}>
         <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
-          <thead className="text-left text-xs uppercase tracking-wider text-slate-400"><tr><th className="p-3">Estudiante</th><th className="p-3 text-right">Intentos</th><th className="p-3 text-right">Minutos</th><th className="p-3 text-right">Media</th><th className="p-3 text-right">Mejor</th><th className="p-3">A reforzar</th><th className="p-3">Última actividad</th></tr></thead>
+          <thead className="text-left text-xs text-fg-3"><tr><th className="p-3">Estudiante</th><th className="p-3 text-right">Intentos</th><th className="p-3 text-right">Minutos</th><th className="p-3 text-right">Media</th><th className="p-3 text-right">Mejor</th><th className="p-3">A reforzar</th><th className="p-3">Última actividad</th></tr></thead>
           <tbody>{rows.map((s) => (
-            <tr key={s.id} className="border-t hairline"><td className="p-3"><div className="font-medium">{s.name} {s.isExample && <Badge tone="gold">Ejemplo</Badge>}</div><div className="text-xs text-slate-400">{s.email}</div></td>
-              <td className="p-3 text-right font-data">{s.attempts}</td><td className="p-3 text-right font-data">{String(s.minutes).replace('.', ',')}</td><td className="p-3 text-right font-data text-white">{fmtScore(s.avgScore)}</td><td className="p-3 text-right font-data">{fmtScore(s.bestScore)}</td>
-              <td className="p-3"><div className="flex flex-wrap gap-1">{s.areasToImprove.map((x) => <Badge key={x.area} tone="gold">{x.area}</Badge>)}</div></td><td className="p-3 text-slate-300">{fmtDate(s.lastActivity)}</td></tr>
+            <tr key={s.id} className="border-t hairline"><td className="p-3"><div className="font-medium">{s.name} {s.isExample && <Badge tone="gold">Ejemplo</Badge>}</div><div className="text-xs text-fg-3">{s.email}</div></td>
+              <td className="p-3 text-right font-data">{s.attempts}</td><td className="p-3 text-right font-data">{String(s.minutes).replace('.', ',')}</td><td className="p-3 text-right font-data text-fg">{fmtScore(s.avgScore)}</td><td className="p-3 text-right font-data">{fmtScore(s.bestScore)}</td>
+              <td className="p-3"><div className="flex flex-wrap gap-1">{s.areasToImprove.map((x) => <Badge key={x.area} tone="gold">{x.area}</Badge>)}</div></td><td className="p-3 text-fg-2">{fmtDate(s.lastActivity)}</td></tr>
           ))}</tbody>
         </table></div>
       </Panel>
