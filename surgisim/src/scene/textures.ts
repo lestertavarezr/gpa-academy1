@@ -8,7 +8,8 @@ function paint(key: string, size: number, draw: (c: CanvasRenderingContext2D, si
   if (known) return known;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d')!;
+  // Painted by the CPU: without a GPU, the default took ten seconds in some browsers and froze the page.
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#fff';
   c.fillRect(0, 0, size, size);
   draw(c, size);
