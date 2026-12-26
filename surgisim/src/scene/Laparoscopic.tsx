@@ -4,6 +4,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useMemo, type ReactNode } from 'react';
 import { BackSide, Matrix4, Quaternion, Vector3, type BufferGeometry, type InstancedMesh } from 'three';
 import { useSim } from '../ui/store';
+import { Finish } from './Finish';
 import { curveOf } from './geometry';
 import { Grasper } from './Instruments';
 import { noise, random, smoothstep } from './noise';
@@ -86,11 +87,11 @@ function Clip({ scene, marker }: { scene: SceneData; marker: string }) {
     <group position={position} quaternion={quaternion}>
       <mesh castShadow scale={[1, 1, 1.7]}>
         <torusGeometry args={[r, 0.03, 12, 32]} />
-        <meshStandardMaterial color="#e4eaec" metalness={0.9} roughness={0.22} />
+        <Finish color="#e4eaec" metalness={0.9} roughness={0.22} />
       </mesh>
       <mesh castShadow position={[0, r + 0.05, 0]}>
         <boxGeometry args={[0.07, 0.12, 0.09]} />
-        <meshStandardMaterial color="#e4eaec" metalness={0.9} roughness={0.22} />
+        <Finish color="#e4eaec" metalness={0.9} roughness={0.22} />
       </mesh>
     </group>
   );
@@ -268,7 +269,7 @@ function Lobules() {
   return (
     <instancedMesh ref={place} args={[undefined, undefined, 42]} castShadow receiveShadow frustumCulled={false}>
       <sphereGeometry args={[1, 18, 12]} />
-      <meshPhysicalMaterial color="#d99a2e" roughness={0.5} clearcoat={0.5} clearcoatRoughness={0.35} />
+      <Finish color="#d99a2e" roughness={0.5} clearcoat={0.5} clearcoatRoughness={0.35} />
     </instancedMesh>
   );
 }
@@ -336,7 +337,7 @@ function Surroundings() {
     <>
       <mesh scale={[9, 8, 7]} rotation={[0.2, 0, 0]}>
         <sphereGeometry args={[1, 64, 48]} />
-        <meshStandardMaterial color="#9c4a3f" map={wall()} roughness={0.75} side={BackSide} />
+        <Finish color="#9c4a3f" map={wall()} roughness={0.75} side={BackSide} />
       </mesh>
       <Organ
         geometry={bed}

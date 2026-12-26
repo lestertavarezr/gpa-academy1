@@ -16,13 +16,14 @@ import {
   type Mesh,
 } from 'three';
 import { helpTarget, useSim, visibleView } from '../ui/store';
+import { Finish } from './Finish';
 import { pointerPosition } from './overlay';
 import type { SceneData } from './registry';
 
 const UP = new Vector3(0, 1, 0);
-const Steel = () => <meshStandardMaterial color="#cdd5d8" metalness={0.88} roughness={0.26} />;
-const Graphite = () => <meshPhysicalMaterial color="#1b2124" roughness={0.45} clearcoat={0.35} />;
-const Accent = () => <meshPhysicalMaterial color="#e0a23a" roughness={0.4} clearcoat={0.4} />;
+const Steel = () => <Finish color="#cdd5d8" metalness={0.88} roughness={0.26} />;
+const Graphite = () => <Finish color="#1b2124" roughness={0.45} clearcoat={0.35} />;
+const Accent = () => <Finish color="#e0a23a" roughness={0.4} clearcoat={0.4} />;
 
 const lathe = (profile: [number, number][]) =>
   new LatheGeometry(
@@ -60,12 +61,12 @@ export function TrocarBody() {
   return (
     <group>
       <mesh castShadow receiveShadow geometry={cannula}>
-        <meshPhysicalMaterial color="#dfe9ec" roughness={0.25} clearcoat={0.6} />
+        <Finish color="#dfe9ec" roughness={0.25} clearcoat={0.6} />
       </mesh>
       {[0.02, 0.07, 0.12].map((y) => (
         <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2 + 0.12, 0, 0]}>
           <torusGeometry args={[0.118, 0.012, 8, 32]} />
-          <meshStandardMaterial color="#c4d2d6" roughness={0.35} />
+          <Finish color="#c4d2d6" roughness={0.35} />
         </mesh>
       ))}
       <mesh castShadow receiveShadow geometry={housing}>
@@ -76,12 +77,12 @@ export function TrocarBody() {
       </mesh>
       <mesh position={[0, 0.735, 0]}>
         <cylinderGeometry args={[0.14, 0.14, 0.02, 32]} />
-        <meshStandardMaterial color="#0c0f10" roughness={0.9} />
+        <Finish color="#0c0f10" roughness={0.9} />
       </mesh>
       <group position={[0.24, 0.5, 0]}>
         <mesh castShadow position={[0.08, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.035, 0.035, 0.2, 16]} />
-          <meshStandardMaterial color="#e6ecee" roughness={0.35} />
+          <Finish color="#e6ecee" roughness={0.35} />
         </mesh>
         <mesh castShadow position={[0.19, 0.02, 0]}>
           <cylinderGeometry args={[0.055, 0.055, 0.13, 20]} />
@@ -130,7 +131,7 @@ function Scope() {
         </mesh>
         <mesh castShadow position={[0.2, 0, 0]}>
           <tubeGeometry args={[cable, 40, 0.045, 10]} />
-          <meshStandardMaterial color="#8d9a9e" roughness={0.6} />
+          <Finish color="#8d9a9e" roughness={0.6} />
         </mesh>
       </group>
       <mesh castShadow position={[0, 2.78, 0]}>
@@ -193,7 +194,7 @@ function Bag() {
       <Shaft length={2.4} radius={0.09} />
       <mesh castShadow position={[0, 0.02, 0]} scale={[1, 1.25, 0.6]}>
         <sphereGeometry args={[0.24, 24, 18]} />
-        <meshPhysicalMaterial color="#d8e6ea" transparent opacity={0.72} roughness={0.2} clearcoat={0.8} />
+        <Finish color="#d8e6ea" transparent opacity={0.72} roughness={0.2} clearcoat={0.8} />
       </mesh>
       <mesh castShadow position={[0, 2.6, 0]}>
         <torusGeometry args={[0.18, 0.04, 12, 32]} />
@@ -208,7 +209,7 @@ function Clips() {
     <group position={[0, 1.5, 0]}>
       <mesh castShadow>
         <boxGeometry args={[0.7, 1.5, 0.12]} />
-        <meshStandardMaterial color="#e8eef0" roughness={0.4} />
+        <Finish color="#e8eef0" roughness={0.4} />
       </mesh>
       {[-0.5, -0.25, 0, 0.25, 0.5].map((y) => (
         <mesh key={y} position={[0, y, 0.09]} rotation={[0, 0, Math.PI]}>

@@ -13,6 +13,7 @@ import {
   Vector3,
 } from 'three';
 import { useSim } from '../ui/store';
+import { Finish } from './Finish';
 import { guidePoints, skinHeight } from './geometry';
 import { noise, smoothstep } from './noise';
 import { Tool, TrocarBody } from './OperatingTools';
@@ -113,7 +114,7 @@ function Trocar({ port, instruments }: { port: Port; instruments: string[] }) {
         scale={[1.5, 0.75, 1]}
       >
         <ringGeometry args={[0.06, 0.15, 32]} />
-        <meshStandardMaterial color="#8f2c24" roughness={0.5} />
+        <Finish color="#8f2c24" roughness={0.5} />
       </mesh>
       <group position={port.position} quaternion={quaternion}>
         <TrocarBody />
@@ -147,13 +148,13 @@ function Wound({ scene, closed }: { scene: SceneData; closed: boolean }) {
     <>
       <mesh castShadow receiveShadow>
         <tubeGeometry args={[edge, 32, closed ? 0.012 : 0.03, 8]} />
-        <meshStandardMaterial color={closed ? '#9a5541' : '#8c2f27'} roughness={0.6} />
+        <Finish color={closed ? '#9a5541' : '#8c2f27'} roughness={0.6} />
       </mesh>
       {closed &&
         stitches.map((curve, i) => (
           <mesh castShadow receiveShadow key={i}>
             <tubeGeometry args={[curve, 12, 0.014, 6]} />
-            <meshStandardMaterial color="#20304a" />
+            <Finish color="#20304a" />
           </mesh>
         ))}
     </>
@@ -165,10 +166,10 @@ function Table({ port, instruments }: { port: Port; instruments: string[] }) {
   return (
     <group position={[port.position[0], port.position[1], port.position[2] + 0.1]}>
       <RoundedBox args={[1.9, 2.9, 0.08]} radius={0.04} castShadow receiveShadow>
-        <meshStandardMaterial color="#c3ccd0" metalness={0.8} roughness={0.35} />
+        <Finish color="#c3ccd0" metalness={0.8} roughness={0.35} />
       </RoundedBox>
       <RoundedBox args={[1.74, 2.74, 0.06]} radius={0.03} position={[0, 0, 0.04]} receiveShadow>
-        <meshStandardMaterial color="#3d6d9c" map={clothMap()} roughness={0.95} />
+        <Finish color="#3d6d9c" map={clothMap()} roughness={0.95} />
       </RoundedBox>
       {instruments.map((id, i) => (
         <group key={id} position={[-0.78, 1.12 - i * 0.37, 0.15]} rotation={[0, 0, -Math.PI / 2]} scale={0.46}>
@@ -202,7 +203,7 @@ export function External({ scene, done, hidden: absent }: WorldProps) {
         <meshLambertMaterial color="#3a6389" map={clothMap()} side={DoubleSide} />
       </mesh>
       <mesh castShadow receiveShadow geometry={hem}>
-        <meshStandardMaterial color="#4c7ba3" roughness={0.9} />
+        <Finish color="#4c7ba3" roughness={0.9} />
       </mesh>
       {open && <Wound scene={scene} closed={closed} />}
       {table && !absent.includes(table.id) && (

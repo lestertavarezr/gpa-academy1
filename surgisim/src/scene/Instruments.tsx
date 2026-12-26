@@ -4,13 +4,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { CatmullRomCurve3, Group, Plane, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
 import { useSim, visibleView } from '../ui/store';
+import { Finish } from './Finish';
 import { guidePoints, pointAt } from './geometry';
 import { pointerPosition } from './overlay';
 import type { SceneData, Vec3 } from './registry';
 
 type Kind = 'grasper' | 'hook' | 'clipper';
 
-const Steel = () => <meshStandardMaterial color="#cfd6d9" metalness={0.85} roughness={0.28} />;
+const Steel = () => <Finish color="#cfd6d9" metalness={0.85} roughness={0.28} />;
 
 const hook = new CatmullRomCurve3([
   new Vector3(0, 0.34, 0),
@@ -48,11 +49,11 @@ function Model({ kind }: { kind: Kind }) {
       </mesh>
       <mesh castShadow position={[0, 0.62, 0]}>
         <cylinderGeometry args={[0.084, 0.084, 0.16, 24]} />
-        <meshStandardMaterial color={kind === 'grasper' ? '#2b7f88' : '#d8dde0'} roughness={0.45} />
+        <Finish color={kind === 'grasper' ? '#2b7f88' : '#d8dde0'} roughness={0.45} />
       </mesh>
       <mesh castShadow position={[0, 5.2, 0]}>
         <cylinderGeometry args={[0.078, 0.078, 9, 24]} />
-        <meshPhysicalMaterial color="#15191b" roughness={0.42} clearcoat={0.4} />
+        <Finish color="#15191b" roughness={0.42} clearcoat={0.4} />
       </mesh>
     </group>
   );
