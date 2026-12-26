@@ -66,6 +66,13 @@ const fresh = {
   command: null,
 };
 
+/** Traces left once an action is settled: its own starts over. */
+function without(traces: Record<string, Trace>, action: Action): Record<string, Trace> {
+  if (!('target' in action)) return traces;
+  const { [action.target]: _, ...rest } = traces;
+  return rest;
+}
+
 async function post<T>(url: string, body: unknown): Promise<{ status: number; data: T }> {
   const response = await fetch(url, {
     method: 'POST',
@@ -79,6 +86,12 @@ async function post<T>(url: string, body: unknown): Promise<{ status: number; da
 /** Bumped on every start, so answers to an abandoned attempt are dropped. */
 let session = 0;
 
+/** The action on its way to the server, and the last one made meanwhile. */
+let sending: Action | null = null;
+let waiting: Action | null = null;
+const sameAction = (a: Action, b: Action | null) =>
+  JSON.stringify({ ...a, precision: null }) === JSON.stringify(b && { ...b, precision: null });
+
 export const useSim = create<State>((set, get) => ({
   definition: null,
   mode: 'guided',
@@ -90,6 +103,7 @@ export const useSim = create<State>((set, get) => ({
 
   start: async (definition, mode) => {
     const current = ++session;
+    waiting = null;
     set({ ...fresh, detailed: prefersDetail(), definition, mode, anatomy: mode === 'anatomy' });
     if (mode === 'anatomy') return;
     set({ busy: true });
@@ -103,8 +117,14 @@ export const useSim = create<State>((set, get) => ({
 
   send: async (action) => {
     const { attemptId, view, busy } = get();
-    if (!attemptId || !view || busy || view.status !== 'in_progress') return;
+    if (!attemptId || !view || view.status !== 'in_progress') return;
+    if (busy) {
+      // It takes its turn instead of getting lost; a double press counts once.
+      if (!sameAction(action, sending)) waiting = action;
+      return;
+    }
     const current = session;
+    sending = action;
     set({ busy: true, error: null });
     try {
       const { status, data } = await post<ActionResponse>(`/api/attempts/${attemptId}/actions`, {
@@ -118,17 +138,22 @@ export const useSim = create<State>((set, get) => ({
         receivedAt: Date.now(),
         outcome: status === 409 ? null : data.outcome,
         busy: false,
-        traces: {},
-        ...(action.type === 'select_instrument' && { held: null }),
+        traces: phaseChanged ? {} : without(get().traces, action),
+        ...(action.type === 'select_instrument' && get().held === action.instrument && { held: null }),
         ...(phaseChanged && { tool: 'explore' as Tool, camera: 'orbit' as const, roll: 0, held: null }),
       });
     } catch {
-      if (current === session) set({ busy: false, error: 'action', traces: {} });
+      if (current !== session) return;
+      waiting = null;
+      set({ busy: false, error: 'action', traces: {} });
     }
+    const next = waiting;
+    waiting = null;
+    // What was meant for the phase that just ended does not apply to the new one.
+    if (next && get().view?.phase === view.phase) await get().send(next);
   },
 
   setTrace: (guide, gesture, trace) => {
-    if (get().busy) return;
     set({ traces: { ...get().traces, [guide]: trace } });
     if (isComplete(trace)) void get().send({ type: gesture, target: guide, precision: precisionOf(trace) });
   },

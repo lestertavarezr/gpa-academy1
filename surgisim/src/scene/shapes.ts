@@ -1,6 +1,10 @@
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, SphereGeometry, Vector3 } from 'three';
 import { cells, noise, smoothstep } from './noise';
+import { useSim } from '../ui/store';
 import type { Vec3 } from './registry';
+
+/** Light graphics use coarser meshes. The scene is rebuilt when the setting changes. */
+const fine = (n: number) => (useSim.getState().detailed ? n : Math.ceil(n * 0.6));
 
 export const curve = (points: Vec3[]) => new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
 
@@ -11,8 +15,10 @@ export const curve = (points: Vec3[]) => new CatmullRomCurve3(points.map((p) => 
 export function organTube(
   path: CatmullRomCurve3,
   radius: (t: number, angle: number) => number,
-  { from = 0, to = 1, segments = 72, sides = 22 } = {},
+  { from = 0, to = 1, segments: lengthwise = 72, sides: across = 22 } = {},
 ): BufferGeometry {
+  const segments = fine(lengthwise);
+  const sides = fine(across);
   const frames = path.computeFrenetFrames(200);
   const position: number[] = [];
   const uv: number[] = [];
@@ -88,14 +94,16 @@ export function fatSheet(o: {
   /** 0..1 share of fat; the rest is smooth serosa. */
   fat?: (x: number, y: number) => number;
 }): BufferGeometry {
+  const columns = fine(o.columns);
+  const rows = fine(o.rows);
   const position: number[] = [];
   const color: number[] = [];
   const index: number[] = [];
   const opacity: number[] = [];
-  for (let j = 0; j <= o.rows; j++) {
-    for (let i = 0; i <= o.columns; i++) {
-      const x = o.x[0] + ((o.x[1] - o.x[0]) * i) / o.columns;
-      const y = o.y[0] + ((o.y[1] - o.y[0]) * j) / o.rows;
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= columns; i++) {
+      const x = o.x[0] + ((o.x[1] - o.x[0]) * i) / columns;
+      const y = o.y[0] + ((o.y[1] - o.y[0]) * j) / rows;
       const [wx, wy] = [x + 0.18 * noise(x * 2, y * 2, 5), y + 0.18 * noise(x * 2, y * 2, 9)];
       const big = cells(wx / o.lobe, wy / o.lobe);
       const small = cells((wx / o.lobe) * 2.3 + 40, (wy / o.lobe) * 2.3);
@@ -116,9 +124,9 @@ export function fatSheet(o: {
       const a = o.alpha ? o.alpha(x, y) : 1;
       opacity.push(a);
       color.push(blend(r, 0.42), blend(green, 0.13), blend(b, 0.1), a);
-      if (i < o.columns && j < o.rows) {
-        const a0 = j * (o.columns + 1) + i;
-        const b0 = a0 + o.columns + 1;
+      if (i < columns && j < rows) {
+        const a0 = j * (columns + 1) + i;
+        const b0 = a0 + columns + 1;
         index.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
       }
     }
@@ -144,7 +152,7 @@ export function fatSheet(o: {
 }
 
 export function liverShape(): BufferGeometry {
-  const g = new SphereGeometry(1, 120, 80);
+  const g = new SphereGeometry(1, fine(120), fine(80));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -160,7 +168,7 @@ export function liverShape(): BufferGeometry {
 
 /** Right posterior part of the liver, with the sulcus of Rouvière on its near face. */
 export function rightLobe(): BufferGeometry {
-  const g = new SphereGeometry(1, 120, 100);
+  const g = new SphereGeometry(1, fine(120), fine(100));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];

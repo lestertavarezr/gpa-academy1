@@ -142,6 +142,30 @@ test('evaluation by keyboard gives no hints and counts slips @mobile', async ({ 
   await expect(page.getByRole('definition')).toHaveText(['1', '1']);
 });
 
+test('an action made while the server answers is not lost, and a double press counts once', async ({ page }) => {
+  await page.goto(url('evaluacion'));
+  await tool(page, 'Instrumentos');
+  await page.route('**/actions', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  const put = async (instrument: string, port: string) => {
+    await page.getByRole('button', { name: instrument }).press('Enter');
+    await page.getByRole('button', { name: port }).press('Enter');
+  };
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await put('Óptica de 30°', 'Puerto umbilical');
+  await expect(page.getByRole('button', { name: 'Óptica de 30°' })).toHaveAttribute('aria-pressed', 'false');
+
+  const sent: string[] = [];
+  page.on('request', (r) => r.url().endsWith('/actions') && sent.push(r.postData()!));
+  await put('Tijera', 'Puerto umbilical');
+  await page.getByRole('button', { name: 'Puerto umbilical' }).press('Enter');
+  await expect(page.getByText(/no es el siguiente paso/)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(sent).toHaveLength(1);
+});
+
 test('cutting the bile duct stops the case', async ({ page }) => {
   await page.goto(url('evaluacion'));
   await placeInstruments(page);
