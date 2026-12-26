@@ -251,10 +251,10 @@ function Surroundings() {
       (1 + 0.04 * noise(t * 20, Math.cos(a) * 2, Math.sin(a) * 2));
     return {
       bed: fatSheet({
-        x: [-4.6, 4.6],
-        y: [-3.6, 2.6],
-        columns: 220,
-        rows: 150,
+        x: [-7, 7],
+        y: [-3.6, 3.4],
+        columns: 290,
+        rows: 160,
         lobe: 0.36,
         relief: 0.24,
         // Thick in the hepatoduodenal ligament and below; bare serosa towards the liver.

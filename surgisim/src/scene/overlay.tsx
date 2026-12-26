@@ -46,7 +46,7 @@ export function OverlayDriver() {
       const { x, y } = toScreen(position);
       element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
       // Labels near the right edge open to the left.
-      element.dataset.flip = String(x > size.width * 0.72);
+      element.dataset.flip = String(x > size.width * 0.84);
     }
   });
   return null;
