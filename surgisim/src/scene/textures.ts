@@ -75,3 +75,16 @@ export function fibreMap(seed: number): CanvasTexture {
     }
   });
 }
+
+/** Fine woven cloth. */
+export function clothMap(): CanvasTexture {
+  return paint('cloth', 256, (c, size) => {
+    const rnd = random(17);
+    for (let i = 0; i < size; i += 4) {
+      c.fillStyle = `rgba(10,25,50,${0.05 + rnd() * 0.1})`;
+      c.fillRect(i, 0, 2, size);
+      c.fillStyle = `rgba(10,25,50,${0.05 + rnd() * 0.1})`;
+      c.fillRect(0, i, size, 2);
+    }
+  });
+}

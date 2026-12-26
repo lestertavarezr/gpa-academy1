@@ -7,10 +7,10 @@ import { MathUtils, PerspectiveCamera, Spherical, Vector3 } from 'three';
 import { useSim, visibleView } from '../ui/store';
 import type { View } from './registry';
 
-/** `width`: scene units that must fit across the screen, so phones step back. */
-const SHOTS: Record<View, { target: Vector3; distance: number; width: number }> = {
-  laparoscopic: { target: new Vector3(0.1, 0.35, 0), distance: 6.2, width: 6.4 },
-  external: { target: new Vector3(-0.4, 0.4, -0.3), distance: 8.5, width: 8.8 },
+/** `tilt`: how far the view leans back from the feet, in radians. `width`: scene units that must fit across the screen, so phones step back. */
+const SHOTS: Record<View, { target: Vector3; distance: number; width: number; tilt: number }> = {
+  laparoscopic: { target: new Vector3(0.1, 0.35, 0), distance: 6.2, width: 6.4, tilt: 0 },
+  external: { target: new Vector3(0.45, 0.55, -0.2), distance: 7.2, width: 7.8, tilt: 0.42 },
 };
 const FOV = 45;
 
@@ -33,7 +33,10 @@ export function CameraRig() {
   const home = () => {
     const shot = SHOTS[view];
     const fit = shot.width / 2 / (Math.tan(MathUtils.degToRad(FOV / 2)) * aspect);
-    camera.position.copy(shot.target).add(new Vector3(0, 0, Math.max(shot.distance, fit)));
+    const distance = Math.max(shot.distance, fit);
+    camera.position
+      .copy(shot.target)
+      .add(new Vector3(0, -Math.sin(shot.tilt) * distance, Math.cos(shot.tilt) * distance));
     camera.up.set(0, 1, 0);
     camera.fov = FOV;
     camera.updateProjectionMatrix();

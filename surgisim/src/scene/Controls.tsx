@@ -10,12 +10,14 @@ import type { Guide, SceneData, TraceGesture } from './registry';
 
 function Ports({ scene }: { scene: SceneData }) {
   const hint = useSim(helpTarget);
+  const done = useSim((s) => s.view?.done);
   const ports = useMemo(() => scene.ports.map((p) => ({ ...p, at: new Vector3(...p.position) })), [scene]);
   return ports.map((port, i) => (
     <Pinned key={port.id} position={port.at}>
       <button
         type="button"
-        className="node"
+        // Smaller once taken, to leave the trocar in sight.
+        className={`node ${done?.some((d) => d.startsWith(`select_instrument:${port.id}:`)) ? '!size-6 !text-xs' : ''}`}
         data-port={port.id}
         data-hint={hint === port.id}
         aria-label={port.label}

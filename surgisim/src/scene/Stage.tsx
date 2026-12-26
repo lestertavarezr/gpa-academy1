@@ -9,6 +9,7 @@ import { CameraRig } from './CameraRig';
 import { Controls, Labels } from './Controls';
 import { GuideLines } from './GuideLines';
 import { ActiveInstrument } from './Instruments';
+import { HeldTool } from './OperatingTools';
 import { OverlayDriver } from './overlay';
 import { offeredScene, scenes, type View } from './registry';
 import { worlds } from './worlds';
@@ -102,12 +103,13 @@ export default function Stage({ sceneId }: { sceneId: string }) {
         camera={{ fov: 45, near: 0.1, far: 60, position: [0, 0, 7] }}
         fallback={<p className="p-6 text-white">Este dispositivo no puede mostrar gráficos 3D (WebGL).</p>}
       >
-        <color attach="background" args={[view === 'external' ? '#0f2a2e' : '#240f0d']} />
+        <color attach="background" args={[view === 'external' ? '#13263c' : '#240f0d']} />
         <Ambience intensity={view === 'external' ? 0.45 : 0.24} />
         <HeadLight />
         {built === view && <World scene={scene} done={done} hidden={hidden} />}
         <GuideLines scene={offered} />
         <ActiveInstrument scene={scene} />
+        <HeldTool scene={offered} />
         <CameraRig />
         <OverlayDriver />
       </Canvas>

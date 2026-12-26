@@ -1,37 +1,99 @@
 'use client';
 
+import { RoundedBox } from '@react-three/drei';
 import { useMemo } from 'react';
-import { BufferGeometry, CatmullRomCurve3, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CatmullRomCurve3,
+  DoubleSide,
+  PlaneGeometry,
+  Quaternion,
+  TubeGeometry,
+  Vector3,
+} from 'three';
 import { useSim } from '../ui/store';
 import { guidePoints, skinHeight } from './geometry';
+import { noise, smoothstep } from './noise';
+import { Tool, TrocarBody } from './OperatingTools';
+import { clothMap } from './textures';
+import { Tissue } from './Tissue';
 import type { Port, SceneData } from './registry';
 import type { WorldProps } from './worlds';
 
 /** Every shaft points at the working area under the right costal margin. */
 const WORK_AREA = new Vector3(-0.6, 0.9, -2.4);
-/** Opening in the surgical drapes. */
-const WINDOW = { left: -2.8, right: 2, bottom: -1.6, top: 2.8 };
+/** Rounded opening in the surgical drapes. */
+const OPENING = { x: -0.4, y: 0.6, width: 2.45, height: 2.25 };
 
-/** The abdominal surface over the whole field, or only the part outside the window. */
-function surface(size: number, segments: number, lift: number, drape: boolean): BufferGeometry {
-  const g = new PlaneGeometry(size, size, segments, segments);
+/** Edge of the opening, or a scaled copy of it, at an angle. */
+function around(angle: number, grow = 0): { x: number; y: number } {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const round = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** (-1 / 5);
+  return { x: OPENING.x + c * (round * OPENING.width + grow), y: OPENING.y + s * (round * OPENING.height + grow) };
+}
+
+const bodyHeight = (x: number, y: number) => {
+  const h = skinHeight(x, y);
+  return h > -1.6 ? h : -1.6 - 1.6 * (1 - Math.exp((h + 1.6) / 1.6));
+};
+
+/** Cloth: long soft creases that fan out from the opening. */
+function creases(x: number, y: number, angle: number, away: number): number {
+  const wander = noise(x * 0.35, y * 0.35, 4) * 1.6;
+  const ridge = (f: number, z: number) =>
+    (1 - Math.abs(noise(Math.cos(angle) * f + wander, Math.sin(angle) * f + wander, z + away * 0.12))) ** 3;
+  return smoothstep(0, 1.4, away) * (0.34 * ridge(4.5, 1) + 0.16 * ridge(10, 7)) + 0.05 * noise(x * 1.3, y * 1.3, 2);
+}
+
+function drapeShape(): BufferGeometry {
+  const [rings, sides] = [90, 360];
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= rings; i++) {
+    const away = 16 * (i / rings) ** 2.1;
+    for (let j = 0; j <= sides; j++) {
+      const angle = ((j % sides) / sides) * Math.PI * 2;
+      const { x, y } = around(angle, away);
+      position.push(x, y, bodyHeight(x, y) + 0.07 + creases(x, y, angle, away));
+      uv.push(x * 2.5, y * 2.5);
+      if (i < rings && j < sides) {
+        const a = i * (sides + 1) + j;
+        const b = a + sides + 1;
+        index.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+const hemShape = () =>
+  new TubeGeometry(
+    new CatmullRomCurve3(
+      Array.from({ length: 120 }, (_, i) => {
+        const { x, y } = around((i / 120) * Math.PI * 2);
+        return new Vector3(x, y, bodyHeight(x, y) + 0.07);
+      }),
+      true,
+    ),
+    360,
+    0.07,
+    12,
+    true,
+  );
+
+function skinShape(): BufferGeometry {
+  const g = new PlaneGeometry(6.4, 6, 190, 180);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const [x, y] = [p.getX(i), p.getY(i)];
-    const folds = drape ? 0.03 * Math.sin(x * 3 + Math.sin(y * 1.3) * 2) * Math.sin(y * 1.7) : 0;
-    p.setZ(i, Math.max(-4, skinHeight(x, y)) + lift + folds);
-  }
-  if (drape) {
-    const index = Array.from(g.index!.array);
-    const kept: number[] = [];
-    for (let i = 0; i < index.length; i += 3) {
-      const tri = index.slice(i, i + 3);
-      const cx = tri.reduce((a, v) => a + p.getX(v), 0) / 3;
-      const cy = tri.reduce((a, v) => a + p.getY(v), 0) / 3;
-      const open = cx > WINDOW.left && cx < WINDOW.right && cy > WINDOW.bottom && cy < WINDOW.top;
-      if (!open) kept.push(...tri);
-    }
-    g.setIndex(kept);
+    const [x, y] = [p.getX(i) + OPENING.x, p.getY(i) + OPENING.y];
+    p.setXYZ(i, x, y, skinHeight(x, y) + 0.012 * noise(x * 1.6, y * 1.6, 8));
   }
   g.computeVertexNormals();
   return g;
@@ -42,26 +104,25 @@ function Trocar({ port, instruments }: { port: Port; instruments: string[] }) {
     const out = new Vector3(...port.position).sub(WORK_AREA).normalize();
     return new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), out);
   }, [port]);
-  const tint = instruments.at(-1) === 'laparoscope' ? '#22282a' : '#aeb9bc';
+  const inside = instruments.filter((i) => i !== 'trocar').at(-1);
   return (
-    <group position={port.position} quaternion={quaternion}>
-      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.13, 0.1, 0.5, 24]} />
-        <meshStandardMaterial color="#e9eef0" roughness={0.4} />
+    <>
+      <mesh
+        position={[port.position[0], port.position[1], skinHeight(port.position[0], port.position[1]) + 0.012]}
+        scale={[1.5, 0.75, 1]}
+      >
+        <ringGeometry args={[0.06, 0.15, 32]} />
+        <meshStandardMaterial color="#8f2c24" roughness={0.5} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.5, 0]}>
-        <cylinderGeometry args={[0.2, 0.18, 0.18, 24]} />
-        <meshStandardMaterial color="#2b7f88" roughness={0.4} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.06, 0.06, 1.4, 16]} />
-        <meshStandardMaterial color={tint} metalness={0.4} roughness={0.35} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0, 1.95, 0]}>
-        <capsuleGeometry args={[0.13, 0.3, 6, 16]} />
-        <meshStandardMaterial color="#2d3a3e" roughness={0.5} />
-      </mesh>
-    </group>
+      <group position={port.position} quaternion={quaternion}>
+        <TrocarBody />
+        {inside && (
+          <group position={[0, -0.75, 0]}>
+            <Tool id={inside} />
+          </group>
+        )}
+      </group>
+    </>
   );
 }
 
@@ -99,23 +160,18 @@ function Wound({ scene, closed }: { scene: SceneData; closed: boolean }) {
 }
 
 /** Side table: each instrument chosen is laid out on it. */
-function Table({ port, count }: { port: Port; count: number }) {
+function Table({ port, instruments }: { port: Port; instruments: string[] }) {
   return (
-    <group position={[port.position[0], port.position[1], port.position[2] - 0.12]}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[1.7, 2.6, 0.08]} />
-        <meshStandardMaterial color="#3f8f97" roughness={0.9} />
-      </mesh>
-      {Array.from({ length: count }, (_, i) => (
-        <group key={i} position={[0, 1.08 - i * 0.29, 0.1]}>
-          <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.035, 0.035, 1.05, 12]} />
-            <meshStandardMaterial color="#cfd6d9" metalness={0.8} roughness={0.3} />
-          </mesh>
-          <mesh castShadow position={[0.6, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <capsuleGeometry args={[0.07, 0.2, 6, 12]} />
-            <meshStandardMaterial color="#22282a" roughness={0.5} />
-          </mesh>
+    <group position={[port.position[0], port.position[1], port.position[2] + 0.1]}>
+      <RoundedBox args={[1.9, 2.9, 0.08]} radius={0.04} castShadow receiveShadow>
+        <meshStandardMaterial color="#c3ccd0" metalness={0.8} roughness={0.35} />
+      </RoundedBox>
+      <RoundedBox args={[1.74, 2.74, 0.06]} radius={0.03} position={[0, 0, 0.04]} receiveShadow>
+        <meshStandardMaterial color="#3d6d9c" map={clothMap()} roughness={0.95} />
+      </RoundedBox>
+      {instruments.map((id, i) => (
+        <group key={id} position={[-0.78, 1.12 - i * 0.37, 0.15]} rotation={[0, 0, -Math.PI / 2]} scale={0.46}>
+          <Tool id={id} />
         </group>
       ))}
     </group>
@@ -126,9 +182,9 @@ export function External({ scene, done, hidden: absent }: WorldProps) {
   const hidden = useSim((s) => s.anatomy && s.hiddenLayers.includes('skin'));
   // Trocars come out to close.
   const suturing = useSim((s) => s.tool === 'suture');
-  const skin = useMemo(() => surface(8, 160, 0, false), []);
-  // 0.2 grid, so the window edges fall on grid lines.
-  const drape = useMemo(() => surface(24, 120, 0.05, true), []);
+  const skin = useMemo(skinShape, []);
+  const drape = useMemo(drapeShape, []);
+  const hem = useMemo(hemShape, []);
   const placed = done.filter((d) => d.startsWith('select_instrument:')).map((d) => d.split(':'));
   const closed = done.includes('suture:umbilical-line');
   const open = done.includes('cut:umbilical-incision') || placed.some(([, port]) => port === 'port-umbilical');
@@ -138,15 +194,18 @@ export function External({ scene, done, hidden: absent }: WorldProps) {
     <>
       {!hidden && (
         <mesh castShadow receiveShadow geometry={skin}>
-          <meshStandardMaterial color="#cf9877" roughness={0.7} />
+          <Tissue color="#c48a68" rim="#e3b092" mottle={0.16} bump={0.007} scale={7} gloss={0.12} />
         </mesh>
       )}
       <mesh castShadow receiveShadow geometry={drape}>
-        <meshStandardMaterial color="#26747c" roughness={0.95} />
+        <meshStandardMaterial color="#3a6389" map={clothMap()} roughness={0.95} side={DoubleSide} />
+      </mesh>
+      <mesh castShadow receiveShadow geometry={hem}>
+        <meshStandardMaterial color="#4c7ba3" roughness={0.9} />
       </mesh>
       {open && <Wound scene={scene} closed={closed} />}
       {table && !absent.includes(table.id) && (
-        <Table port={table} count={placed.filter(([, id]) => id === table.id).length} />
+        <Table port={table} instruments={placed.filter(([, id]) => id === table.id).map(([, , i]) => i)} />
       )}
       {!closed &&
         !suturing &&
