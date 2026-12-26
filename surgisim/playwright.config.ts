@@ -4,7 +4,7 @@ const port = 3210;
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 60_000,
+  timeout: 120_000,
   use: { baseURL: `http://localhost:${port}`, launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },

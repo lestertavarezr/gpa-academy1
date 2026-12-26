@@ -6,9 +6,7 @@ export const curveOf = (tube: Tube) => new CatmullRomCurve3(tube.points.map((p) 
 /** The stretch of a curve between `from` and `to` (0..1 of its length). */
 export function stretch(curve: CatmullRomCurve3, from: number, to: number): CatmullRomCurve3 {
   const n = 24;
-  return new CatmullRomCurve3(
-    Array.from({ length: n + 1 }, (_, i) => curve.getPointAt(from + ((to - from) * i) / n)),
-  );
+  return new CatmullRomCurve3(Array.from({ length: n + 1 }, (_, i) => curve.getPointAt(from + ((to - from) * i) / n)));
 }
 
 /** Points of a guide line in scene space; across the tube when it cuts one. */
@@ -24,7 +22,10 @@ export function guidePoints(scene: SceneData, guide: Guide): Vector3[] {
   const reach = tube.radius + 0.24;
   const front = new Vector3(0, 0, tube.radius + 0.06);
   return Array.from({ length: 9 }, (_, i) =>
-    center.clone().add(front).addScaledVector(across, reach * (1 - i / 4)),
+    center
+      .clone()
+      .add(front)
+      .addScaledVector(across, reach * (1 - i / 4)),
   );
 }
 

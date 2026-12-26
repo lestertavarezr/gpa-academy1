@@ -3,6 +3,7 @@ import type { PublicDefinition } from '../content/publish';
 import type { Action, Outcome } from '../engine/engine';
 import { emptyTrace, isComplete, precisionOf, type Trace } from '../engine/trace';
 import type { AttemptView } from '../engine/view';
+import { prefersDetail } from '../scene/quality';
 import type { Guide, SceneData, View } from '../scene/registry';
 import type { ActionResponse, StartResponse } from '../server/attempts';
 
@@ -29,6 +30,10 @@ interface State {
   anatomyView: View;
   hiddenLayers: string[];
   selected: string | null;
+  /** Names pinned to the structures; never offered in evaluation. */
+  labels: boolean;
+  /** Shadows, tissue relief and high resolution. */
+  detailed: boolean;
   camera: 'orbit' | 'scope';
   /** Rotation of the 30° scope around its axis, in degrees. */
   roll: number;
@@ -55,6 +60,7 @@ const fresh = {
   anatomyView: 'laparoscopic' as View,
   hiddenLayers: [],
   selected: null,
+  labels: false,
   camera: 'orbit' as const,
   roll: 0,
   command: null,
@@ -77,13 +83,14 @@ export const useSim = create<State>((set, get) => ({
   definition: null,
   mode: 'guided',
   anatomy: false,
+  detailed: true,
   ...fresh,
 
   set: (patch) => set(patch),
 
   start: async (definition, mode) => {
     const current = ++session;
-    set({ ...fresh, definition, mode, anatomy: mode === 'anatomy' });
+    set({ ...fresh, detailed: prefersDetail(), definition, mode, anatomy: mode === 'anatomy' });
     if (mode === 'anatomy') return;
     set({ busy: true });
     try {

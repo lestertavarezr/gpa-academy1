@@ -1,48 +1,99 @@
 'use client';
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useRef } from 'react';
-import type { PointLight } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { Object3D, PMREMGenerator, type SpotLight } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useSim, visibleView } from '../ui/store';
 import { CameraRig } from './CameraRig';
-import { Controls } from './Controls';
+import { Controls, Labels } from './Controls';
 import { External } from './External';
 import { GuideLines } from './GuideLines';
 import { Laparoscopic } from './Laparoscopic';
+import { ActiveInstrument } from './Instruments';
 import { OverlayDriver } from './overlay';
 import { scenes } from './registry';
 
 const nothing: string[] = [];
 
-/** The only light inside the abdomen comes from the scope. */
+/** Lamp at the scope, slightly to one side so that structures cast shadows. */
 function HeadLight() {
-  const light = useRef<PointLight>(null);
+  const light = useRef<SpotLight>(null);
+  const target = useMemo(() => new Object3D(), []);
   const camera = useThree((s) => s.camera);
-  useFrame(() => light.current?.position.copy(camera.position).add({ x: 0.6, y: 0.8, z: 0 }));
-  return <pointLight ref={light} intensity={55} decay={1.7} />;
+  useFrame(() => {
+    if (!light.current) return;
+    light.current.position.set(-1.3, 2.1, 0).applyQuaternion(camera.quaternion).add(camera.position);
+    camera.getWorldDirection(target.position).multiplyScalar(6).add(camera.position);
+  });
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight
+        ref={light}
+        target={target}
+        intensity={105}
+        decay={1.8}
+        angle={0.75}
+        penumbra={0.8}
+        color="#fff4e8"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-near={1}
+        shadow-camera-far={24}
+        shadow-normalBias={0.03}
+        shadow-bias={-0.0004}
+        shadow-radius={5}
+      />
+    </>
+  );
+}
+
+/** Soft surroundings for reflections on moist tissue and steel. */
+function Ambience({ intensity }: { intensity: number }) {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const generator = new PMREMGenerator(gl);
+    const map = generator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = map.texture;
+    return () => {
+      scene.environment = null;
+      map.dispose();
+      generator.dispose();
+    };
+  }, [gl, scene]);
+  useEffect(() => void (scene.environmentIntensity = intensity), [scene, intensity]);
+  return null;
 }
 
 export default function Stage({ sceneId }: { sceneId: string }) {
   const scene = scenes[sceneId];
   const view = useSim(visibleView);
   const done = useSim((s) => s.view?.done) ?? nothing;
+  const detailed = useSim((s) => s.detailed);
+  const sharpest = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
   const World = view === 'external' ? External : Laparoscopic;
   return (
     <>
       <Canvas
+        // Shadows and antialiasing are fixed when the context is created.
+        key={String(detailed)}
         frameloop="demand"
-        dpr={[1, 2]}
+        shadows={detailed}
+        dpr={detailed ? [1, sharpest] : 1}
         camera={{ fov: 45, near: 0.1, far: 60, position: [0, 0, 7] }}
         fallback={<p className="p-6 text-white">Este dispositivo no puede mostrar gráficos 3D (WebGL).</p>}
       >
         <color attach="background" args={[view === 'external' ? '#0f2a2e' : '#240f0d']} />
-        <ambientLight intensity={view === 'external' ? 1 : 0.55} />
+        <Ambience intensity={view === 'external' ? 0.45 : 0.24} />
         <HeadLight />
         <World scene={scene} done={done} />
         <GuideLines scene={scene} />
+        <ActiveInstrument scene={scene} />
         <CameraRig />
         <OverlayDriver />
       </Canvas>
+      <Labels scene={scene} />
       <Controls scene={scene} />
     </>
   );

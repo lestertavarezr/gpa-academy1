@@ -52,6 +52,17 @@
     touch-action: none;
     user-select: none;
   }
+  .pin {
+    @apply pointer-events-none block size-2.5 rounded-full;
+    background: #ffd45c;
+    box-shadow: 0 0 0 3px rgb(7 24 27 / 0.7);
+  }
+  .pin > span {
+    @apply absolute top-1/2 left-5 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium whitespace-nowrap;
+    background: rgb(7 24 27 / 0.86);
+    color: #f4fbfb;
+  }
+  [data-flip='true'] > .pin > span { right: 1.25rem; left: auto; }
   .node:hover { background: #0b6169; }
   .node:focus-visible { outline: 3px solid #fff; }
   .node[data-hint='true'] { border-color: #ffd45c; box-shadow: 0 0 0 5px rgb(255 212 92 / 0.45); }

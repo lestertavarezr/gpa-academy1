@@ -27,7 +27,8 @@ export function toScreen(v: Vector3): Point {
 }
 
 export function pointerPosition(e: { clientX: number; clientY: number }): Point {
-  const box = screen!.canvas.getBoundingClientRect();
+  if (!screen) return { x: -999, y: -999 };
+  const box = screen.canvas.getBoundingClientRect();
   return { x: e.clientX - box.left, y: e.clientY - box.top };
 }
 
@@ -44,6 +45,8 @@ export function OverlayDriver() {
     for (const [element, position] of anchors) {
       const { x, y } = toScreen(position);
       element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      // Labels near the right edge open to the left.
+      element.dataset.flip = String(x > size.width * 0.72);
     }
   });
   return null;

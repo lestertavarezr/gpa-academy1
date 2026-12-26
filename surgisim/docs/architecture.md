@@ -41,7 +41,8 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 - **Motor propio en lugar de XState.** El estado es pequeño, serializable y debe reproducirse igual en el
   servidor a partir de los eventos. Una función reductora pura lo cubre y se prueba sin interfaz.
 - **Zustand** solo para el estado de la interfaz; la verdad del intento está en el servidor.
-- **Modelos 3D:** geometría estilizada generada por código. El `target` de cada paso es un `id` de
+- **Modelos 3D:** geometría y texturas generadas por código (`shapes.ts`, `textures.ts`, `Tissue.tsx`), sin
+  archivos de terceros: relieve y vasos de los tejidos, grasa lobulada, sombras e instrumentos. El `target` de cada paso es un `id` de
   `registry.ts`. Se puede sustituir por GLB (Draco) sin cambiar el contenido.
 - **Controles en el DOM.** Puertos, puntos de clip y guías son botones HTML colocados sobre la escena
   (`overlay.tsx`): sirven con ratón, tacto, teclado y lector de pantalla.

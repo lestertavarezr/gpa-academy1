@@ -108,6 +108,27 @@ function GuideHandle({ scene, guide, gesture }: { scene: SceneData; guide: Guide
   );
 }
 
+/** Names of the structures on screen. */
+export function Labels({ scene }: { scene: SceneData }) {
+  const view = useSim(visibleView);
+  const shown = useSim((s) => s.labels && s.mode !== 'evaluation');
+  const hidden = useSim((s) => (s.anatomy ? s.hiddenLayers : none));
+  const done = useSim((s) => s.view?.done);
+  const pins = useMemo(() => scene.structures.map((s) => ({ ...s, at: new Vector3(...s.anchor) })), [scene]);
+  if (!shown) return null;
+  return pins
+    .filter((s) => scene.layers.find((l) => l.id === s.layer)?.view === view && !hidden.includes(s.layer))
+    .filter((s) => s.id !== 'peritoneum' || !done?.includes('cut:peritoneum-line'))
+    .map((s) => (
+      <Pinned key={s.id} position={s.at}>
+        <div className="pin">
+          <span>{s.label}</span>
+        </div>
+      </Pinned>
+    ));
+}
+const none: string[] = [];
+
 /** What can be touched in the scene with the current tool. */
 export function Controls({ scene }: { scene: SceneData }) {
   const view = useSim(visibleView);

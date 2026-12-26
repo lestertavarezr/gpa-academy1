@@ -2,7 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const url = (mode: string) => `/simulador/practica-de-gestos?modo=${mode}`;
-const tool = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).check({ force: true });
+/** The panel may reflow while an answer arrives, so press the label until it takes. */
+const tool = (page: Page, name: string) =>
+  expect(async () => {
+    const radio = page.getByRole('radio', { name, exact: true });
+    await page.locator('label').filter({ has: radio }).click({ timeout: 2000 });
+    await expect(radio).toBeChecked({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
 const answer = async (page: Page, option: RegExp) => {
   await page.getByRole('radio', { name: option }).check();
   await page.getByRole('button', { name: 'Responder' }).click();
@@ -168,6 +174,29 @@ test('anatomy layers and 30° scope @mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Vista de 30°' }).click();
   await page.getByRole('slider', { name: /Rotar óptica/ }).fill('45');
   await expect(page.getByText('45°')).toBeVisible();
+});
+
+// The other tests run on the light graphics: there is no GPU here.
+test('detailed graphics render, and the choice is remembered', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(url('anatomia'));
+  const detail = page.getByRole('checkbox', { name: 'Gráficos detallados' });
+  await expect(detail).not.toBeChecked();
+  await detail.check();
+  await page.getByRole('checkbox', { name: 'Mostrar nombres' }).check();
+  await page.reload();
+  await expect(detail).toBeChecked();
+  await page.getByRole('checkbox', { name: 'Mostrar nombres' }).check();
+  await expect(page.locator('.pin').getByText('Arteria cística')).toBeInViewport({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test('names are not offered in evaluation', async ({ page }) => {
+  await page.goto(url('evaluacion'));
+  await expect(page.getByRole('checkbox', { name: 'Gráficos detallados' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Mostrar nombres' })).toHaveCount(0);
 });
 
 for (const scheme of ['light', 'dark'] as const) {

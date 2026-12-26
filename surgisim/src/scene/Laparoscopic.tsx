@@ -2,19 +2,15 @@
 
 import type { ThreeEvent } from '@react-three/fiber';
 import { useMemo, type ReactNode } from 'react';
-import { BackSide, DoubleSide, LatheGeometry, Quaternion, Shape, SphereGeometry, SplineCurve, Vector2, Vector3 } from 'three';
+import { BackSide, Matrix4, Quaternion, Vector3, type BufferGeometry, type InstancedMesh } from 'three';
 import { useSim } from '../ui/store';
-import { curveOf, stretch } from './geometry';
+import { curveOf } from './geometry';
+import { Grasper } from './Instruments';
+import { noise, random, smoothstep } from './noise';
 import type { SceneData } from './registry';
-
-const COLORS: Record<string, string> = {
-  liver: '#8a3b2e',
-  gallbladder: '#6f9a62',
-  'cystic-duct': '#8fae5c',
-  'main-bile-duct': '#a9b653',
-  'cystic-artery': '#d23b34',
-  'right-hepatic-artery': '#bf2f2b',
-};
+import { curve, fatSheet, liverShape, organTube, profile } from './shapes';
+import { fibreMap, vesselMap } from './textures';
+import { Tissue, type TissueProps } from './Tissue';
 
 /** Hides with its layer and answers clicks in anatomy mode. */
 function Structure({ scene, id, children }: { scene: SceneData; id: string; children: ReactNode }) {
@@ -35,35 +31,40 @@ function Structure({ scene, id, children }: { scene: SceneData; id: string; chil
   );
 }
 
-function Tissue({ id }: { id: string }) {
-  const selected = useSim((s) => s.anatomy && s.selected === id);
+const useSelected = (id: string) => useSim((s) => s.anatomy && s.selected === id);
+
+function Organ({ geometry, ...tissue }: { geometry: BufferGeometry } & TissueProps) {
   return (
-    <meshPhysicalMaterial
-      color={COLORS[id]}
-      roughness={0.45}
-      clearcoat={0.5}
-      clearcoatRoughness={0.35}
-      emissive={selected ? '#2f8f96' : '#000000'}
-      emissiveIntensity={0.7}
-    />
+    <mesh geometry={geometry} castShadow receiveShadow>
+      <Tissue {...tissue} />
+    </mesh>
   );
 }
 
-function Vessel({ scene, id, cutAt }: { scene: SceneData; id: string; cutAt?: number }) {
+const DUCT: TissueProps = { color: '#97a052', rim: '#e6dd9a', mottle: 0.22, scale: 5, bump: 0.01, gloss: 0.6 };
+const ARTERY: TissueProps = { color: '#a8221f', rim: '#f39a86', mottle: 0.2, scale: 6, bump: 0.008, gloss: 0.6 };
+
+function Vessel({
+  scene,
+  id,
+  cutAt,
+  radius,
+  ...tissue
+}: { scene: SceneData; id: string; cutAt?: number; radius?: (t: number) => number } & TissueProps) {
   const tube = scene.tubes[id];
+  const selected = useSelected(id);
   const parts = useMemo(() => {
-    const curve = curveOf(tube);
+    const path = curveOf(tube);
+    const r = (t: number, a: number) =>
+      tube.radius * (radius ? radius(t) : 1) * (1 + 0.05 * noise(t * 14, Math.cos(a) * 1.5, Math.sin(a) * 1.5));
     return cutAt === undefined
-      ? [curve]
-      : [stretch(curve, 0, cutAt - 0.05), stretch(curve, cutAt + 0.05, 1)];
-  }, [tube, cutAt]);
+      ? [organTube(path, r)]
+      : [organTube(path, r, { to: cutAt - 0.06 }), organTube(path, r, { from: cutAt + 0.06 })];
+  }, [tube, cutAt, radius]);
   return (
     <Structure scene={scene} id={id}>
-      {parts.map((curve, i) => (
-        <mesh key={`${parts.length}-${i}`}>
-          <tubeGeometry args={[curve, 48, tube.radius, 14]} />
-          <Tissue id={id} />
-        </mesh>
+      {parts.map((g, i) => (
+        <Organ key={`${parts.length}-${i}`} geometry={g} selected={selected} {...tissue} />
       ))}
     </Structure>
   );
@@ -73,91 +74,274 @@ function Clip({ scene, marker }: { scene: SceneData; marker: string }) {
   const m = scene.markers.find((x) => x.id === marker)!;
   const tube = scene.tubes[m.tube];
   const { position, quaternion } = useMemo(() => {
-    const curve = curveOf(tube);
+    const path = curveOf(tube);
     return {
-      position: curve.getPointAt(m.at),
-      quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), curve.getTangentAt(m.at)),
+      position: path.getPointAt(m.at),
+      quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), path.getTangentAt(m.at)),
     };
   }, [tube, m.at]);
+  const r = tube.radius + 0.025;
   return (
-    <mesh position={position} quaternion={quaternion}>
-      <torusGeometry args={[tube.radius + 0.02, 0.035, 10, 24]} />
-      <meshStandardMaterial color="#dfe6e8" metalness={0.75} roughness={0.25} />
-    </mesh>
+    <group position={position} quaternion={quaternion}>
+      <mesh castShadow scale={[1, 1, 1.7]}>
+        <torusGeometry args={[r, 0.03, 12, 32]} />
+        <meshStandardMaterial color="#e4eaec" metalness={0.9} roughness={0.22} />
+      </mesh>
+      <mesh castShadow position={[0, r + 0.05, 0]}>
+        <boxGeometry args={[0.07, 0.12, 0.09]} />
+        <meshStandardMaterial color="#e4eaec" metalness={0.9} roughness={0.22} />
+      </mesh>
+    </group>
   );
 }
 
+const wide = profile([
+  [0, 0.13],
+  [0.06, 0.15],
+  [0.17, 0.34],
+  [0.27, 0.4],
+  [0.36, 0.42],
+  [0.62, 0.62],
+  [0.84, 0.62],
+  [0.95, 0.46],
+  [1, 0.2],
+]);
+
 function Gallbladder({ scene, freed }: { scene: SceneData; freed: boolean }) {
+  const selected = useSelected('gallbladder');
   const geometry = useMemo(() => {
-    const profile = [
-      [0, 0], [0.12, 0.02], [0.2, 0.25], [0.36, 0.6], [0.55, 1.1], [0.66, 1.7], [0.62, 2.2], [0.42, 2.6], [0.18, 2.78], [0, 2.82],
-    ].map(([x, y]) => new Vector2(x, y));
-    return new LatheGeometry(new SplineCurve(profile).getPoints(60), 48);
+    const path = curve([
+      [-0.6, -0.2, 0.25],
+      [-0.86, 0.02, 0.42],
+      [-1.12, 0.52, 0.42],
+      [-1.62, 1.25, 0.35],
+      [-2.25, 2.05, 0.3],
+    ]);
+    return organTube(path, (t, a) => wide(t) * (1 + 0.035 * noise(t * 7, Math.cos(a) * 1.6, Math.sin(a) * 1.6)), {
+      segments: 100, sides: 44,
+    });
   }, []);
-  const quaternion = useMemo(
-    () => new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(-1.45, 2, 0.05).normalize()),
-    [],
-  );
   return (
     <Structure scene={scene} id="gallbladder">
-      <mesh geometry={geometry} position={freed ? [-0.95, -0.5, 0.75] : [-0.6, -0.22, 0.24]} quaternion={quaternion}>
-        <Tissue id="gallbladder" />
-      </mesh>
+      <group position={freed ? [-0.35, -0.3, 0.55] : [0, 0, 0]}>
+        <Organ
+          geometry={geometry}
+          color="#789070"
+          rim="#dfe0b0"
+          map={vesselMap(11, 13, 5)}
+          mottle={0.32}
+          scale={1.8}
+          bump={0.02}
+          gloss={0.7}
+          selected={selected}
+        />
+      </group>
     </Structure>
   );
 }
 
 function Liver({ scene }: { scene: SceneData }) {
-  const geometry = useMemo(() => {
-    const g = new SphereGeometry(1, 64, 48);
-    const p = g.attributes.position;
-    const v = new Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const bump = 1 + 0.05 * Math.sin(v.x * 4 + 1) * Math.cos(v.y * 3) + 0.03 * Math.sin(v.z * 6 + v.x * 3);
-      // Flatter underside with a thin front edge.
-      p.setXYZ(i, v.x * bump, (v.y < 0 ? v.y * 0.55 : v.y) * bump, v.z * bump);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, []);
+  const selected = useSelected('liver');
+  const geometry = useMemo(liverShape, []);
   return (
     <Structure scene={scene} id="liver">
-      <mesh geometry={geometry} position={[-0.7, 2.55, -1.15]} rotation={[0.1, 0, -0.12]} scale={[4.1, 1.75, 1.55]}>
-        <Tissue id="liver" />
+      <mesh
+        geometry={geometry}
+        position={[-0.7, 2.75, -1.1]}
+        rotation={[0.1, 0, -0.12]}
+        scale={[4.6, 1.95, 1.7]}
+        castShadow
+        receiveShadow
+      >
+        <Tissue color="#7a2c22" rim="#c9705a" mottle={0.3} scale={2.6} bump={0.016} gloss={0.65} selected={selected} />
       </mesh>
     </Structure>
   );
 }
 
-function Peritoneum({ scene }: { scene: SceneData }) {
+/** Peritoneal sheet with its fat. Once opened, only a torn fringe is left. */
+function Peritoneum({ scene, open }: { scene: SceneData; open: boolean }) {
   const anatomy = useSim((s) => s.anatomy);
-  const shape = useMemo(() => {
-    const s = new Shape();
-    s.moveTo(-0.85, -0.55);
-    s.bezierCurveTo(-0.3, -1.05, 1, -1.3, 1.75, -1.15);
-    s.bezierCurveTo(1.9, -0.3, 1.8, 0.7, 1.55, 1.25);
-    s.bezierCurveTo(0.7, 1.35, -0.3, 1.2, -0.95, 0.95);
-    s.closePath();
-    return s;
-  }, []);
+  const selected = useSelected('peritoneum');
+  const geometry = useMemo(() => {
+    const extent = (x: number, y: number) =>
+      Math.hypot((x - 0.55) / 1.55, (y - 0.02) / 1.25) + 0.1 * noise(x * 2.4, y * 2.4, 2);
+    return fatSheet({
+      x: [-1.3, 2.4],
+      y: [-1.6, 1.7],
+      columns: 120,
+      rows: 105,
+      lobe: 0.3,
+      relief: 0.08,
+      fat: (x, y) => 0.45 + 0.5 * smoothstep(-0.2, 0.35, noise(x * 1.9, y * 1.9, 12)),
+      base: (x, y) => 0.42 - 0.38 * extent(x, y) ** 3 + 0.05 * noise(x * 1.7, y * 1.7),
+      alpha: (x, y) => {
+        const e = extent(x, y);
+        const sheet = (anatomy ? 0.7 : 0.94) * smoothstep(1.08, 0.86, e) * (0.82 + 0.18 * noise(x * 3, y * 3, 7));
+        return open ? sheet * smoothstep(0.8, 0.95, e + 0.12 * noise(x * 6, y * 6, 4)) : sheet;
+      },
+    });
+  }, [anatomy, open]);
   return (
     <Structure scene={scene} id="peritoneum">
-      <mesh position={[0, 0, 0.5]}>
-        <shapeGeometry args={[shape, 24]} />
-        <meshPhysicalMaterial
-          color="#e8c179"
+      <mesh geometry={geometry} receiveShadow renderOrder={1}>
+        <Tissue
+          color="#ffffff"
+          rim="#ffe2b0"
+          vertexColors
           transparent
-          opacity={anatomy ? 0.45 : 0.82}
-          roughness={0.4}
-          clearcoat={0.4}
-          side={DoubleSide}
-          depthWrite={false}
+          map={vesselMap(5, 9, 4)}
+          mottle={0.18}
+          bump={0.012}
+          gloss={0.55}
+          selected={selected}
         />
       </mesh>
     </Structure>
   );
 }
+
+/** Loose fat lobules along the colon. */
+function Lobules() {
+  const place = (mesh: InstancedMesh | null) => {
+    if (!mesh) return;
+    const rnd = random(8);
+    const path = curve(COLON);
+    const m = new Matrix4();
+    for (let i = 0; i < mesh.count; i++) {
+      const cluster = Math.floor(i / 7);
+      const p = path.getPointAt(0.12 + (0.7 * cluster) / (mesh.count / 7));
+      const s = 0.09 + rnd() * 0.12;
+      m.compose(
+        new Vector3(
+          p.x + 0.3 + (rnd() - 0.5) * 0.5,
+          p.y + 0.55 + (rnd() - 0.5) * 0.4,
+          p.z + 0.45 + (rnd() - 0.5) * 0.3,
+        ),
+        new Quaternion().setFromAxisAngle(new Vector3(rnd(), rnd(), rnd()).normalize(), rnd() * 6),
+        new Vector3(s * (1 + rnd() * 0.5), s, s),
+      );
+      mesh.setMatrixAt(i, m);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return (
+    <instancedMesh ref={place} args={[undefined, undefined, 42]} castShadow receiveShadow frustumCulled={false}>
+      <sphereGeometry args={[1, 18, 12]} />
+      <meshPhysicalMaterial color="#d99a2e" roughness={0.5} clearcoat={0.5} clearcoatRoughness={0.35} />
+    </instancedMesh>
+  );
+}
+
+const COLON: [number, number, number][] = [
+  [-5.4, -0.9, -0.6],
+  [-3.7, -1.3, -0.1],
+  [-2.5, -2.1, 0.15],
+  [-1.9, -3.2, 0.1],
+  [-1.9, -4.8, -0.2],
+];
+
+/** Neighbouring organs: context only, nothing here is interactive. */
+function Surroundings() {
+  const { bed, duodenum, colon, taenia } = useMemo(() => {
+    const colonPath = curve(COLON);
+    const haustra = (t: number, a: number) =>
+      0.74 *
+      (0.86 + 0.17 * Math.abs(Math.sin(t * Math.PI * 9)) ** 0.6) *
+      (1 + 0.04 * noise(t * 20, Math.cos(a) * 2, Math.sin(a) * 2));
+    return {
+      bed: fatSheet({
+        x: [-4.6, 4.6],
+        y: [-3.6, 2.6],
+        columns: 220,
+        rows: 150,
+        lobe: 0.36,
+        relief: 0.24,
+        // Thick in the hepatoduodenal ligament and below; bare serosa towards the liver.
+        fat: (x, y) => {
+          const ligament = Math.exp(-(((x - 1.75 + 0.1 * y) / 0.75) ** 2)) * smoothstep(1.5, 0.6, y);
+          const omentum = smoothstep(-0.5, -1.7, y + 0.25 * Math.sin(x * 1.3));
+          return smoothstep(0.25, 0.7, Math.max(ligament, omentum) + 0.32 * noise(x * 1.8, y * 1.8, 6));
+        },
+        base: (x, y) =>
+          -0.62 -
+          0.45 * Math.exp(-((x - 0.7) ** 2 + (y - 0.55) ** 2) / 1.3) -
+          0.7 * smoothstep(1.2, 2.6, y) +
+          0.25 * noise(x * 0.7, y * 0.7, 3),
+      }),
+      duodenum: organTube(
+        curve([
+          [5.6, -0.4, -0.5],
+          [3.7, -1.25, 0],
+          [2.3, -1.95, 0.2],
+          [0.9, -2.3, 0.2],
+          [-0.2, -2.9, 0.05],
+          [-0.6, -4.6, -0.3],
+        ]),
+        (t, a) =>
+          (0.58 + 0.6 * smoothstep(0.42, 0, t)) *
+          (1 +
+            0.035 * Math.sin(t * 60 + Math.sin(a) * 1.5) * smoothstep(0.35, 0.5, t) +
+            0.05 * noise(t * 9, Math.cos(a) * 1.6, Math.sin(a) * 1.6)),
+        { segments: 130, sides: 36 },
+      ),
+      colon: organTube(colonPath, haustra, { segments: 150, sides: 36 }),
+      taenia: organTube(curve(COLON.map(([x, y, z]) => [x + 0.12, y + 0.22, z + 0.64])), () => 0.07, {
+        segments: 100,
+        sides: 12,
+      }),
+    };
+  }, []);
+  return (
+    <>
+      <mesh scale={[9, 8, 7]} rotation={[0.2, 0, 0]}>
+        <sphereGeometry args={[1, 64, 48]} />
+        <meshStandardMaterial color="#9c4a3f" map={wall()} roughness={0.75} side={BackSide} />
+      </mesh>
+      <Organ
+        geometry={bed}
+        color="#ffffff"
+        rim="#f3c793"
+        vertexColors
+        map={vesselMap(21, 10, 4)}
+        mottle={0.2}
+        bump={0.014}
+        gloss={0.5}
+      />
+      <Organ
+        geometry={duodenum}
+        color="#cf7f69"
+        rim="#ffd3bd"
+        map={vesselMap(31, 22, 5)}
+        mottle={0.22}
+        scale={2.2}
+        bump={0.016}
+        gloss={0.65}
+      />
+      <Organ
+        geometry={colon}
+        color="#c08468"
+        rim="#ffdcc2"
+        map={vesselMap(41, 24, 4)}
+        mottle={0.24}
+        scale={2}
+        bump={0.016}
+        gloss={0.6}
+      />
+      <Organ geometry={taenia} color="#e8c3a4" rim="#fff0dc" mottle={0.15} gloss={0.5} />
+      <Lobules />
+    </>
+  );
+}
+
+const wall = () => {
+  const t = fibreMap(3);
+  t.repeat.set(10, 3);
+  return t;
+};
+
+const ductFlare = (t: number) =>
+  1 + 0.35 * smoothstep(0.12, 0, t) + 0.3 * smoothstep(0.85, 1, t) + 0.06 * Math.sin(t * 46);
 
 export function Laparoscopic({ scene, done }: { scene: SceneData; done: string[] }) {
   const cut = (guide: string) => done.includes(`cut:${guide}`);
@@ -165,19 +349,25 @@ export function Laparoscopic({ scene, done }: { scene: SceneData; done: string[]
     const path = scene.guides.find((g) => g.id === guide)!.path;
     return cut(guide) && 'at' in path ? path.at : undefined;
   };
+  const freed = cut('liver-bed-line');
   return (
     <>
-      <mesh scale={[9, 8, 9]}>
-        <sphereGeometry args={[1, 32, 24]} />
-        <meshStandardMaterial color="#6d2f2a" roughness={0.9} side={BackSide} />
-      </mesh>
+      <Surroundings />
       <Liver scene={scene} />
-      <Gallbladder scene={scene} freed={cut('liver-bed-line')} />
-      <Vessel scene={scene} id="main-bile-duct" cutAt={cutAt('main-bile-duct-line')} />
-      <Vessel scene={scene} id="right-hepatic-artery" />
-      <Vessel scene={scene} id="cystic-duct" cutAt={cutAt('cystic-duct-line')} />
-      <Vessel scene={scene} id="cystic-artery" cutAt={cutAt('cystic-artery-line')} />
-      {!cut('peritoneum-line') && <Peritoneum scene={scene} />}
+      <Gallbladder scene={scene} freed={freed} />
+      <Vessel
+        scene={scene}
+        id="main-bile-duct"
+        cutAt={cutAt('main-bile-duct-line')}
+        map={vesselMap(51, 8, 4)}
+        {...DUCT}
+      />
+      <Vessel scene={scene} id="right-hepatic-artery" {...ARTERY} />
+      <Vessel scene={scene} id="cystic-duct" cutAt={cutAt('cystic-duct-line')} radius={ductFlare} {...DUCT} />
+      <Vessel scene={scene} id="cystic-artery" cutAt={cutAt('cystic-artery-line')} {...ARTERY} />
+      <Peritoneum scene={scene} open={cut('peritoneum-line')} />
+      {!freed && <Grasper tip={FUNDUS} from={LEFT_HIGH} />}
+      {!freed && <Grasper tip={POUCH} from={LEFT_LOW} />}
       {done
         .filter((d) => d.startsWith('clip:'))
         .map((d) => (
@@ -186,3 +376,8 @@ export function Laparoscopic({ scene, done }: { scene: SceneData; done: string[]
     </>
   );
 }
+
+const FUNDUS: [number, number, number] = [-1.98, 1.74, 0.93];
+const LEFT_HIGH: [number, number, number] = [-1, 0.12, 0.55];
+const POUCH: [number, number, number] = [-1.02, 0.1, 0.78];
+const LEFT_LOW: [number, number, number] = [-1, -0.42, 0.62];

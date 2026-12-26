@@ -14,9 +14,26 @@ function GuideLine({ scene, guide }: { scene: SceneData; guide: Guide }) {
   const passed = Math.floor(progress * (points.length - 1)) + 1;
   return (
     <>
-      <Line points={points} color={hint ? '#ffd45c' : '#eafcfd'} lineWidth={3} dashed dashSize={0.06} gapSize={0.045} depthTest={false} renderOrder={2} />
+      <Line
+        points={points}
+        color={hint ? '#ffd45c' : '#eafcfd'}
+        lineWidth={3}
+        dashed
+        dashSize={0.06}
+        gapSize={0.045}
+        depthTest={false}
+        transparent
+        renderOrder={2}
+      />
       {progress > 0 && (
-        <Line points={[...points.slice(0, passed), pointAt(points, progress)]} color="#ff7a66" lineWidth={5} depthTest={false} renderOrder={3} />
+        <Line
+          points={[...points.slice(0, passed), pointAt(points, progress)]}
+          color="#ff7a66"
+          lineWidth={5}
+          depthTest={false}
+        transparent
+          renderOrder={3}
+        />
       )}
     </>
   );
@@ -27,5 +44,7 @@ export function GuideLines({ scene }: { scene: SceneData }) {
   const tool = useSim((s) => s.tool);
   const active = useSim((s) => !s.anatomy && s.view?.status === 'in_progress');
   const done = useSim((s) => s.view?.done);
-  return activeGuides(scene, view, active ? tool : 'explore', done).map((g) => <GuideLine key={g.id} scene={scene} guide={g} />);
+  return activeGuides(scene, view, active ? tool : 'explore', done).map((g) => (
+    <GuideLine key={g.id} scene={scene} guide={g} />
+  ));
 }

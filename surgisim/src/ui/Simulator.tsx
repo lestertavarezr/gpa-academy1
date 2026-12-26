@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { PublicDefinition } from '../content/publish';
 import { undoStroke } from '../engine/trace';
+import { saveDetail } from '../scene/quality';
 import { scenes } from '../scene/registry';
 import { AnatomyPanel } from './AnatomyPanel';
 import { InstrumentTray } from './InstrumentTray';
@@ -147,7 +148,7 @@ function Tools() {
 }
 
 function CameraBar({ mode }: { mode: SimulatorMode }) {
-  const { anatomy, camera, roll, set, moveCamera } = useSim();
+  const { anatomy, camera, roll, labels, detailed, set, moveCamera } = useSim();
   const view = useSim(visibleView);
   const scope = camera === 'scope' && view === 'laparoscopic';
   return (
@@ -201,6 +202,29 @@ function CameraBar({ mode }: { mode: SimulatorMode }) {
             className="w-36 accent-accent"
           />
           <output className="w-10 tabular-nums">{roll}°</output>
+        </label>
+      )}
+      <label className="flex min-h-11 items-center gap-2 px-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-5 accent-accent"
+          checked={detailed}
+          onChange={() => {
+            saveDetail(!detailed);
+            set({ detailed: !detailed });
+          }}
+        />
+        Gráficos detallados
+      </label>
+      {mode !== 'evaluation' && (
+        <label className="flex min-h-11 items-center gap-2 px-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-accent"
+            checked={labels}
+            onChange={() => set({ labels: !labels })}
+          />
+          Mostrar nombres
         </label>
       )}
       {mode === 'guided' && (

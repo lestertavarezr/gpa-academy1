@@ -44,19 +44,19 @@ function Trocar({ port, instruments }: { port: Port; instruments: string[] }) {
   const tint = instruments.at(-1) === 'laparoscope' ? '#22282a' : '#aeb9bc';
   return (
     <group position={port.position} quaternion={quaternion}>
-      <mesh position={[0, 0.2, 0]}>
+      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
         <cylinderGeometry args={[0.13, 0.1, 0.5, 24]} />
         <meshStandardMaterial color="#e9eef0" roughness={0.4} />
       </mesh>
-      <mesh position={[0, 0.5, 0]}>
+      <mesh castShadow receiveShadow position={[0, 0.5, 0]}>
         <cylinderGeometry args={[0.2, 0.18, 0.18, 24]} />
         <meshStandardMaterial color="#2b7f88" roughness={0.4} />
       </mesh>
-      <mesh position={[0, 1.2, 0]}>
+      <mesh castShadow receiveShadow position={[0, 1.2, 0]}>
         <cylinderGeometry args={[0.06, 0.06, 1.4, 16]} />
         <meshStandardMaterial color={tint} metalness={0.4} roughness={0.35} />
       </mesh>
-      <mesh position={[0, 1.95, 0]}>
+      <mesh castShadow receiveShadow position={[0, 1.95, 0]}>
         <capsuleGeometry args={[0.13, 0.3, 6, 16]} />
         <meshStandardMaterial color="#2d3a3e" roughness={0.5} />
       </mesh>
@@ -66,7 +66,10 @@ function Trocar({ port, instruments }: { port: Port; instruments: string[] }) {
 
 function Wound({ scene, closed }: { scene: SceneData; closed: boolean }) {
   const { edge, stitches } = useMemo(() => {
-    const points = guidePoints(scene, scene.guides.find((g) => g.id === 'umbilical-line')!);
+    const points = guidePoints(
+      scene,
+      scene.guides.find((g) => g.id === 'umbilical-line')!,
+    );
     const onSkin = (v: Vector3, up = 0) => new Vector3(v.x, v.y, skinHeight(v.x, v.y) + up);
     return {
       edge: new CatmullRomCurve3(points.map((p) => onSkin(p))),
@@ -79,13 +82,13 @@ function Wound({ scene, closed }: { scene: SceneData; closed: boolean }) {
   }, [scene]);
   return (
     <>
-      <mesh>
+      <mesh castShadow receiveShadow>
         <tubeGeometry args={[edge, 32, closed ? 0.012 : 0.03, 8]} />
         <meshStandardMaterial color={closed ? '#9a5541' : '#8c2f27'} roughness={0.6} />
       </mesh>
       {closed &&
         stitches.map((curve, i) => (
-          <mesh key={i}>
+          <mesh castShadow receiveShadow key={i}>
             <tubeGeometry args={[curve, 12, 0.014, 6]} />
             <meshStandardMaterial color="#20304a" />
           </mesh>
@@ -108,11 +111,11 @@ export function External({ scene, done }: { scene: SceneData; done: string[] }) 
   return (
     <>
       {!hidden && (
-        <mesh geometry={skin}>
+        <mesh castShadow receiveShadow geometry={skin}>
           <meshStandardMaterial color="#cf9877" roughness={0.7} />
         </mesh>
       )}
-      <mesh geometry={drape}>
+      <mesh castShadow receiveShadow geometry={drape}>
         <meshStandardMaterial color="#26747c" roughness={0.95} />
       </mesh>
       {open && <Wound scene={scene} closed={closed} />}
