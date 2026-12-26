@@ -1,70 +1,37 @@
-import type { Procedure, StepType } from './schema';
+import type { Procedure } from './schema';
 
-/** What the browser is allowed to see. */
+/**
+ * What the browser gets up front. Steps are left out: their order and targets
+ * are part of the exam, so the server reveals them one at a time (engine/view.ts).
+ */
 export interface PublicDefinition {
   id: string;
   title: string;
   specialty: string;
+  scene: string;
   timeLimitSec: number;
-  phases: {
-    id: string;
-    title: string;
-    objective: string;
-    steps: { id: string; type: StepType; target?: string; decision?: { question: string; options: string[] } }[];
-  }[];
+  instruments: { id: string; name: string }[];
+  phases: { id: string; title: string; objective: string; view: Procedure['phases'][number]['view'] }[];
   references: string[];
 }
 
-/** Server-only: everything that would give away how to pass. */
-export interface AnswerKey {
-  scoring: Procedure['scoring'];
-  steps: Record<string, { hint?: string; correct?: number; rationale?: string; critical: boolean; consequence?: string; sets: string[] }>;
-  commonErrors: Record<string, string[]>;
-  hazards: Procedure['hazards'];
-}
-
 /**
- * Splits an authored procedure in two. Fields are copied one by one on purpose:
- * a field added to the schema stays private until someone publishes it here.
+ * Splits an authored procedure for storage: `definition` is public and
+ * `answerKey` (the whole document) is server-only. Public fields are copied one
+ * by one, so a field added to the schema stays private until published here.
  */
-export function splitProcedure(p: Procedure): { definition: PublicDefinition; answerKey: AnswerKey } {
-  const definition: PublicDefinition = {
-    id: p.id,
-    title: p.title,
-    specialty: p.specialty,
-    timeLimitSec: p.scoring.timeLimitSec,
-    phases: p.phases.map((phase) => ({
-      id: phase.id,
-      title: phase.title,
-      objective: phase.objective,
-      steps: phase.steps.map((s) => ({
-        id: s.id,
-        type: s.type,
-        ...(s.target && { target: s.target }),
-        ...(s.decision && { decision: { question: s.decision.question, options: s.decision.options } }),
-      })),
-    })),
-    references: p.references,
+export function splitProcedure(p: Procedure): { definition: PublicDefinition; answerKey: Procedure } {
+  return {
+    definition: {
+      id: p.id,
+      title: p.title,
+      specialty: p.specialty,
+      scene: p.scene,
+      timeLimitSec: p.scoring.timeLimitSec,
+      instruments: p.instruments.map(({ id, name }) => ({ id, name })),
+      phases: p.phases.map(({ id, title, objective, view }) => ({ id, title, objective, view })),
+      references: p.references,
+    },
+    answerKey: p,
   };
-
-  const answerKey: AnswerKey = {
-    scoring: p.scoring,
-    steps: Object.fromEntries(
-      p.phases.flatMap((phase) => phase.steps).map((s) => [
-        s.id,
-        {
-          hint: s.hint,
-          correct: s.decision?.correct,
-          rationale: s.decision?.rationale,
-          critical: s.critical,
-          consequence: s.consequence,
-          sets: s.sets,
-        },
-      ]),
-    ),
-    commonErrors: Object.fromEntries(p.phases.map((phase) => [phase.id, phase.commonErrors])),
-    hazards: p.hazards,
-  };
-
-  return { definition, answerKey };
 }

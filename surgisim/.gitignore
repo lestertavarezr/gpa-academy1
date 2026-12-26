@@ -6,3 +6,5 @@ next-env.d.ts
 !.env.example
 # Authored procedures contain the answer key: keep them out of this public repository.
 content/private/
+test-results/
+playwright-report/

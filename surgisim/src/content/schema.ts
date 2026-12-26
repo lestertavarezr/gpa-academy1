@@ -23,8 +23,11 @@ const decision = z
 const step = z.strictObject({
   id,
   type: z.enum(stepTypes),
-  /** Id of the 3D node the step acts on. */
+  /** Id of the 3D node the step acts on (see src/scene/registry.ts). */
   target: id.optional(),
+  /** Only for `select_instrument`: what goes into the target port. */
+  instrument: id.optional(),
+  /** Guided-mode hint. On `info` steps it is the text to read, shown in every mode. */
   hint: text.optional(),
   decision: decision.optional(),
   critical: z.boolean().default(false),
@@ -39,7 +42,8 @@ const hazard = z.strictObject({
   id,
   action: z.enum(gestureTypes),
   target: id,
-  unless: z.array(id).min(1),
+  /** Empty means the action is never acceptable. */
+  unless: z.array(id),
   consequence: text,
   rationale: text,
 });
@@ -48,6 +52,7 @@ const phase = z.strictObject({
   id,
   title: text,
   objective: text,
+  view: z.enum(['external', 'laparoscopic']),
   commonErrors: z.array(text).min(1),
   steps: z.array(step).min(1),
 });
@@ -65,11 +70,20 @@ const scoring = z
     path: ['weights'],
   });
 
+/** True while the hazard would harm the patient. */
+export function isArmed(h: { unless: string[] }, flags: ReadonlySet<string>): boolean {
+  return h.unless.length === 0 || !h.unless.every((f) => flags.has(f));
+}
+
 export const procedureSchema = z
   .strictObject({
     id,
     title: text,
     specialty: text,
+    /** Id of the 3D scene in src/scene/registry.ts. */
+    scene: id,
+    /** Tray contents. Include distractors: the whole list is public. */
+    instruments: z.array(z.strictObject({ id, name: text })).default([]),
     scoring,
     phases: z.array(phase).min(1),
     hazards: z.array(hazard).default([]),
@@ -82,6 +96,7 @@ export const procedureSchema = z
       if (seen.has(value)) fail(`duplicate id "${value}"`, path);
       seen.add(value);
     };
+    const instruments = new Set(procedure.instruments.map((i) => i.id));
     const flags = new Set<string>();
 
     procedure.phases.forEach((p, i) => {
@@ -92,15 +107,30 @@ export const procedureSchema = z
       p.steps.forEach((s, j) => {
         const path = ['phases', i, 'steps', j];
         unique(s.id, [...path, 'id']);
-        s.sets.forEach((f) => flags.add(f));
         if ((s.type === 'decision') !== (s.decision !== undefined)) {
           fail('"decision" goes with type "decision" and only with it', path);
         }
-        if (s.type !== 'decision' && s.type !== 'info') {
-          if (!s.target) fail('this step type needs a target', path);
-          if (!s.hint) fail('this step type needs a hint for guided mode', path);
+        if ((s.type === 'select_instrument') !== (s.instrument !== undefined)) {
+          fail('"instrument" goes with type "select_instrument" and only with it', path);
+        }
+        if (s.instrument && !instruments.has(s.instrument)) fail(`unknown instrument "${s.instrument}"`, path);
+        if (s.type !== 'decision') {
+          if (!s.hint) fail('this step type needs a hint', path);
+          if (s.type !== 'info' && !s.target) fail('this step type needs a target', path);
+          // Only a decision can be failed for good; other gestures are retried or are hazards.
+          if (s.critical) fail('only decisions can be critical: use a hazard', path);
         }
         if (s.critical && !s.consequence) fail('a critical step needs a consequence', path);
+        // Otherwise a wrong answer would move on without the flag and leave a trap ahead.
+        if (s.type === 'decision' && s.sets.length > 0 && !s.critical) {
+          fail('a decision that sets flags must be critical', path);
+        }
+        for (const h of procedure.hazards) {
+          if (h.action === s.type && h.target === s.target && isArmed(h, flags)) {
+            fail(`step would trigger hazard "${h.id}": its flags are not set by earlier steps`, path);
+          }
+        }
+        s.sets.forEach((f) => flags.add(f));
       });
     });
 
@@ -115,3 +145,4 @@ export const procedureSchema = z
 export type Procedure = z.infer<typeof procedureSchema>;
 export type ProcedureInput = z.input<typeof procedureSchema>;
 export type StepType = (typeof stepTypes)[number];
+export type Gesture = (typeof gestureTypes)[number];

@@ -3,19 +3,20 @@
 Simulador web 3D de procedimientos quirúrgicos paso a paso, de GPA Academy.
 Material educativo: **todo módulo está pendiente de revisión clínica** hasta que un cirujano lo apruebe.
 
-Estado: **etapa 1 de 5** (arquitectura y esquema). Todavía no hay simulación jugable.
+Estado: **etapa 2 de 5** (motor de pasos y escena 3D). Se puede jugar «Práctica de gestos», un ejercicio de
+controles sin contenido clínico. La colecistectomía llega en la etapa 3. Los intentos aún no se guardan.
 
 ## Desarrollo
 
 ```bash
 npm ci
-cp .env.example .env.local
-npm run dev
+npm run dev        # http://localhost:3000
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `npm test` | Pruebas del esquema de contenido |
+| `npm test` | Esquema de contenido, motor y trazo |
+| `npm run build && npm run test:e2e` | Recorridos completos en Chromium, escritorio y móvil, con auditoría WCAG AA |
 | `npm run test:db` | Pruebas de RLS en un Postgres temporal (requiere binarios de PostgreSQL, o `DATABASE_URL` de una base vacía) |
 | `npm run validate -- archivo.json` | Valida un procedimiento |
 | `npm run typecheck` / `npm run build` | Tipos y compilación |
@@ -34,7 +35,8 @@ update public.profiles set role = 'admin' where id = '<uuid del usuario>';
 
 ## Formato de un procedimiento
 
-Definido en `src/content/schema.ts`; hay un ejemplo no clínico en `tests/fixtures/demo-procedure.json`.
+Definido en `src/content/schema.ts`; hay un ejemplo no clínico en `content/practice/practica-de-gestos.json`.
+Los `target` disponibles están en `src/scene/registry.ts` y el validador comprueba que existan.
 Los archivos reales contienen las respuestas: guárdalos en `content/private/`, que git ignora.
 La guía completa para agregar módulos llega con la etapa 3.
 

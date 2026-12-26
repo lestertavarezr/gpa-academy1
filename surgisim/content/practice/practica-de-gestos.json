@@ -1,0 +1,94 @@
+{
+  "id": "practica-de-gestos",
+  "title": "Práctica de gestos",
+  "specialty": "Introducción al simulador",
+  "scene": "hepatobiliary",
+  "instruments": [
+    { "id": "laparoscope", "name": "Óptica de 30°" },
+    { "id": "grasper", "name": "Pinza de agarre" },
+    { "id": "clip-applier", "name": "Aplicador de clips" },
+    { "id": "scissors", "name": "Tijera" }
+  ],
+  "scoring": {
+    "weights": { "precision": 25, "order": 25, "decisions": 40, "time": 10 },
+    "passingScore": 80,
+    "timeLimitSec": 480
+  },
+  "phases": [
+    {
+      "id": "instrumental",
+      "title": "Instrumental y puertos",
+      "objective": "Lleva la óptica al puerto umbilical y la pinza al puerto subcostal axilar.",
+      "view": "external",
+      "commonErrors": ["Soltar el instrumento fuera del puerto."],
+      "steps": [
+        { "id": "bienvenida", "type": "info", "hint": "Este ejercicio enseña los controles. No representa una técnica quirúrgica completa." },
+        { "id": "colocar-optica", "type": "select_instrument", "instrument": "laparoscope", "target": "port-umbilical", "hint": "Arrastra la óptica de 30° desde la mesa hasta el puerto umbilical. Con teclado: elige la óptica y después el puerto." },
+        { "id": "colocar-pinza", "type": "select_instrument", "instrument": "grasper", "target": "port-axillary", "hint": "Ahora lleva la pinza de agarre al puerto subcostal axilar anterior." },
+        {
+          "id": "pregunta-pausa",
+          "type": "decision",
+          "decision": {
+            "question": "Estás trazando una línea de disección y sueltas el puntero. ¿Qué ocurre?",
+            "options": ["El corte se completa solo", "El trazo queda en pausa y puedes continuar o deshacer", "El caso termina"],
+            "correct": 1,
+            "rationale": "Soltar pausa el trazo. Puedes retomarlo desde el mismo punto o deshacer el último tramo mientras no llegues al final de la línea."
+          }
+        }
+      ]
+    },
+    {
+      "id": "gestos",
+      "title": "Disección, clips y corte",
+      "objective": "Abre el peritoneo, coloca los clips del conducto en orden (1, 2, 3) y secciona entre ellos.",
+      "view": "laparoscopic",
+      "commonErrors": ["Cortar antes de colocar todos los clips."],
+      "steps": [
+        { "id": "abrir-peritoneo", "type": "cut", "target": "peritoneum-line", "hint": "Elige «Disecar y cortar» y arrastra el punto a lo largo de la línea del peritoneo." },
+        { "id": "clip-1", "type": "clip", "target": "cystic-duct-clip-1", "hint": "Elige «Clips» y coloca el clip en el punto 1 del conducto cístico." },
+        { "id": "clip-2", "type": "clip", "target": "cystic-duct-clip-2", "hint": "Coloca el clip en el punto 2 del conducto cístico." },
+        { "id": "clip-3", "type": "clip", "target": "cystic-duct-clip-3", "hint": "Coloca el clip en el punto 3 del conducto cístico.", "sets": ["conducto-clipado"] },
+        {
+          "id": "pregunta-critica",
+          "type": "decision",
+          "critical": true,
+          "consequence": "El caso se detiene. En un módulo clínico verías aquí el daño causado al paciente.",
+          "sets": ["advertencia-leida"],
+          "decision": {
+            "question": "¿Qué hace el simulador si cortas una estructura sin haberla asegurado?",
+            "options": ["Detiene el caso por error crítico", "Resta puntos y continúa", "No permite hacer el corte"],
+            "correct": 0,
+            "rationale": "El simulador no impide el error: lo registra, detiene el caso y explica la consecuencia."
+          }
+        },
+        { "id": "cortar-conducto", "type": "cut", "target": "cystic-duct-line", "hint": "Secciona el conducto cístico entre los clips 1 y 2." }
+      ]
+    },
+    {
+      "id": "cierre",
+      "title": "Sutura",
+      "objective": "Cierra la herida umbilical.",
+      "view": "external",
+      "commonErrors": ["Desviarse de la línea al suturar."],
+      "steps": [
+        { "id": "suturar", "type": "suture", "target": "umbilical-line", "hint": "Elige «Suturar» y recorre la línea de la herida umbilical." },
+        {
+          "id": "pregunta-teclado",
+          "type": "decision",
+          "decision": {
+            "question": "¿Cómo se trata la precisión de un gesto hecho con teclado?",
+            "options": ["Cuenta como cero", "Cuenta como perfecta", "No se mide, y no resta puntos"],
+            "correct": 2,
+            "rationale": "Con teclado no hay un trazo que medir, así que la precisión se excluye en lugar de penalizar."
+          }
+        }
+      ]
+    }
+  ],
+  "hazards": [
+    { "id": "corte-sin-clips", "action": "cut", "target": "cystic-duct-line", "unless": ["conducto-clipado", "advertencia-leida"], "consequence": "Seccionaste el conducto cístico sin asegurarlo.", "rationale": "Primero van los tres clips. En esta práctica, además, debes responder la pregunta previa al corte." },
+    { "id": "corte-arteria", "action": "cut", "target": "cystic-artery-line", "unless": [], "consequence": "Seccionaste la arteria cística sin clips.", "rationale": "Esta práctica no incluye la arteria cística. Un vaso sin asegurar sangra." },
+    { "id": "corte-via-biliar", "action": "cut", "target": "main-bile-duct-line", "unless": [], "consequence": "Seccionaste la vía biliar principal.", "rationale": "La vía biliar principal nunca se secciona en este ejercicio. Identifica cada estructura antes de cortar." }
+  ],
+  "references": ["Ejercicio de controles elaborado para GPA SurgiSim. No contiene recomendaciones clínicas."]
+}

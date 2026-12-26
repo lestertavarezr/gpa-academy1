@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../fixtures/demo-procedure.json';
 import { splitProcedure } from '../../src/content/publish';
+import { checkTargets } from '../../src/scene/registry';
 import { procedureSchema, type ProcedureInput } from '../../src/content/schema';
 
 const copy = () => structuredClone(demo) as ProcedureInput;
@@ -36,6 +37,18 @@ describe('procedureSchema', () => {
     expect(messages(p)).toContain('no step sets the flag "never-set"');
   });
 
+  it('rejects a step that walks into its own hazard', () => {
+    const p = copy();
+    p.phases[0].steps.reverse();
+    expect(messages(p).join()).toContain('would trigger hazard "early-cut"');
+  });
+
+  it('rejects a skippable decision that sets flags', () => {
+    const p = copy();
+    p.phases[0].steps[0].critical = false;
+    expect(messages(p)).toContain('a decision that sets flags must be critical');
+  });
+
   it('requires weights to add up to 100', () => {
     const p = copy();
     p.scoring.weights.time = 20;
@@ -54,13 +67,30 @@ describe('splitProcedure', () => {
 
   it('keeps answers, hints and hazards out of the public definition', () => {
     const published = JSON.stringify(definition);
-    for (const secret of ['secreta', 'correct', 'rationale', 'hazards', 'view-confirmed', 'Consecuencia', 'Error frecuente']) {
+    // Order and targets count as answers too.
+    const secrets = ['secreta', 'correct', 'hazards', 'view-confirmed', 'Consecuencia', 'Error frecuente', 'steps', 'cystic-duct-line'];
+    for (const secret of secrets) {
       expect(published).not.toContain(secret);
     }
   });
 
   it('keeps them in the answer key', () => {
-    expect(answerKey.steps['confirm-view']).toMatchObject({ correct: 1, critical: true });
-    expect(answerKey.hazards).toHaveLength(1);
+    expect(answerKey.hazards).toHaveLength(2);
+    expect(procedureSchema.parse(answerKey)).toEqual(answerKey);
+  });
+});
+
+describe('checkTargets', () => {
+  it('accepts the demo', () => {
+    expect(checkTargets(procedureSchema.parse(demo))).toEqual([]);
+  });
+
+  it('reports nodes that are missing or in the other view', () => {
+    const p = procedureSchema.parse(demo);
+    p.phases[0].steps[1].target = 'nope';
+    p.hazards[0].target = 'umbilical-line';
+    expect(checkTargets(p)).toHaveLength(2);
+    p.phases[0].steps[1] = { ...p.phases[0].steps[1], type: 'suture', target: 'umbilical-line' };
+    expect(checkTargets(p)[0]).toMatch(/not in the laparoscopic view/);
   });
 });

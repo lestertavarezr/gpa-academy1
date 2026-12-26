@@ -2,8 +2,20 @@
   "id": "demo-procedure",
   "title": "Caso de prueba del esquema (no clínico)",
   "specialty": "Pruebas",
+  "scene": "hepatobiliary",
+  "instruments": [
+    {
+      "id": "grasper",
+      "name": "Pinza"
+    }
+  ],
   "scoring": {
-    "weights": { "precision": 25, "order": 25, "decisions": 40, "time": 10 },
+    "weights": {
+      "precision": 25,
+      "order": 25,
+      "decisions": 40,
+      "time": 10
+    },
     "passingScore": 80,
     "timeLimitSec": 600
   },
@@ -12,34 +24,59 @@
       "id": "phase-one",
       "title": "Fase de prueba",
       "objective": "Ejercitar el validador.",
-      "commonErrors": ["Error frecuente de ejemplo"],
+      "commonErrors": [
+        "Error frecuente de ejemplo"
+      ],
       "steps": [
         {
           "id": "confirm-view",
           "type": "decision",
           "critical": true,
           "consequence": "Consecuencia de ejemplo",
-          "sets": ["view-confirmed"],
+          "sets": [
+            "view-confirmed"
+          ],
           "decision": {
             "question": "¿Pregunta de ejemplo?",
-            "options": ["Opción A", "Opción B"],
+            "options": [
+              "Opción A",
+              "Opción B"
+            ],
             "correct": 1,
             "rationale": "Explicación secreta de ejemplo"
           }
         },
-        { "id": "cut-structure", "type": "cut", "target": "demo-structure", "hint": "Pista secreta de ejemplo" }
-      ]
+        {
+          "id": "cut-structure",
+          "type": "cut",
+          "target": "cystic-duct-line",
+          "hint": "Pista secreta de ejemplo"
+        }
+      ],
+      "view": "laparoscopic"
     }
   ],
   "hazards": [
     {
       "id": "early-cut",
       "action": "cut",
-      "target": "demo-structure",
-      "unless": ["view-confirmed"],
+      "target": "cystic-duct-line",
+      "unless": [
+        "view-confirmed"
+      ],
+      "consequence": "Daño de ejemplo",
+      "rationale": "Razón secreta de ejemplo"
+    },
+    {
+      "id": "never-cut",
+      "action": "cut",
+      "target": "main-bile-duct-line",
+      "unless": [],
       "consequence": "Daño de ejemplo",
       "rationale": "Razón secreta de ejemplo"
     }
   ],
-  "references": ["Referencia de ejemplo"]
+  "references": [
+    "Referencia de ejemplo"
+  ]
 }

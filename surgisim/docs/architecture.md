@@ -7,14 +7,16 @@ El certificado solo tiene valor si el navegador no conoce las respuestas ni escr
 ```
 contenido autorado (JSON, privado)
         │  procedureSchema (validación) + splitProcedure
-        ├──► procedure_versions.definition      → navegador
-        └──► procedure_answer_keys.answer_key   → solo servidor
+        ├──► procedure_versions.definition      → navegador (fases, objetivos e instrumental)
+        └──► procedure_answer_keys.answer_key   → solo servidor (documento completo)
 
 navegador ──acción──► ruta del servidor (service_role) ──► motor ──► attempt_events
           ◄─resultado, retroalimentación (según el modo)───┘         attempts.score
 ```
 
 - Cada acción confirmada (un clip, un corte, una decisión) se envía al servidor.
+- Los pasos no van en la definición pública: su orden y su `target` también son respuestas. El servidor
+  entrega solo el paso actual (`src/engine/view.ts`), y en Evaluación no dice qué gesto toca.
 - En modo **Guiado** la respuesta incluye pista y explicación; en **Evaluación**, no hay pistas.
 - El modo **Anatomía** no crea intentos: es exploración libre.
 - Límite conocido: la *precisión del gesto* la mide el navegador y un usuario técnico podría falsearla.
@@ -26,8 +28,10 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 |---|---|---|
 | `src/content/` | Esquema del procedimiento y separación público/privado | 1 ✔ |
 | `supabase/migrations/` | Tablas, integridad, RLS y bucket de modelos | 1 ✔ |
-| `src/engine/` | Máquina de estados pura: `(estado, acción, clave) → estado, resultado` | 2 |
-| `src/scene/` | Escena React Three Fiber, gestos, cámara de 30° | 2 |
+| `src/engine/` | Máquina de estados pura (`engine.ts`), vista pública (`view.ts`) y trazo (`trace.ts`) | 2 ✔ |
+| `src/scene/` | `registry.ts` (nodos como datos), escena React Three Fiber, controles y cámara | 2 ✔ |
+| `src/server/`, `app/api/` | Carga de procedimientos e intentos | 2 ✔ (en memoria) |
+| `src/ui/` | Interfaz del simulador y estado (Zustand) | 2 ✔ |
 | `content/private/` | Colecistectomía (fuera de git) | 3 |
 | `src/scoring/` | Puntuación por fase, reporte y PDF | 4 |
 | `app/(panel)/` | Paneles de estudiante, instructor y administrador | 5 |
@@ -37,8 +41,14 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 - **Motor propio en lugar de XState.** El estado es pequeño, serializable y debe reproducirse igual en el
   servidor a partir de los eventos. Una función reductora pura lo cubre y se prueba sin interfaz.
 - **Zustand** solo para el estado de la interfaz; la verdad del intento está en el servidor.
-- **Modelos 3D:** la etapa 2 empieza con geometría estilizada generada por código, con el `id` de cada nodo
-  igual al `target` del paso. Después se pueden sustituir por GLB (Draco) sin cambiar el contenido.
+- **Modelos 3D:** geometría estilizada generada por código. El `target` de cada paso es un `id` de
+  `registry.ts`. Se puede sustituir por GLB (Draco) sin cambiar el contenido.
+- **Controles en el DOM.** Puertos, puntos de clip y guías son botones HTML colocados sobre la escena
+  (`overlay.tsx`): sirven con ratón, tacto, teclado y lector de pantalla.
+- **Precisión.** Se mide al arrastrar: distancia media a la guía. Con teclado y en los clips no hay trazo,
+  así que se registra `null` y no debe penalizar.
+- **Intentos en memoria (provisional).** Hasta la etapa 4 se pierden al reiniciar y no funcionan en Vercel,
+  donde cada petición puede llegar a otra instancia.
 - **Versiones inmutables.** Publicar contenido crea una versión; los intentos apuntan a la versión jugada.
 - **Revisión clínica por versión.** Sin fila en `clinical_reviews` la interfaz muestra
   «Pendiente de revisión clínica» y la base de datos rechaza emitir certificados.

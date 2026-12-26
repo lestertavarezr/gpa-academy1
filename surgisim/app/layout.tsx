@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import '@fontsource-variable/instrument-sans';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
-      <body className="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">{children}</body>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }

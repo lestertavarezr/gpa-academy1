@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { z } from 'zod';
-import { procedureSchema } from '../src/content/schema';
+import { parseProcedure } from '../src/server/procedures';
 
 const files = process.argv.slice(2);
 if (files.length === 0) {
@@ -9,10 +8,11 @@ if (files.length === 0) {
 }
 
 for (const file of files) {
-  const result = procedureSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
-  if (result.success) console.log(`OK  ${file}`);
-  else {
-    console.error(`ERROR  ${file}\n${z.prettifyError(result.error)}`);
+  try {
+    parseProcedure(readFileSync(file, 'utf8'), file);
+    console.log(`OK  ${file}`);
+  } catch (error) {
+    console.error(`ERROR  ${(error as Error).message}`);
     process.exitCode = 1;
   }
 }

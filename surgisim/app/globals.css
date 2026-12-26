@@ -1,3 +1,58 @@
 @import 'tailwindcss';
 
-:root { color-scheme: light dark; }
+/* Provisional palette until GPA Academy provides its brand guide. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3f6f6, #0c1517);
+  --panel: light-dark(#ffffff, #132023);
+  --line: light-dark(#cbd6d7, #2b3d41);
+  --ink: light-dark(#13262a, #e6eff0);
+  --muted: light-dark(#4c6267, #a3b6ba);
+  --accent: light-dark(#0b6169, #6fd0d6);
+  --on-accent: light-dark(#ffffff, #07282c);
+  --danger: light-dark(#a8231c, #ff9d94);
+  --warn-bg: light-dark(#fdf0d2, #3a2d0d);
+  --warn-ink: light-dark(#6a4700, #f7d68c);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--page); color: var(--ink); }
+  button:not(:disabled), label:has(input) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-panel px-4 text-sm font-medium text-ink;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.5; }
+  .btn-primary { @apply border-accent bg-accent text-on-accent; }
+
+  /* Controls drawn over the 3D view: fixed colours, the scene is always dark. */
+  .node {
+    @apply flex size-9 items-center justify-center rounded-full text-sm font-semibold;
+    background: rgb(7 24 27 / 0.82);
+    color: #eafcfd;
+    border: 2px solid #8fe3e8;
+    touch-action: none;
+    user-select: none;
+  }
+  .node:hover { background: #0b6169; }
+  .node:focus-visible { outline: 3px solid #fff; }
+  .node[data-hint='true'] { border-color: #ffd45c; box-shadow: 0 0 0 5px rgb(255 212 92 / 0.45); }
+}
