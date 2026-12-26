@@ -1,0 +1,13 @@
+const {chromium,devices}=require('@playwright/test');(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await (await b.newContext(devices['Pixel 7'])).newPage();p.setDefaultTimeout(20000);
+const c=await p.context().newCDPSession(p);const T0=Date.now();const log=(...a)=>console.log(process.argv[2],((Date.now()-T0)/1000).toFixed(1),...a);p.on('console',m=>log('console',m.text().slice(0,200)));p.on('pageerror',e=>log('pageerror',e.message.slice(0,200)));p.on('crash',()=>log('crash'));log(b.version());
+const tool=async n=>{await p.locator('label',{has:p.getByRole('radio',{name:n,exact:true})}).click()};const step=async f=>{const w=p.waitForResponse(r=>r.url().endsWith('/actions'));await f();await w};
+const key=async g=>step(async()=>{await p.locator(`[data-guide="${g}"]`).focus();for(let i=0;i<10;i++)await p.keyboard.press('ArrowRight')});
+await p.goto('http://localhost:3212/simulador/practica-de-gestos?modo=evaluacion');await step(()=>p.getByRole('button',{name:'Continuar'}).click());await tool('Instrumentos');
+for(const [i,q] of [['Óptica de 30°','Puerto umbilical'],['Pinza de agarre','Puerto subcostal axilar anterior']])await step(async()=>{await p.getByRole('button',{name:i}).press('Enter');await p.getByRole('button',{name:q}).press('Enter')});
+const ans=n=>step(async()=>{await p.getByRole('radio',{name:n}).check();await p.getByRole('button',{name:'Responder'}).click()});
+await ans(/queda en pausa/);await tool('Disecar y cortar');await key('peritoneum-line');await tool('Clips');for(const n of [1,2,3])await step(()=>p.getByRole('button',{name:'Colocar clip: Conducto cístico, punto '+n}).press('Enter'));await ans(/Detiene el caso/);await b.startTracing(p,{categories:['devtools.timeline','gpu','toplevel','cc','viz']});log('tracing');await tool('Disecar y cortar');await key('cystic-duct-line');
+log('cut done');const alive=async()=>{const t=Date.now();const r=await Promise.race([p.evaluate(()=>new Promise(r=>{const t=performance.now();requestAnimationFrame(()=>r('raf '+Math.round(performance.now()-t)));setTimeout(()=>r('no raf in 1500ms'),1500)})),new Promise(r=>setTimeout(()=>r('no answer'),4000))]);log(r,Date.now()-t)};
+for(let i=0;i<8;i++)await alive();
+const buf=await b.stopTracing();const d=JSON.parse(buf.toString()).traceEvents;const t0=Math.min(...d.filter(x=>x.ts).map(x=>x.ts));
+d.filter(x=>x.ph==='X'&&x.dur>400000).sort((a,b)=>a.ts-b.ts).slice(0,60).forEach(x=>log('T',Math.round((x.ts-t0)/1000),Math.round(x.dur/1000),x.pid,x.name,JSON.stringify(x.args||{}).slice(0,140)));
+await b.close()})().catch(e=>{console.log(process.argv[2],e.message.slice(0,600));process.exit(0)});
