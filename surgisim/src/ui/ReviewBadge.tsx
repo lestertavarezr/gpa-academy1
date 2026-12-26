@@ -1,4 +1,4 @@
-/** Every module is pending until stage 4 reads `clinical_reviews`. */
+/** For every version without a clinical approval. */
 export function ReviewBadge() {
   return (
     <span className="inline-block rounded bg-warn-bg px-2 py-1 text-xs font-medium text-warn-ink">

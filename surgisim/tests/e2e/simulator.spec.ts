@@ -140,6 +140,37 @@ test('evaluation by keyboard gives no hints and counts slips @mobile', async ({ 
   await answer(page, /Cuenta como cero/);
   await expect(page.getByRole('heading', { name: 'Caso completado' })).toBeVisible();
   await expect(page.getByRole('definition')).toHaveText(['1', '1']);
+
+  await page.getByRole('link', { name: 'Ver reporte' }).click();
+  await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible();
+  await expect(page.getByText('Fuera de orden: Colocar clip: Conducto cístico, punto 3')).toBeVisible();
+  await expect(page.getByText(/^Respondiste: Cuenta como cero/)).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  const pdf = await page.request.get(`${page.url()}/pdf`);
+  expect(pdf.headers()['content-type']).toBe('application/pdf');
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
+  await page.getByRole('link', { name: 'Mis intentos' }).click();
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+});
+
+test('reloading goes on with the same attempt, and only its owner can', async ({ page, browser }) => {
+  await page.goto(url('evaluacion'));
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Correcto.')).toBeVisible();
+  await expect(page).toHaveURL(/intento=/);
+  await page.reload();
+  await expect(page.getByText('Elige la herramienta y realiza el siguiente paso.')).toBeVisible();
+  await page.goto('/intentos');
+  await expect(page.getByText('Sin terminar')).toHaveCount(1);
+  await page.getByRole('link', { name: /Continuar/ }).click();
+  await expect(page.getByText('Elige la herramienta y realiza el siguiente paso.')).toBeVisible();
+
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(page.url());
+  await expect(stranger.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await stranger.context().close();
 });
 
 test('an action made while the server answers is not lost, and a double press counts once', async ({ page }) => {

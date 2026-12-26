@@ -6,12 +6,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PublicDefinition } from '../content/publish';
 import { undoStroke } from '../engine/trace';
 import { saveDetail } from '../scene/quality';
+import { formatTime } from '../scoring/format';
 import { offeredScene, scenes, type SceneData, type View } from '../scene/registry';
 import { AnatomyPanel } from './AnatomyPanel';
 import { InstrumentTray } from './InstrumentTray';
 import { ReviewBadge } from './ReviewBadge';
 import { StepPanel } from './StepPanel';
-import { isTrace, useSim, visibleView, type CameraCommand, type SimulatorMode, type Tool } from './store';
+import { isTrace, useSim, visibleView, type CameraCommand, type Resumed, type SimulatorMode, type Tool } from './store';
 
 const Stage = dynamic(() => import('../scene/Stage'), {
   ssr: false,
@@ -20,10 +21,20 @@ const Stage = dynamic(() => import('../scene/Stage'), {
 
 const MODE_LABEL = { guided: 'Guiado', evaluation: 'Evaluación', anatomy: 'Anatomía' };
 
-export function Simulator({ definition, mode }: { definition: PublicDefinition; mode: SimulatorMode }) {
+export function Simulator({
+  definition,
+  mode,
+  reviewed,
+  resume,
+}: {
+  definition: PublicDefinition;
+  mode: SimulatorMode;
+  reviewed: boolean;
+  resume?: Resumed;
+}) {
   const start = useSim((s) => s.start);
   const ready = useSim((s) => s.definition?.id === definition.id && s.mode === mode);
-  useEffect(() => void start(definition, mode), [start, definition, mode]);
+  useEffect(() => void start(definition, mode, resume), [start, definition, mode, resume]);
   const anatomy = useSim((s) => s.anatomy);
   const scope = useSim((s) => s.camera === 'scope' && visibleView(s) === 'laparoscopic');
 
@@ -34,7 +45,7 @@ export function Simulator({ definition, mode }: { definition: PublicDefinition; 
           Procedimientos
         </Link>
         <h1 className="text-lg font-semibold">{definition.title}</h1>
-        <ReviewBadge />
+        {!reviewed && <ReviewBadge />}
         <div className="ml-auto flex items-center gap-4 text-sm">
           <span>Modo {MODE_LABEL[mode]}</span>
           {mode === 'evaluation' && <Clock limit={definition.timeLimitSec} />}
@@ -78,10 +89,9 @@ function Clock({ limit }: { limit: number }) {
   if (!view) return null;
   const running = view.status === 'in_progress' ? Math.max(0, Math.floor((now - receivedAt) / 1000)) : 0;
   const total = view.elapsedSec + running;
-  const format = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   return (
     <span className={`tabular-nums ${total > limit ? 'font-semibold text-danger' : ''}`}>
-      Tiempo {format(total)} de {format(limit)}
+      Tiempo {formatTime(total)} de {formatTime(limit)}
     </span>
   );
 }

@@ -50,9 +50,9 @@ beforeAll(async () => {
   await db.query(`update public.procedures set current_version_id = $1 where id = 'demo'`, [published]);
 
   await db.query(
-    `insert into public.attempts (id, user_id, procedure_id, version_id, mode, status, score, passed, finished_at)
-     values ($1, $2, 'demo', $5, 'evaluation', 'completed', 90, true, now()),
-            ($3, $4, 'demo', $5, 'guided', 'in_progress', null, null, null)`,
+    `insert into public.attempts (id, user_id, procedure_id, version_id, mode, status, score, breakdown, passed, finished_at)
+     values ($1, $2, 'demo', $5, 'evaluation', 'completed', 90, '{}', true, now()),
+            ($3, $4, 'demo', $5, 'guided', 'in_progress', null, null, null, null)`,
     [attemptAna, ana, attemptBeto, beto, published],
   );
   await db.query(`insert into public.attempt_events (attempt_id, seq, type) values ($1, 0, 'start'), ($2, 0, 'start')`, [
@@ -159,6 +159,51 @@ describe('content integrity', () => {
     await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [admin]);
     await db.query('select public.approve_version($1)', [published]);
     await expect(certify()).resolves.toBeTruthy();
+  });
+});
+
+describe('server functions', () => {
+  const record = (seq: number, status: string | null = null) =>
+    db.query(
+      `select public.record_action($1, $2, '{"type":"decide"}', now(), $3::public.attempt_status, $4::jsonb) as ok`,
+      [attemptBeto, seq, status, status && '{"total":81.5,"passed":null}'],
+    );
+
+  it('are closed to users', async () => {
+    for (const uid of [ana, admin]) {
+      await expect(as(uid, `select public.record_action('${attemptBeto}', 1, '{}', now())`)).rejects.toThrow(/permission denied/);
+      await expect(as(uid, `select public.publish_procedure('{}', '{}')`)).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it('record each action once, and nothing after the end', async () => {
+    expect((await record(0)).rows[0].ok).toBe(false);
+    expect((await record(2)).rows[0].ok).toBe(false);
+    expect((await record(1)).rows[0].ok).toBe(true);
+    expect((await record(1)).rows[0].ok).toBe(false);
+    expect((await record(2, 'completed')).rows[0].ok).toBe(true);
+    expect((await record(3)).rows[0].ok).toBe(false);
+    const { rows } = await db.query('select status, score, passed, finished_at from public.attempts where id = $1', [attemptBeto]);
+    expect(rows[0]).toMatchObject({ status: 'completed', score: '81.50', passed: null, finished_at: expect.any(Date) });
+  });
+
+  it('do not finish an attempt without its score', async () => {
+    await expect(db.query(`update public.attempts set breakdown = null where id = $1`, [attemptAna])).rejects.toThrow(/have_a_score/);
+  });
+
+  it('publish a new version only when something changed', async () => {
+    const publish = async (key: string) =>
+      (await db.query(`select public.publish_procedure('{"id":"nuevo","title":"N","specialty":"E"}', $1) as id`, [key])).rows[0].id;
+    const first = await publish('{"a":1}');
+    expect(await publish('{"a":1}')).toBe(first);
+    const second = await publish('{"a":2}');
+    const { rows } = await db.query(
+      `select id, version, status from public.procedure_versions where procedure_id = 'nuevo' order by version`,
+    );
+    expect(rows).toEqual([
+      { id: first, version: 1, status: 'archived' },
+      { id: second, version: 2, status: 'published' },
+    ]);
   });
 });
 

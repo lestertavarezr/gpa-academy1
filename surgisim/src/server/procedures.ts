@@ -4,13 +4,16 @@ import { z } from 'zod';
 import { procedureSchema, type Procedure } from '../content/schema';
 import { checkTargets } from '../scene/registry';
 
-export function parseProcedure(json: string, name: string): Procedure {
-  const result = procedureSchema.safeParse(JSON.parse(json));
+/** Validates a document with answers, from a file or from the database. */
+export function checkProcedure(document: unknown, name: string): Procedure {
+  const result = procedureSchema.safeParse(document);
   if (!result.success) throw new Error(`${name}\n${z.prettifyError(result.error)}`);
   const problems = checkTargets(result.data);
   if (problems.length > 0) throw new Error(`${name}\n${problems.join('\n')}`);
   return result.data;
 }
+
+export const parseProcedure = (json: string, name: string): Procedure => checkProcedure(JSON.parse(json), name);
 
 let cache: Map<string, Procedure> | undefined;
 

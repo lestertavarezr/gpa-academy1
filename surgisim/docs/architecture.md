@@ -30,11 +30,12 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 | `supabase/migrations/` | Tablas, integridad, RLS y bucket de modelos | 1 ✔ |
 | `src/engine/` | Máquina de estados pura (`engine.ts`), vista pública (`view.ts`) y trazo (`trace.ts`) | 2 ✔ |
 | `src/scene/` | `registry.ts` (nodos como datos), escena React Three Fiber, controles y cámara | 2 ✔ |
-| `src/server/`, `app/api/` | Carga de procedimientos e intentos | 2 ✔ (en memoria) |
+| `src/server/`, `app/api/` | Sesión, contenido e intentos (`storage.ts`: Supabase o memoria) | 4 ✔ |
 | `src/ui/` | Interfaz del simulador y estado (Zustand) | 2 ✔ |
 | `content/private/` | Colecistectomía (fuera de git) | 3 ✔ |
 | `src/content/catalogue.ts` | Los 21 procedimientos previstos | 3 ✔ |
-| `src/scoring/` | Puntuación por fase, reporte y PDF | 4 |
+| `src/scoring/` | Puntuación por fase, reporte y PDF | 4 ✔ |
+| `tests/stack/` | Servicios de Supabase en Docker para las pruebas | 4 ✔ |
 | `app/(panel)/` | Paneles de estudiante, instructor y administrador | 5 |
 
 ## Decisiones
@@ -49,8 +50,14 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
   (`overlay.tsx`): sirven con ratón, tacto, teclado y lector de pantalla.
 - **Precisión.** Se mide al arrastrar: distancia media a la guía. Con teclado y en los clips no hay trazo,
   así que se registra `null` y no debe penalizar.
-- **Intentos en memoria (provisional).** Hasta la etapa 4 se pierden al reiniciar y no funcionan en Vercel,
-  donde cada petición puede llegar a otra instancia.
+- **Dos almacenes, una interfaz.** Con Supabase hay cuentas y todo se guarda. Sin él, modo local en memoria para
+  desarrollar; en Vercel ese modo se rechaza, porque cada petición puede llegar a otra instancia.
+- **Escritura en una sola operación.** `record_action` guarda la acción y, si cierra el caso, también la nota. Dos
+  pestañas no pueden registrar el mismo paso: la segunda recibe el estado actual.
+- **Lectura bajo RLS.** El historial y los reportes se leen con la sesión del usuario, no con la clave del servidor.
+- **La nota no se recalcula.** El reporte vuelve a reproducir las acciones para explicar los errores, pero muestra la
+  puntuación guardada al terminar.
+- **Recargar continúa el intento.** Su `id` queda en la dirección y el cronómetro sigue corriendo.
 - **Versiones inmutables.** Publicar contenido crea una versión; los intentos apuntan a la versión jugada.
 - **Revisión clínica por versión.** Sin fila en `clinical_reviews` la interfaz muestra
   «Pendiente de revisión clínica» y la base de datos rechaza emitir certificados.

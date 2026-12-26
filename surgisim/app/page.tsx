@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { catalogue } from '@/src/content/catalogue';
-import { procedures } from '@/src/server/procedures';
+import { pageUser } from '@/src/server/session';
+import { storage } from '@/src/server/storage';
+import { AccountBar } from '@/src/ui/AccountBar';
 import { ReviewBadge } from '@/src/ui/ReviewBadge';
 
 export const dynamic = 'force-dynamic';
@@ -11,19 +13,22 @@ const modes = [
   { id: 'anatomia', label: 'Anatomía', text: 'Explora las estructuras por capas.' },
 ];
 
-export default function Home() {
-  const ready = procedures();
+export default async function Home() {
+  const user = await pageUser('/');
+  const ready = await storage().catalogue();
+  const open = new Set(ready.map((r) => r.definition.id));
   const planned = catalogue
-    .map((g) => ({ ...g, items: g.items.filter((i) => !ready.has(i.id)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => !open.has(i.id)) }))
     .filter((g) => g.items.length > 0);
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-3xl font-semibold">GPA SurgiSim</h1>
+      <AccountBar user={user} />
+      <h1 className="mt-6 text-3xl font-semibold">GPA SurgiSim</h1>
       <p className="mt-2 max-w-prose text-muted">
         Simulador educativo de procedimientos quirúrgicos. No sustituye la formación supervisada.
       </p>
       <ul className="mt-8 space-y-6">
-        {[...ready.values()].map((p) => (
+        {ready.map(({ definition: p, reviewed }) => (
           <li key={p.id} className="rounded-lg border border-line bg-panel p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -32,7 +37,7 @@ export default function Home() {
                   {p.specialty}, {p.phases.length} fases
                 </p>
               </div>
-              <ReviewBadge />
+              {!reviewed && <ReviewBadge />}
             </div>
             <ul className="mt-4 grid gap-3 sm:grid-cols-3">
               {modes.map((m) => (

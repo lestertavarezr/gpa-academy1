@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Outcome } from '../engine/engine';
+import { formatScore, verdict } from '../scoring/format';
 import { useSim } from './store';
 
 export function StepPanel() {
@@ -161,6 +162,7 @@ function Decision({ stepId, question, options }: { stepId: string; question: str
 
 function Ending({ restart }: { restart: () => void }) {
   const view = useSim((s) => s.view)!;
+  const attemptId = useSim((s) => s.attemptId);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -174,6 +176,12 @@ function Ending({ restart }: { restart: () => void }) {
           <p>{view.failure.rationale}</p>
         </div>
       )}
+      {view.result && (
+        <p className="mt-4 text-lg">
+          Puntuación: <strong className="tabular-nums">{formatScore(view.result.total)}</strong> de 100
+          {view.result.passed !== null && <> ({verdict({ status: view.status, passed: view.result.passed })})</>}
+        </p>
+      )}
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1 border-y border-line py-3">
         <dt>Errores de orden</dt>
         <dd className="tabular-nums">{view.slips}</dd>
@@ -181,7 +189,10 @@ function Ending({ restart }: { restart: () => void }) {
         <dd className="tabular-nums">{view.wrongDecisions}</dd>
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={restart}>
+        <Link href={`/intentos/${attemptId}`} className="btn btn-primary">
+          Ver reporte
+        </Link>
+        <button type="button" className="btn" onClick={restart}>
           Repetir caso
         </button>
         <Link href="/" className="btn">

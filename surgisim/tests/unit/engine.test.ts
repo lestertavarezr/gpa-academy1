@@ -4,7 +4,7 @@ import { apply, initialState, openSteps, replay, type Action, type Mode } from '
 import { toView } from '../../src/engine/view';
 import { parseProcedure } from '../../src/server/procedures';
 import { solve } from '../solve';
-import { recordAction, startAttempt } from '../../src/server/attempts';
+import { attemptReport, recordAction, resumeAttempt, startAttempt } from '../../src/server/attempts';
 
 const file = 'content/practice/practica-de-gestos.json';
 const p = parseProcedure(readFileSync(file, 'utf8'), file);
@@ -109,23 +109,42 @@ describe('view', () => {
 });
 
 describe('attempts', () => {
-  it('does not apply the same action twice', () => {
-    const { attemptId } = startAttempt(p.id, 'evaluation')!;
-    expect(recordAction(attemptId, 0, solution[0])).toMatchObject({ outcome: { kind: 'correct' }, view: { seq: 1 } });
-    expect(recordAction(attemptId, 0, solution[0])).toMatchObject({ conflict: { seq: 1 } });
+  const [me, other] = ['me', 'other'];
+  const begin = async (mode: Mode, now?: number) => (await startAttempt(me, p.id, mode, now))!.attemptId;
+
+  it('does not apply the same action twice', async () => {
+    const id = await begin('evaluation');
+    expect(await recordAction(me, id, 0, solution[0])).toMatchObject({ outcome: { kind: 'correct' }, view: { seq: 1 } });
+    expect(await recordAction(me, id, 0, solution[0])).toMatchObject({ conflict: { seq: 1 } });
   });
 
-  it('freezes the clock at the end', () => {
-    const { attemptId } = startAttempt(p.id, 'evaluation', 0)!;
-    recordAction(attemptId, 0, cut('main-bile-duct-line'), 5_000);
-    expect(recordAction(attemptId, 1, solution[0], 60_000)).toMatchObject({
+  it('freezes the clock at the end', async () => {
+    const id = await begin('evaluation', 0);
+    await recordAction(me, id, 0, cut('main-bile-duct-line'), 5_000);
+    expect(await recordAction(me, id, 1, solution[0], 60_000)).toMatchObject({
       outcome: { kind: 'ignored' },
-      view: { status: 'failed_critical', elapsedSec: 5 },
+      view: { status: 'failed_critical', elapsedSec: 5, result: { passed: false } },
     });
   });
 
-  it('rejects unknown ids', () => {
-    expect(startAttempt('nope', 'guided')).toBeNull();
-    expect(recordAction('nope', 0, solution[0])).toBe('not_found');
+  it('rejects unknown ids', async () => {
+    expect(await startAttempt(me, 'nope', 'guided')).toBeNull();
+    expect(await recordAction(me, 'nope', 0, solution[0])).toBe('not_found');
+  });
+
+  it('belong to one person', async () => {
+    const id = await begin('evaluation');
+    expect(await recordAction(other, id, 0, solution[0])).toBe('not_found');
+    expect(await resumeAttempt(other, id)).toBeNull();
+    await recordAction(me, id, 0, cut('main-bile-duct-line'));
+    expect(await attemptReport(other, id)).toBeNull();
+    expect(await attemptReport(me, id)).toMatchObject({ status: 'failed_critical' });
+  });
+
+  it('can be resumed, and have no report until they end', async () => {
+    const id = await begin('evaluation', 0);
+    await recordAction(me, id, 0, solution[0], 1_000);
+    expect(await resumeAttempt(me, id, 9_000)).toMatchObject({ view: { seq: 1, elapsedSec: 9 } });
+    expect(await attemptReport(me, id)).toBeNull();
   });
 });

@@ -11,6 +11,8 @@ export type Tool = 'explore' | 'cut' | 'clip' | 'suture' | 'retract' | 'identify
 export type SimulatorMode = 'guided' | 'evaluation' | 'anatomy';
 export type CameraCommand = 'left' | 'right' | 'up' | 'down' | 'in' | 'out' | 'reset';
 
+export type Resumed = Pick<StartResponse, 'attemptId' | 'view'>;
+
 interface State {
   definition: PublicDefinition | null;
   mode: SimulatorMode;
@@ -40,7 +42,8 @@ interface State {
   command: { name: CameraCommand; n: number } | null;
 
   set: (patch: Partial<State>) => void;
-  start: (definition: PublicDefinition, mode: SimulatorMode) => Promise<void>;
+  /** Opens a new attempt, or goes on with `resume`. */
+  start: (definition: PublicDefinition, mode: SimulatorMode, resume?: Resumed) => Promise<void>;
   send: (action: Action) => Promise<void>;
   setTrace: (guide: string, gesture: TraceGesture, trace: Trace) => void;
   toggleLayer: (id: string) => void;
@@ -79,6 +82,10 @@ async function post<T>(url: string, body: unknown): Promise<{ status: number; da
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+  if (response.status === 401) {
+    const { pathname, search } = window.location;
+    window.location.assign(`/entrar?volver=${encodeURIComponent(pathname + search)}`);
+  }
   if (!response.ok && response.status !== 409) throw new Error(`HTTP ${response.status}`);
   return { status: response.status, data: await response.json() };
 }
@@ -101,15 +108,21 @@ export const useSim = create<State>((set, get) => ({
 
   set: (patch) => set(patch),
 
-  start: async (definition, mode) => {
+  start: async (definition, mode, resume) => {
     const current = ++session;
     waiting = null;
     set({ ...fresh, detailed: prefersDetail(), definition, mode, anatomy: mode === 'anatomy' });
     if (mode === 'anatomy') return;
+    if (resume) return set({ ...resume, receivedAt: Date.now() });
     set({ busy: true });
     try {
       const { data } = await post<StartResponse>('/api/attempts', { procedureId: definition.id, mode });
-      if (current === session) set({ attemptId: data.attemptId, view: data.view, receivedAt: Date.now(), busy: false });
+      if (current !== session) return;
+      set({ attemptId: data.attemptId, view: data.view, receivedAt: Date.now(), busy: false });
+      // Reloading the page goes on with this attempt.
+      const url = new URL(window.location.href);
+      url.searchParams.set('intento', data.attemptId);
+      window.history.replaceState(null, '', url);
     } catch {
       if (current === session) set({ busy: false, error: 'start' });
     }

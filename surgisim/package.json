@@ -15,10 +15,14 @@
     "test": "vitest run tests/unit",
     "test:db": "bash scripts/test-db.sh",
     "validate": "tsx scripts/validate-content.ts",
+    "publish-content": "tsx --env-file-if-exists=.env.local scripts/publish-content.ts",
+    "test:stack": "bash scripts/test-stack.sh",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",

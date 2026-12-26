@@ -13,6 +13,8 @@ export interface AttemptView {
   slips: number;
   wrongDecisions: number;
   failure: AttemptState['failure'];
+  /** Once finished. `passed` is null in guided mode. */
+  result?: { total: number; passed: boolean | null };
   /** Common errors of the phase, only in guided mode. */
   advice?: string[];
   prompt:
@@ -23,7 +25,7 @@ export interface AttemptView {
     | null;
 }
 
-export function toView(p: Procedure, state: AttemptState, meta: { seq: number; elapsedSec: number }): AttemptView {
+export function toView(p: Procedure, state: AttemptState, meta: Pick<AttemptView, 'seq' | 'elapsedSec' | 'result'>): AttemptView {
   return {
     ...meta,
     mode: state.mode,
