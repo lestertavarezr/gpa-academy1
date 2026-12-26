@@ -23,9 +23,21 @@ jobs:
           cache: npm
           cache-dependency-path: surgisim/package-lock.json
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pruebas de RLS (Postgres temporal)
+        run: |
+          sudo chmod o+x "$HOME" || true
+          sudo -E env "PATH=$PATH" npm run test:db
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Diagnóstico temporal
-        run: |
-          (npx next start -p 3212 > /dev/null 2>&1 &) ; sleep 4; nproc; lscpu | grep Model
-          for n in 1 2 3; do timeout 80 node tests/diag.cjs a$n & A=$!; timeout 80 node tests/diag.cjs b$n & B=$!; wait $A $B || true; done
+      - name: Pruebas de extremo a extremo
+        run: npm run test:e2e -- --trace off
+      - name: Cuentas y guardado con servicios de Supabase en Docker
+        run: npm run test:stack
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: surgisim-e2e
+          path: surgisim/test-results/
+          retention-days: 7

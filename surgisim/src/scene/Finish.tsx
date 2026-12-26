@@ -9,8 +9,8 @@ type Look = Pick<
 >;
 
 /**
- * Surface of anything that is not tissue. Without a GPU, preparing the full
- * material can freeze the page for seconds, so light graphics use a simple one.
+ * Surface of anything that is not tissue: the full material, or a cheap one in
+ * light graphics, which have no reflections to show.
  */
 export function Finish({ metalness, roughness, clearcoat, clearcoatRoughness, ...look }: Look) {
   const detailed = useSim((s) => s.detailed);
