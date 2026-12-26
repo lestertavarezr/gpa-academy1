@@ -34,6 +34,8 @@ export function vesselMap(seed: number, trunks: number, width = 5, ink = '150,38
         // Repeated on every side so the pattern tiles.
         for (const dx of [-size, 0, size]) {
           for (const dy of [-size, 0, size]) {
+            const reach = 9 + w;
+            if (x + dx < -reach || x + dx > size + reach || y + dy < -reach || y + dy > size + reach) continue;
             c.strokeStyle = `rgba(${ink},${Math.min(0.75, 0.22 + w * 0.12)})`;
             c.lineWidth = w;
             c.beginPath();

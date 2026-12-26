@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Object3D, PMREMGenerator, type SpotLight } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useSim, visibleView } from '../ui/store';
@@ -12,7 +12,7 @@ import { GuideLines } from './GuideLines';
 import { Laparoscopic } from './Laparoscopic';
 import { ActiveInstrument } from './Instruments';
 import { OverlayDriver } from './overlay';
-import { scenes } from './registry';
+import { scenes, type View } from './registry';
 
 const nothing: string[] = [];
 
@@ -66,12 +66,29 @@ function Ambience({ intensity }: { intensity: number }) {
   return null;
 }
 
+/** The view whose models may be built: one paint behind, so the panel never waits for them. */
+function useBuiltView(view: View): View {
+  const [built, setBuilt] = useState(view);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setBuilt(view));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [view]);
+  return built;
+}
+
 export default function Stage({ sceneId }: { sceneId: string }) {
   const scene = scenes[sceneId];
   const view = useSim(visibleView);
   const done = useSim((s) => s.view?.done) ?? nothing;
   const detailed = useSim((s) => s.detailed);
   const sharpest = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+  const built = useBuiltView(view);
   const World = view === 'external' ? External : Laparoscopic;
   return (
     <>
@@ -87,7 +104,7 @@ export default function Stage({ sceneId }: { sceneId: string }) {
         <color attach="background" args={[view === 'external' ? '#0f2a2e' : '#240f0d']} />
         <Ambience intensity={view === 'external' ? 0.45 : 0.24} />
         <HeadLight />
-        <World scene={scene} done={done} />
+        {built === view && <World scene={scene} done={done} />}
         <GuideLines scene={scene} />
         <ActiveInstrument scene={scene} />
         <CameraRig />

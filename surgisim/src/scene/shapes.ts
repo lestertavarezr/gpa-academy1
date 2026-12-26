@@ -135,8 +135,8 @@ export function fatSheet(o: {
   );
   const kept: number[] = [];
   for (let i = 0; i < index.length; i += 3) {
-    const tri = index.slice(i, i + 3);
-    if (tri.some((v) => opacity[v] > 0.01)) kept.push(...tri);
+    const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+    if (opacity[a] > 0.01 || opacity[b] > 0.01 || opacity[c] > 0.01) kept.push(a, b, c);
   }
   g.setIndex(kept);
   g.computeVertexNormals();
