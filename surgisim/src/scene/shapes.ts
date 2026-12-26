@@ -4,7 +4,7 @@ import { useSim } from '../ui/store';
 import type { Vec3 } from './registry';
 
 /** Light graphics use coarser meshes. The scene is rebuilt when the setting changes. */
-const fine = (n: number) => (useSim.getState().detailed ? n : Math.ceil(n * 0.6));
+export const fine = (n: number) => (useSim.getState().detailed ? n : Math.ceil(n * 0.6));
 
 export const curve = (points: Vec3[]) => new CatmullRomCurve3(points.map((p) => new Vector3(...p)));
 

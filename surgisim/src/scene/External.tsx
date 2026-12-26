@@ -16,6 +16,7 @@ import { useSim } from '../ui/store';
 import { guidePoints, skinHeight } from './geometry';
 import { noise, smoothstep } from './noise';
 import { Tool, TrocarBody } from './OperatingTools';
+import { fine } from './shapes';
 import { clothMap } from './textures';
 import { Tissue } from './Tissue';
 import type { Port, SceneData } from './registry';
@@ -47,7 +48,7 @@ function creases(x: number, y: number, angle: number, away: number): number {
 }
 
 function drapeShape(): BufferGeometry {
-  const [rings, sides] = [90, 360];
+  const [rings, sides] = [fine(90), fine(360)];
   const position: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
@@ -82,14 +83,14 @@ const hemShape = () =>
       }),
       true,
     ),
-    360,
+    fine(360),
     0.07,
     12,
     true,
   );
 
 function skinShape(): BufferGeometry {
-  const g = new PlaneGeometry(6.4, 6, 190, 180);
+  const g = new PlaneGeometry(6.4, 6, fine(190), fine(180));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y] = [p.getX(i) + OPENING.x, p.getY(i) + OPENING.y];
@@ -198,7 +199,7 @@ export function External({ scene, done, hidden: absent }: WorldProps) {
         </mesh>
       )}
       <mesh castShadow receiveShadow geometry={drape}>
-        <meshStandardMaterial color="#3a6389" map={clothMap()} roughness={0.95} side={DoubleSide} />
+        <meshLambertMaterial color="#3a6389" map={clothMap()} side={DoubleSide} />
       </mesh>
       <mesh castShadow receiveShadow geometry={hem}>
         <meshStandardMaterial color="#4c7ba3" roughness={0.9} />
