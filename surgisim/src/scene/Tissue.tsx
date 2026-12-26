@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { useSim } from '../ui/store';
-import { Color, DoubleSide, FrontSide, MeshPhysicalMaterial, type Texture } from 'three';
+import { Color, DoubleSide, FrontSide, MeshLambertMaterial, MeshPhysicalMaterial, type Texture } from 'three';
 
 export interface TissueProps {
   color: string;
@@ -48,6 +48,16 @@ export function Tissue(props: TissueProps) {
   } = props;
   const detailed = useSim((s) => s.detailed);
   const material = useMemo(() => {
+    if (!detailed) {
+      return new MeshLambertMaterial({
+        color,
+        map: map ?? null,
+        vertexColors: vertexColors ?? false,
+        transparent: transparent ?? false,
+        depthWrite: !transparent,
+        side: transparent ? DoubleSide : FrontSide,
+      });
+    }
     const m = new MeshPhysicalMaterial({
       color,
       map: map ?? null,
@@ -56,10 +66,9 @@ export function Tissue(props: TissueProps) {
       depthWrite: !transparent,
       side: transparent ? DoubleSide : FrontSide,
       roughness: 0.62 - gloss * 0.2,
-      clearcoat: detailed ? gloss : 0,
+      clearcoat: gloss,
       clearcoatRoughness: 0.32,
     });
-    if (!detailed) return m;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uRim = { value: new Color(rim) };
       shader.uniforms.uMottle = { value: mottle };

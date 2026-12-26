@@ -99,12 +99,15 @@ export default function Stage({ sceneId }: { sceneId: string }) {
         key={String(detailed)}
         frameloop="demand"
         shadows={detailed}
+        gl={{ antialias: detailed }}
         dpr={detailed ? [1, sharpest] : 1}
         camera={{ fov: 45, near: 0.1, far: 60, position: [0, 0, 7] }}
         fallback={<p className="p-6 text-white">Este dispositivo no puede mostrar gráficos 3D (WebGL).</p>}
       >
         <color attach="background" args={[view === 'external' ? '#13263c' : '#240f0d']} />
         <Ambience intensity={view === 'external' ? 0.45 : 0.24} />
+        {/* The light materials do not take the ambience. */}
+        {!detailed && <hemisphereLight args={['#fff6ee', '#a8745f', 0.9]} />}
         <HeadLight />
         {built === view && <World scene={scene} done={done} hidden={hidden} />}
         <GuideLines scene={offered} />
