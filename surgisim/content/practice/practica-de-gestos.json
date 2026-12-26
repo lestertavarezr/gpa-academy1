@@ -90,5 +90,6 @@
     { "id": "corte-arteria", "action": "cut", "target": "cystic-artery-line", "unless": [], "consequence": "Seccionaste la arteria cística sin clips.", "rationale": "Esta práctica no incluye la arteria cística. Un vaso sin asegurar sangra." },
     { "id": "corte-via-biliar", "action": "cut", "target": "main-bile-duct-line", "unless": [], "consequence": "Seccionaste la vía biliar principal.", "rationale": "La vía biliar principal nunca se secciona en este ejercicio. Identifica cada estructura antes de cortar." }
   ],
+  "decoys": ["port-epigastric", "port-midclavicular", "cystic-artery-clip-1", "cystic-artery-clip-2", "cystic-artery-clip-3"],
   "references": ["Ejercicio de controles elaborado para GPA SurgiSim. No contiene recomendaciones clínicas."]
 }

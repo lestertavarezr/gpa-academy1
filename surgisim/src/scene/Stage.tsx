@@ -7,12 +7,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { useSim, visibleView } from '../ui/store';
 import { CameraRig } from './CameraRig';
 import { Controls, Labels } from './Controls';
-import { External } from './External';
 import { GuideLines } from './GuideLines';
-import { Laparoscopic } from './Laparoscopic';
 import { ActiveInstrument } from './Instruments';
 import { OverlayDriver } from './overlay';
-import { scenes, type View } from './registry';
+import { offeredScene, scenes, type View } from './registry';
+import { worlds } from './worlds';
 
 const nothing: string[] = [];
 
@@ -89,7 +88,9 @@ export default function Stage({ sceneId }: { sceneId: string }) {
   const detailed = useSim((s) => s.detailed);
   const sharpest = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
   const built = useBuiltView(view);
-  const World = view === 'external' ? External : Laparoscopic;
+  const World = worlds[sceneId][view];
+  const hidden = useSim((s) => s.definition?.hidden) ?? nothing;
+  const offered = useMemo(() => offeredScene(scene, hidden), [scene, hidden]);
   return (
     <>
       <Canvas
@@ -104,14 +105,14 @@ export default function Stage({ sceneId }: { sceneId: string }) {
         <color attach="background" args={[view === 'external' ? '#0f2a2e' : '#240f0d']} />
         <Ambience intensity={view === 'external' ? 0.45 : 0.24} />
         <HeadLight />
-        {built === view && <World scene={scene} done={done} />}
-        <GuideLines scene={scene} />
+        {built === view && <World scene={scene} done={done} hidden={hidden} />}
+        <GuideLines scene={offered} />
         <ActiveInstrument scene={scene} />
         <CameraRig />
         <OverlayDriver />
       </Canvas>
       <Labels scene={scene} />
-      <Controls scene={scene} />
+      <Controls scene={offered} />
     </>
   );
 }

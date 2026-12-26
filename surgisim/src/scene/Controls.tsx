@@ -3,10 +3,10 @@
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { Vector3 } from 'three';
 import { beginStroke, followSegment, keyboardStep, undoStroke, type Point } from '../engine/trace';
-import { activeGuides, helpTarget, traceOf, useSim, visibleView } from '../ui/store';
+import { activeGuides, helpTarget, isTrace, traceOf, useSim, visibleView } from '../ui/store';
 import { curveOf, guidePoints, pointAt } from './geometry';
 import { Pinned, pointerPosition, toScreen } from './overlay';
-import type { Guide, SceneData } from './registry';
+import type { Guide, SceneData, TraceGesture } from './registry';
 
 function Ports({ scene }: { scene: SceneData }) {
   const hint = useSim(helpTarget);
@@ -25,7 +25,7 @@ function Ports({ scene }: { scene: SceneData }) {
           if (held) void send({ type: 'select_instrument', target: port.id, instrument: held });
         }}
       >
-        {i + 1}
+        {port.mark ?? i + 1}
       </button>
     </Pinned>
   ));
@@ -56,7 +56,38 @@ function ClipPoints({ scene }: { scene: SceneData }) {
     ));
 }
 
-function GuideHandle({ scene, guide, gesture }: { scene: SceneData; guide: Guide; gesture: 'cut' | 'suture' }) {
+function Landmarks({ scene }: { scene: SceneData }) {
+  const view = useSim(visibleView);
+  const hint = useSim(helpTarget);
+  const done = useSim((s) => s.view?.done);
+  // Letters stay put when a spot is done.
+  const spots = useMemo(
+    () =>
+      scene.landmarks.map((l, i) => ({ ...l, letter: String.fromCharCode(65 + i), at: new Vector3(...l.position) })),
+    [scene],
+  );
+  return spots
+    .filter((l) => l.view === view && !done?.includes(`identify:${l.id}`))
+    .map((l) => (
+      <Pinned key={l.id} position={l.at}>
+        <button
+          type="button"
+          className="node !size-7 !text-xs"
+          data-landmark={l.id}
+          data-hint={hint === l.id}
+          aria-label={`Señalar: ${l.label}`}
+          title={l.label}
+          onClick={() => void useSim.getState().send({ type: 'identify', target: l.id, precision: null })}
+        >
+          {l.letter}
+        </button>
+      </Pinned>
+    ));
+}
+
+const VERB: Record<TraceGesture, string> = { cut: 'Cortar', suture: 'Suturar', retract: 'Traccionar' };
+
+function GuideHandle({ scene, guide, gesture }: { scene: SceneData; guide: Guide; gesture: TraceGesture }) {
   const hint = useSim((s) => helpTarget(s) === guide.id);
   const trace = useSim((s) => traceOf(s, guide.id));
   const setTrace = useSim((s) => s.setTrace);
@@ -80,7 +111,7 @@ function GuideHandle({ scene, guide, gesture }: { scene: SceneData; guide: Guide
         className="node !size-7"
         data-guide={guide.id}
         data-hint={hint}
-        aria-label={`${gesture === 'cut' ? 'Cortar' : 'Suturar'}: ${guide.label}`}
+        aria-label={`${VERB[gesture]}: ${guide.label}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(trace.progress * 100)}
@@ -139,7 +170,9 @@ export function Controls({ scene }: { scene: SceneData }) {
   if (!active) return null;
   if (tool === 'instruments' && view === 'external') return <Ports scene={scene} />;
   if (tool === 'clip' && view === 'laparoscopic') return <ClipPoints scene={scene} />;
+  if (tool === 'identify') return <Landmarks scene={scene} />;
+  if (!isTrace(tool)) return null;
   return activeGuides(scene, view, tool, done).map((g) => (
-    <GuideHandle key={g.id} scene={scene} guide={g} gesture={tool as 'cut' | 'suture'} />
+    <GuideHandle key={g.id} scene={scene} guide={g} gesture={tool} />
   ));
 }

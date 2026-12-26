@@ -15,13 +15,20 @@ export function AnatomyPanel({ scene }: { scene: SceneData }) {
       <div>
         <h2 className="text-lg font-semibold">Anatomía</h2>
         <p className="mt-1 text-sm text-muted">
-          {mode === 'anatomy' ? 'Exploración libre, sin puntuación.' : 'El caso está en pausa.'} Toca una estructura de la escena o de la lista.
+          {mode === 'anatomy' ? 'Exploración libre, sin puntuación.' : 'El caso está en pausa.'} Toca una estructura de
+          la escena o de la lista.
         </p>
       </div>
       {mode === 'anatomy' && (
         <div role="group" aria-label="Vista" className="flex gap-2">
           {(['laparoscopic', 'external'] as const).map((v) => (
-            <button key={v} type="button" className="btn aria-pressed:border-accent aria-pressed:text-accent" aria-pressed={view === v} onClick={() => set({ anatomyView: v, selected: null })}>
+            <button
+              key={v}
+              type="button"
+              className="btn aria-pressed:border-accent aria-pressed:text-accent"
+              aria-pressed={view === v}
+              onClick={() => set({ anatomyView: v, selected: null })}
+            >
               {v === 'laparoscopic' ? 'Laparoscópica' : 'Externa'}
             </button>
           ))}
@@ -31,7 +38,12 @@ export function AnatomyPanel({ scene }: { scene: SceneData }) {
         <legend className="mb-1 font-medium">Capas visibles</legend>
         {layers.map((l) => (
           <label key={l.id} className="flex min-h-10 items-center gap-3">
-            <input type="checkbox" className="size-5 accent-accent" checked={!hiddenLayers.includes(l.id)} onChange={() => toggleLayer(l.id)} />
+            <input
+              type="checkbox"
+              className="size-5 accent-accent"
+              checked={!hiddenLayers.includes(l.id)}
+              onChange={() => toggleLayer(l.id)}
+            />
             {l.label}
           </label>
         ))}
@@ -41,7 +53,12 @@ export function AnatomyPanel({ scene }: { scene: SceneData }) {
         <ul className="flex flex-wrap gap-2">
           {structures.map((s) => (
             <li key={s.id}>
-              <button type="button" className="btn aria-pressed:border-accent aria-pressed:text-accent" aria-pressed={selected === s.id} onClick={() => set({ selected: s.id })}>
+              <button
+                type="button"
+                className="btn aria-pressed:border-accent aria-pressed:text-accent"
+                aria-pressed={selected === s.id}
+                onClick={() => set({ selected: s.id })}
+              >
                 {s.label}
               </button>
             </li>

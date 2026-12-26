@@ -14,7 +14,7 @@ export function InstrumentTray() {
   return (
     <div>
       <p id="tray" className="mb-2 text-sm text-muted">
-        Mesa: arrastra un instrumento a un puerto, o elígelo y pulsa el puerto.
+        Mesa: arrastra un instrumento a su destino, o elígelo y pulsa el destino.
       </p>
       <div role="group" aria-labelledby="tray" className="flex flex-wrap gap-2">
         {instruments.map((i) => (

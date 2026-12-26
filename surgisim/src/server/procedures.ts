@@ -21,7 +21,9 @@ export function procedures(): Map<string, Procedure> {
   for (const folder of ['content/practice', 'content/private']) {
     const dir = join(process.cwd(), folder);
     if (!existsSync(dir)) continue;
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    for (const file of readdirSync(dir)
+      .filter((f) => f.endsWith('.json'))
+      .sort()) {
       const p = parseProcedure(readFileSync(join(dir, file), 'utf8'), file);
       cache.set(p.id, p);
     }

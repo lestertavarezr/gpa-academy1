@@ -80,7 +80,7 @@ export function ActiveInstrument({ scene }: { scene: SceneData }) {
   const group = useRef<Group>(null);
   const goal = useRef(REST.clone());
   const quaternion = useMemo(() => aim(FROM), []);
-  const shown = active && (tool === 'cut' || tool === 'clip');
+  const shown = active && (tool === 'cut' || tool === 'clip' || tool === 'retract');
 
   useEffect(() => {
     if (!shown) return;
@@ -107,7 +107,7 @@ export function ActiveInstrument({ scene }: { scene: SceneData }) {
   if (!shown) return null;
   return (
     <group ref={group} position={REST} quaternion={quaternion}>
-      <Model kind={tool === 'cut' ? 'hook' : 'clipper'} />
+      <Model kind={tool === 'cut' ? 'hook' : tool === 'clip' ? 'clipper' : 'grasper'} />
     </group>
   );
 }

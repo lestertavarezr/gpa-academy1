@@ -21,6 +21,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('decide'), stepId: z.string().max(100), option: z.number().int().nonnegative() }),
   z.strictObject({ type: z.literal('acknowledge'), stepId: z.string().max(100) }),
 ]);
+type Step = Procedure['phases'][number]['steps'][number];
 export type Action = z.infer<typeof actionSchema>;
 
 export type Mode = 'guided' | 'evaluation';
@@ -62,24 +63,37 @@ export function initialState(mode: Mode): AttemptState {
   };
 }
 
+/** Steps that can be done now: one, or those left in the current group. */
+export function openSteps(p: Procedure, state: AttemptState): Step[] {
+  const { steps } = p.phases[state.phase];
+  const step = steps[state.step];
+  if (!step.group) return [step];
+  const finished = new Set(state.results.map((r) => r.stepId));
+  return steps.filter((s) => s.group === step.group && !finished.has(s.id));
+}
+
 export function apply(p: Procedure, state: AttemptState, action: Action): { state: AttemptState; outcome: Outcome } {
   const same = (kind: 'ignored') => ({ state, outcome: { kind } as Outcome });
   if (state.status !== 'in_progress') return same('ignored');
 
   const phase = p.phases[state.phase];
-  const step = phase.steps[state.step];
+  const open = openSteps(p, state);
+  const step = open[0];
 
-  const advance = (correct: boolean, precision: number | null, done?: string): AttemptState => {
-    const lastStep = state.step === phase.steps.length - 1;
+  const advance = (correct: boolean, precision: number | null, done?: string, made = step): AttemptState => {
+    // `state.step` stays at the start of a group until the whole group is done.
+    const size = step.group ? phase.steps.filter((s) => s.group === step.group).length : 1;
+    const next = open.length > 1 ? state.step : state.step + size;
+    const lastStep = next >= phase.steps.length;
     const lastPhase = state.phase === p.phases.length - 1;
     return {
       ...state,
       status: lastStep && lastPhase ? 'completed' : 'in_progress',
       phase: lastStep && !lastPhase ? state.phase + 1 : state.phase,
-      step: lastStep ? (lastPhase ? state.step : 0) : state.step + 1,
-      flags: correct ? [...state.flags, ...step.sets] : state.flags,
+      step: lastStep ? (lastPhase ? state.step : 0) : next,
+      flags: correct ? [...state.flags, ...made.sets] : state.flags,
       done: done ? [...state.done, done] : state.done,
-      results: [...state.results, { phaseId: phase.id, stepId: step.id, correct, precision }],
+      results: [...state.results, { phaseId: phase.id, stepId: made.id, correct, precision }],
     };
   };
   const stop = (from: AttemptState, consequence: string, rationale: string) => ({
@@ -115,12 +129,15 @@ export function apply(p: Procedure, state: AttemptState, action: Action): { stat
   const hazard = p.hazards.find((h) => h.action === action.type && h.target === action.target && isArmed(h, flags));
   if (hazard) return stop({ ...state, done: [...state.done, key] }, hazard.consequence, hazard.rationale);
 
-  const expected =
-    step.type === action.type &&
-    step.target === action.target &&
-    (!isInstrument || step.instrument === action.instrument);
+  const expected = open.find(
+    (s) =>
+      s.type === action.type && s.target === action.target && (!isInstrument || s.instrument === action.instrument),
+  );
   if (expected) {
-    return { state: advance(true, isInstrument ? null : action.precision, key), outcome: { kind: 'correct' } };
+    return {
+      state: advance(true, isInstrument ? null : action.precision, key, expected),
+      outcome: { kind: 'correct' },
+    };
   }
   return {
     state: { ...state, slips: [...state.slips, { phaseId: phase.id, stepId: step.id, action }] },

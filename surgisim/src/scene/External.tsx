@@ -5,6 +5,7 @@ import { BufferGeometry, CatmullRomCurve3, PlaneGeometry, Quaternion, Vector3 } 
 import { useSim } from '../ui/store';
 import { guidePoints, skinHeight } from './geometry';
 import type { Port, SceneData } from './registry';
+import type { WorldProps } from './worlds';
 
 /** Every shaft points at the working area under the right costal margin. */
 const WORK_AREA = new Vector3(-0.6, 0.9, -2.4);
@@ -97,7 +98,31 @@ function Wound({ scene, closed }: { scene: SceneData; closed: boolean }) {
   );
 }
 
-export function External({ scene, done }: { scene: SceneData; done: string[] }) {
+/** Side table: each instrument chosen is laid out on it. */
+function Table({ port, count }: { port: Port; count: number }) {
+  return (
+    <group position={[port.position[0], port.position[1], port.position[2] - 0.12]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[1.7, 2.6, 0.08]} />
+        <meshStandardMaterial color="#3f8f97" roughness={0.9} />
+      </mesh>
+      {Array.from({ length: count }, (_, i) => (
+        <group key={i} position={[0, 1.08 - i * 0.29, 0.1]}>
+          <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.035, 0.035, 1.05, 12]} />
+            <meshStandardMaterial color="#cfd6d9" metalness={0.8} roughness={0.3} />
+          </mesh>
+          <mesh castShadow position={[0.6, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry args={[0.07, 0.2, 6, 12]} />
+            <meshStandardMaterial color="#22282a" roughness={0.5} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export function External({ scene, done, hidden: absent }: WorldProps) {
   const hidden = useSim((s) => s.anatomy && s.hiddenLayers.includes('skin'));
   // Trocars come out to close.
   const suturing = useSim((s) => s.tool === 'suture');
@@ -106,7 +131,8 @@ export function External({ scene, done }: { scene: SceneData; done: string[] }) 
   const drape = useMemo(() => surface(24, 120, 0.05, true), []);
   const placed = done.filter((d) => d.startsWith('select_instrument:')).map((d) => d.split(':'));
   const closed = done.includes('suture:umbilical-line');
-  const open = placed.some(([, port]) => port === 'port-umbilical');
+  const open = done.includes('cut:umbilical-incision') || placed.some(([, port]) => port === 'port-umbilical');
+  const table = scene.ports.find((p) => p.id === 'instrument-table');
 
   return (
     <>
@@ -119,12 +145,17 @@ export function External({ scene, done }: { scene: SceneData; done: string[] }) 
         <meshStandardMaterial color="#26747c" roughness={0.95} />
       </mesh>
       {open && <Wound scene={scene} closed={closed} />}
+      {table && !absent.includes(table.id) && (
+        <Table port={table} count={placed.filter(([, id]) => id === table.id).length} />
+      )}
       {!closed &&
         !suturing &&
-        scene.ports.map((port) => {
-          const instruments = placed.filter(([, id]) => id === port.id).map(([, , instrument]) => instrument);
-          return instruments.length > 0 && <Trocar key={port.id} port={port} instruments={instruments} />;
-        })}
+        scene.ports
+          .filter((p) => p !== table)
+          .map((port) => {
+            const instruments = placed.filter(([, id]) => id === port.id).map(([, , instrument]) => instrument);
+            return instruments.length > 0 && <Trocar key={port.id} port={port} instruments={instruments} />;
+          })}
     </>
   );
 }

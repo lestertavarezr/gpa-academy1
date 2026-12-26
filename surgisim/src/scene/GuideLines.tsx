@@ -31,7 +31,7 @@ function GuideLine({ scene, guide }: { scene: SceneData; guide: Guide }) {
           color="#ff7a66"
           lineWidth={5}
           depthTest={false}
-        transparent
+          transparent
           renderOrder={3}
         />
       )}

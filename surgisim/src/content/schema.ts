@@ -8,7 +8,7 @@ import { z } from 'zod';
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use kebab-case');
 const text = z.string().trim().min(1);
 
-export const gestureTypes = ['cut', 'clip', 'suture'] as const;
+export const gestureTypes = ['cut', 'clip', 'suture', 'retract', 'identify'] as const;
 export const stepTypes = [...gestureTypes, 'select_instrument', 'decision', 'info'] as const;
 
 const decision = z
@@ -33,6 +33,8 @@ const step = z.strictObject({
   critical: z.boolean().default(false),
   /** Shown when a critical step is failed and the case stops. */
   consequence: text.optional(),
+  /** Neighbouring steps that share a group can be done in any order. Not for `info` or `decision`. */
+  group: id.optional(),
   /** Flags granted when the step is completed, e.g. `cvs-confirmed`. */
   sets: z.array(id).default([]),
 });
@@ -87,6 +89,8 @@ export const procedureSchema = z
     scoring,
     phases: z.array(phase).min(1),
     hazards: z.array(hazard).default([]),
+    /** Scene nodes offered although no step or hazard uses them, so the right one does not stand out. */
+    decoys: z.array(id).default([]),
     references: z.array(text).min(1),
   })
   .superRefine((procedure, ctx) => {
@@ -98,13 +102,19 @@ export const procedureSchema = z
     };
     const instruments = new Set(procedure.instruments.map((i) => i.id));
     const flags = new Set<string>();
+    const actions = new Set<string>();
 
     procedure.phases.forEach((p, i) => {
       unique(p.id, ['phases', i, 'id']);
       if (!p.steps.some((s) => s.type === 'decision')) {
         fail('every phase needs a clinical decision', ['phases', i, 'steps']);
       }
+      const groups = new Set<string>();
+      let before = new Set(flags);
       p.steps.forEach((s, j) => {
+        // Inside a group nothing can rely on what another member sets.
+        const sameGroup = s.group !== undefined && s.group === p.steps[j - 1]?.group;
+        if (!sameGroup) before = new Set(flags);
         const path = ['phases', i, 'steps', j];
         unique(s.id, [...path, 'id']);
         if ((s.type === 'decision') !== (s.decision !== undefined)) {
@@ -112,6 +122,18 @@ export const procedureSchema = z
         }
         if ((s.type === 'select_instrument') !== (s.instrument !== undefined)) {
           fail('"instrument" goes with type "select_instrument" and only with it', path);
+        }
+        if (s.group && !sameGroup) {
+          if (groups.has(s.group)) fail('steps of a group must be together', path);
+          groups.add(s.group);
+        }
+        if (s.type === 'info' || s.type === 'decision') {
+          if (s.group) fail('only gestures and instruments can be grouped', path);
+        } else {
+          // The engine ignores repeats, so the case could never go on.
+          const action = [s.type, s.target, s.instrument].join(':');
+          if (actions.has(action)) fail('an earlier step already does this', path);
+          actions.add(action);
         }
         if (s.instrument && !instruments.has(s.instrument)) fail(`unknown instrument "${s.instrument}"`, path);
         if (s.type !== 'decision') {
@@ -126,7 +148,7 @@ export const procedureSchema = z
           fail('a decision that sets flags must be critical', path);
         }
         for (const h of procedure.hazards) {
-          if (h.action === s.type && h.target === s.target && isArmed(h, flags)) {
+          if (h.action === s.type && h.target === s.target && isArmed(h, before)) {
             fail(`step would trigger hazard "${h.id}": its flags are not set by earlier steps`, path);
           }
         }

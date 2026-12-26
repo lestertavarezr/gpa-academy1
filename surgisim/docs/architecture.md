@@ -32,7 +32,8 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 | `src/scene/` | `registry.ts` (nodos como datos), escena React Three Fiber, controles y cámara | 2 ✔ |
 | `src/server/`, `app/api/` | Carga de procedimientos e intentos | 2 ✔ (en memoria) |
 | `src/ui/` | Interfaz del simulador y estado (Zustand) | 2 ✔ |
-| `content/private/` | Colecistectomía (fuera de git) | 3 |
+| `content/private/` | Colecistectomía (fuera de git) | 3 ✔ |
+| `src/content/catalogue.ts` | Los 21 procedimientos previstos | 3 ✔ |
 | `src/scoring/` | Puntuación por fase, reporte y PDF | 4 |
 | `app/(panel)/` | Paneles de estudiante, instructor y administrador | 5 |
 
@@ -53,6 +54,13 @@ navegador ──acción──► ruta del servidor (service_role) ──► moto
 - **Versiones inmutables.** Publicar contenido crea una versión; los intentos apuntan a la versión jugada.
 - **Revisión clínica por versión.** Sin fila en `clinical_reviews` la interfaz muestra
   «Pendiente de revisión clínica» y la base de datos rechaza emitir certificados.
+
+## Varios procedimientos
+
+- `registry.ts` describe cada escena y `worlds.ts` dice qué componentes la dibujan.
+- Una escena puede servir a varios procedimientos: cada uno ofrece solo los puntos que usa y sus `decoys`.
+- El navegador recibe la lista de los puntos que **no** se ofrecen (`hidden`). Revela lo mismo que se ve en
+  pantalla, no cuáles son correctos ni en qué orden.
 
 ## Errores críticos
 

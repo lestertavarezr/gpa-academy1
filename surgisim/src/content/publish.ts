@@ -1,3 +1,4 @@
+import { hiddenNodes } from '../scene/registry';
 import type { Procedure } from './schema';
 
 /**
@@ -13,6 +14,8 @@ export interface PublicDefinition {
   instruments: { id: string; name: string }[];
   phases: { id: string; title: string; objective: string; view: Procedure['phases'][number]['view'] }[];
   references: string[];
+  /** Scene nodes this procedure does not offer. */
+  hidden: string[];
 }
 
 /**
@@ -31,6 +34,7 @@ export function splitProcedure(p: Procedure): { definition: PublicDefinition; an
       instruments: p.instruments.map(({ id, name }) => ({ id, name })),
       phases: p.phases.map(({ id, title, objective, view }) => ({ id, title, objective, view })),
       references: p.references,
+      hidden: hiddenNodes(p),
     },
     answerKey: p,
   };

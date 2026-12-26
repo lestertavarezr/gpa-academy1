@@ -28,7 +28,11 @@ export type ActionResponse = { view: AttemptView; outcome: Outcome };
 
 function view(attempt: Attempt, now: number): AttemptView {
   const p = procedures().get(attempt.procedureId)!;
-  const state = replay(p, attempt.mode, attempt.events.map((e) => e.action));
+  const state = replay(
+    p,
+    attempt.mode,
+    attempt.events.map((e) => e.action),
+  );
   const until = state.status === 'in_progress' ? now : attempt.events.at(-1)!.at;
   return toView(p, state, {
     seq: attempt.events.length,
@@ -58,7 +62,11 @@ export function recordAction(
   if (!attempt || !p) return 'not_found';
   if (seq !== attempt.events.length) return { conflict: view(attempt, now) };
 
-  const state = replay(p, attempt.mode, attempt.events.map((e) => e.action));
+  const state = replay(
+    p,
+    attempt.mode,
+    attempt.events.map((e) => e.action),
+  );
   const { outcome } = apply(p, state, action);
   if (outcome.kind !== 'ignored') attempt.events.push({ action, at: now });
   return { outcome, view: view(attempt, now) };

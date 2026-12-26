@@ -2,16 +2,16 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PublicDefinition } from '../content/publish';
 import { undoStroke } from '../engine/trace';
 import { saveDetail } from '../scene/quality';
-import { scenes } from '../scene/registry';
+import { offeredScene, scenes, type SceneData, type View } from '../scene/registry';
 import { AnatomyPanel } from './AnatomyPanel';
 import { InstrumentTray } from './InstrumentTray';
 import { ReviewBadge } from './ReviewBadge';
 import { StepPanel } from './StepPanel';
-import { useSim, visibleView, type CameraCommand, type SimulatorMode, type Tool } from './store';
+import { isTrace, useSim, visibleView, type CameraCommand, type SimulatorMode, type Tool } from './store';
 
 const Stage = dynamic(() => import('../scene/Stage'), {
   ssr: false,
@@ -45,7 +45,7 @@ export function Simulator({ definition, mode }: { definition: PublicDefinition; 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1fr_24rem] lg:grid-rows-[1fr_auto_auto]">
         <section
           aria-label="Escena 3D"
-          className="relative isolate h-[44dvh] min-h-72 overflow-hidden bg-[#0f1c1e] lg:h-auto lg:min-h-0"
+          className="isolate h-[44dvh] min-h-72 overflow-hidden bg-[#0f1c1e] max-lg:sticky max-lg:top-0 max-lg:z-10 lg:relative lg:h-auto lg:min-h-0"
         >
           <div className="absolute inset-0">{ready && <Stage sceneId={definition.scene} />}</div>
           {scope && (
@@ -86,13 +86,24 @@ function Clock({ limit }: { limit: number }) {
   );
 }
 
-const TOOLS: { id: Tool; label: string; view?: 'external' | 'laparoscopic' }[] = [
+const TOOLS: { id: Tool; label: string }[] = [
   { id: 'explore', label: 'Explorar' },
-  { id: 'instruments', label: 'Instrumentos', view: 'external' },
-  { id: 'cut', label: 'Disecar y cortar', view: 'laparoscopic' },
-  { id: 'clip', label: 'Clips', view: 'laparoscopic' },
-  { id: 'suture', label: 'Suturar', view: 'external' },
+  { id: 'instruments', label: 'Instrumentos' },
+  { id: 'retract', label: 'Traccionar' },
+  { id: 'identify', label: 'Señalar' },
+  { id: 'cut', label: 'Disecar y cortar' },
+  { id: 'clip', label: 'Clips' },
+  { id: 'suture', label: 'Suturar' },
 ];
+
+/** Whether the view has anything to use the tool on. */
+function useful(tool: Tool, scene: SceneData, view: View): boolean {
+  if (tool === 'explore') return true;
+  if (tool === 'instruments') return view === 'external' && scene.ports.length > 0;
+  if (tool === 'clip') return view === 'laparoscopic' && scene.markers.length > 0;
+  if (tool === 'identify') return scene.landmarks.some((l) => l.view === view);
+  return scene.guides.some((g) => g.view === view && g.gestures.includes(tool));
+}
 
 const CAMERA: { name: CameraCommand; label: string; icon: string }[] = [
   { name: 'left', label: 'Girar a la izquierda', icon: '←' },
@@ -105,6 +116,8 @@ const CAMERA: { name: CameraCommand; label: string; icon: string }[] = [
 
 function Tools() {
   const { tool, anatomy, set } = useSim();
+  const definition = useSim((s) => s.definition)!;
+  const scene = useMemo(() => offeredScene(scenes[definition.scene], definition.hidden), [definition]);
   const view = useSim(visibleView);
   const active = useSim((s) => s.view?.status === 'in_progress');
   const undoable = useSim((s) => Object.keys(s.traces).find((id) => s.traces[id].strokes.length > 0));
@@ -120,7 +133,7 @@ function Tools() {
       <div className="flex flex-wrap items-center gap-2">
         <fieldset className="contents">
           <legend className="sr-only">Herramienta</legend>
-          {TOOLS.filter((t) => !t.view || t.view === view).map((t) => (
+          {TOOLS.filter((t) => useful(t.id, scene, view)).map((t) => (
             <label
               key={t.id}
               className="btn has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
@@ -136,7 +149,7 @@ function Tools() {
             </label>
           ))}
         </fieldset>
-        {(tool === 'cut' || tool === 'suture') && (
+        {isTrace(tool) && (
           <button type="button" className="btn" onClick={undo} disabled={!undoable}>
             Deshacer tramo
           </button>

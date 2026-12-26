@@ -30,18 +30,33 @@
 }
 
 @layer base {
-  body { background: var(--page); color: var(--ink); }
-  button:not(:disabled), label:has(input) { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+  button:not(:disabled),
+  label:has(input) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
   .btn {
     @apply inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-panel px-4 text-sm font-medium text-ink;
   }
-  .btn:hover:not(:disabled) { border-color: var(--accent); }
-  .btn:disabled { opacity: 0.5; }
-  .btn-primary { @apply border-accent bg-accent text-on-accent; }
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent;
+  }
 
   /* Controls drawn over the 3D view: fixed colours, the scene is always dark. */
   .node {
@@ -62,8 +77,25 @@
     background: rgb(7 24 27 / 0.86);
     color: #f4fbfb;
   }
-  [data-flip='true'] > .pin > span { right: 1.25rem; left: auto; }
-  .node:hover { background: #0b6169; }
-  .node:focus-visible { outline: 3px solid #fff; }
-  .node[data-hint='true'] { border-color: #ffd45c; box-shadow: 0 0 0 5px rgb(255 212 92 / 0.45); }
+  [data-flip='true'] > .pin > span {
+    right: 1.25rem;
+    left: auto;
+  }
+  .node:hover {
+    background: #0b6169;
+  }
+  .node:focus-visible {
+    outline: 3px solid #fff;
+  }
+  .node[data-hint='true'] {
+    border-color: #ffd45c;
+    box-shadow: 0 0 0 5px rgb(255 212 92 / 0.45);
+  }
+}
+
+/* The scene stays on top on small screens: keep what gets focus below it. */
+@media (width < 64rem) {
+  html:has([aria-label='Escena 3D']) {
+    scroll-padding-top: max(46dvh, 19rem);
+  }
 }

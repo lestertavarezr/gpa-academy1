@@ -7,8 +7,9 @@ import { useSim } from '../ui/store';
 import { curveOf } from './geometry';
 import { Grasper } from './Instruments';
 import { noise, random, smoothstep } from './noise';
-import type { SceneData } from './registry';
-import { curve, fatSheet, liverShape, organTube, profile } from './shapes';
+import type { SceneData, Vec3 } from './registry';
+import type { WorldProps } from './worlds';
+import { curve, fatSheet, liverShape, organTube, profile, rightLobe } from './shapes';
 import { fibreMap, vesselMap } from './textures';
 import { Tissue, type TissueProps } from './Tissue';
 
@@ -33,9 +34,9 @@ function Structure({ scene, id, children }: { scene: SceneData; id: string; chil
 
 const useSelected = (id: string) => useSim((s) => s.anatomy && s.selected === id);
 
-function Organ({ geometry, ...tissue }: { geometry: BufferGeometry } & TissueProps) {
+function Organ({ geometry, position, ...tissue }: { geometry: BufferGeometry; position?: Vec3 } & TissueProps) {
   return (
-    <mesh geometry={geometry} castShadow receiveShadow>
+    <mesh geometry={geometry} position={position} castShadow receiveShadow>
       <Tissue {...tissue} />
     </mesh>
   );
@@ -107,7 +108,22 @@ const wide = profile([
   [1, 0.2],
 ]);
 
-function Gallbladder({ scene, freed }: { scene: SceneData; freed: boolean }) {
+/** Where the gallbladder meets the cystic duct. */
+const NECK: Vec3 = [-0.6, -0.2, 0.25];
+
+function Gallbladder({
+  scene,
+  freed,
+  raised,
+  children,
+}: {
+  scene: SceneData;
+  freed: boolean;
+  /** Fundus held up by its grasper; otherwise it hangs from the neck. */
+  raised: boolean;
+  /** What still joins it to the liver; moves with it. */
+  children: ReactNode;
+}) {
   const selected = useSelected('gallbladder');
   const geometry = useMemo(() => {
     const path = curve([
@@ -118,13 +134,18 @@ function Gallbladder({ scene, freed }: { scene: SceneData; freed: boolean }) {
       [-2.25, 2.05, 0.3],
     ]);
     return organTube(path, (t, a) => wide(t) * (1 + 0.035 * noise(t * 7, Math.cos(a) * 1.6, Math.sin(a) * 1.6)), {
-      segments: 100, sides: 44,
+      segments: 100,
+      sides: 44,
     });
   }, []);
   return (
     <Structure scene={scene} id="gallbladder">
-      <group position={freed ? [-0.35, -0.3, 0.55] : [0, 0, 0]}>
+      <group
+        position={[NECK[0] - (freed ? 0.35 : 0), NECK[1] - (freed ? 0.3 : 0), NECK[2] + (freed ? 0.55 : 0)]}
+        rotation-z={raised ? 0 : 0.36}
+      >
         <Organ
+          position={[-NECK[0], -NECK[1], -NECK[2]]}
           geometry={geometry}
           color="#789070"
           rim="#dfe0b0"
@@ -135,6 +156,7 @@ function Gallbladder({ scene, freed }: { scene: SceneData; freed: boolean }) {
           gloss={0.7}
           selected={selected}
         />
+        <group position={[-NECK[0], -NECK[1], -NECK[2]]}>{children}</group>
       </group>
     </Structure>
   );
@@ -142,7 +164,9 @@ function Gallbladder({ scene, freed }: { scene: SceneData; freed: boolean }) {
 
 function Liver({ scene }: { scene: SceneData }) {
   const selected = useSelected('liver');
+  const sulcus = useSelected('rouviere-sulcus');
   const geometry = useMemo(liverShape, []);
+  const lobe = useMemo(rightLobe, []);
   return (
     <Structure scene={scene} id="liver">
       <mesh
@@ -155,12 +179,23 @@ function Liver({ scene }: { scene: SceneData }) {
       >
         <Tissue color="#7a2c22" rim="#c9705a" mottle={0.3} scale={2.6} bump={0.016} gloss={0.65} selected={selected} />
       </mesh>
+      <group
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (!useSim.getState().anatomy || e.delta > 4) return;
+          e.stopPropagation();
+          useSim.getState().set({ selected: 'rouviere-sulcus' });
+        }}
+      >
+        <mesh geometry={lobe} position={[-3.3, 0.75, -1]} scale={[1.7, 1.5, 1.4]} castShadow receiveShadow>
+          <Tissue color="#7a2c22" rim="#c9705a" mottle={0.3} scale={2.6} bump={0.016} gloss={0.65} selected={sulcus} />
+        </mesh>
+      </group>
     </Structure>
   );
 }
 
 /** Peritoneal sheet with its fat. Once opened, only a torn fringe is left. */
-function Peritoneum({ scene, open }: { scene: SceneData; open: boolean }) {
+function Peritoneum({ scene, open }: { scene: SceneData; open: 'no' | 'front' | 'all' }) {
   const anatomy = useSim((s) => s.anatomy);
   const selected = useSelected('peritoneum');
   const geometry = useMemo(() => {
@@ -178,7 +213,12 @@ function Peritoneum({ scene, open }: { scene: SceneData; open: boolean }) {
       alpha: (x, y) => {
         const e = extent(x, y);
         const sheet = (anatomy ? 0.7 : 0.94) * smoothstep(1.08, 0.86, e) * (0.82 + 0.18 * noise(x * 3, y * 3, 7));
-        return open ? sheet * smoothstep(0.8, 0.95, e + 0.12 * noise(x * 6, y * 6, 4)) : sheet;
+        const torn = sheet * smoothstep(0.8, 0.95, e + 0.12 * noise(x * 6, y * 6, 4));
+        if (open === 'no') return sheet;
+        // Below the duct it stays until the posterior leaf is opened.
+        return open === 'all'
+          ? torn
+          : torn + (sheet - torn) * smoothstep(-0.25, -0.5, y + 0.1 * noise(x * 5, y * 5, 8));
       },
     });
   }, [anatomy, open]);
@@ -343,18 +383,58 @@ const wall = () => {
 const ductFlare = (t: number) =>
   1 + 0.35 * smoothstep(0.12, 0, t) + 0.3 * smoothstep(0.85, 1, t) + 0.06 * Math.sin(t * 46);
 
-export function Laparoscopic({ scene, done }: { scene: SceneData; done: string[] }) {
+/** Tissue that joins the gallbladder to the liver until it is dissected. */
+function Plate({ from, to, width }: { from: Vec3; to: Vec3; width: number }) {
+  const geometry = useMemo(() => {
+    const middle: Vec3 = [(from[0] + to[0]) / 2 + 0.06, (from[1] + to[1]) / 2 + 0.05, (from[2] + to[2]) / 2];
+    return organTube(
+      curve([from, middle, to]),
+      (t, a) => width * (1 + 0.1 * noise(t * 5, Math.cos(a) * 1.5, Math.sin(a) * 1.5)),
+      {
+        segments: 36,
+        sides: 20,
+      },
+    );
+  }, [from, to, width]);
+  return (
+    <Organ geometry={geometry} color="#b9836a" rim="#efcdb0" map={vesselMap(61, 12, 4)} mottle={0.25} gloss={0.6} />
+  );
+}
+const LOWER_PLATE: [Vec3, Vec3] = [
+  [-0.62, 0.32, 0.22],
+  [-0.98, 1.1, 0.16],
+];
+const UPPER_PLATE: [Vec3, Vec3] = [
+  [-0.96, 1.06, 0.16],
+  [-1.86, 2.22, 0.14],
+];
+const BRIDGE: [Vec3, Vec3] = [
+  [-1.8, 2.16, 0.14],
+  [-2.3, 2.45, 0.16],
+];
+
+export function Laparoscopic({ scene, done, hidden }: WorldProps) {
+  const anatomy = useSim((s) => s.anatomy);
+  const offers = (id: string) => !hidden.includes(id);
   const cut = (guide: string) => done.includes(`cut:${guide}`);
   const cutAt = (guide: string) => {
     const path = scene.guides.find((g) => g.id === guide)!.path;
     return cut(guide) && 'at' in path ? path.at : undefined;
   };
-  const freed = cut('liver-bed-line');
+  // Procedures without a step for it start with that part already done.
+  const pulled = (guide: string) => anatomy || !offers(guide) || done.includes(`retract:${guide}`);
+  const attached = (guide: string) => offers(guide) && !cut(guide);
+  const freed = cut('last-bridge-line');
+  const opened = !cut('peritoneum-line') ? 'no' : attached('posterior-peritoneum-line') ? 'front' : 'all';
   return (
     <>
       <Surroundings />
       <Liver scene={scene} />
-      <Gallbladder scene={scene} freed={freed} />
+      <Gallbladder scene={scene} freed={freed} raised={pulled('fundus-retract')}>
+        {attached('lower-bed-line') && <Plate from={LOWER_PLATE[0]} to={LOWER_PLATE[1]} width={0.3} />}
+        {attached('liver-bed-line') && <Plate from={UPPER_PLATE[0]} to={UPPER_PLATE[1]} width={0.34} />}
+        {attached('last-bridge-line') && <Plate from={BRIDGE[0]} to={BRIDGE[1]} width={0.3} />}
+      </Gallbladder>
       <Vessel
         scene={scene}
         id="main-bile-duct"
@@ -365,9 +445,9 @@ export function Laparoscopic({ scene, done }: { scene: SceneData; done: string[]
       <Vessel scene={scene} id="right-hepatic-artery" {...ARTERY} />
       <Vessel scene={scene} id="cystic-duct" cutAt={cutAt('cystic-duct-line')} radius={ductFlare} {...DUCT} />
       <Vessel scene={scene} id="cystic-artery" cutAt={cutAt('cystic-artery-line')} {...ARTERY} />
-      <Peritoneum scene={scene} open={cut('peritoneum-line')} />
-      {!freed && <Grasper tip={FUNDUS} from={LEFT_HIGH} />}
-      {!freed && <Grasper tip={POUCH} from={LEFT_LOW} />}
+      <Peritoneum scene={scene} open={opened} />
+      {!freed && pulled('fundus-retract') && <Grasper tip={FUNDUS} from={LEFT_HIGH} />}
+      {!freed && pulled('neck-retract') && <Grasper tip={POUCH} from={LEFT_LOW} />}
       {done
         .filter((d) => d.startsWith('clip:'))
         .map((d) => (

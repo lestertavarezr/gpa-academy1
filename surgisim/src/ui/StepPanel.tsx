@@ -33,7 +33,9 @@ export function StepPanel() {
           const complete = view.status === 'completed' || i < view.phase;
           return (
             <li key={p.id} className="flex-1" aria-current={i === view.phase ? 'step' : undefined}>
-              <span className={`block h-1.5 rounded-full ${complete ? 'bg-accent' : i === view.phase ? 'bg-accent/50' : 'bg-line'}`} />
+              <span
+                className={`block h-1.5 rounded-full ${complete ? 'bg-accent' : i === view.phase ? 'bg-accent/50' : 'bg-line'}`}
+              />
               <span className="sr-only">
                 {p.title}
                 {complete ? ', completada' : ''}
@@ -54,14 +56,21 @@ export function StepPanel() {
       )}
 
       <div aria-live="polite">
-        {error === 'action' && <p className="text-danger">No se registró la acción por un problema de conexión. Inténtalo de nuevo.</p>}
+        {error === 'action' && (
+          <p className="text-danger">No se registró la acción por un problema de conexión. Inténtalo de nuevo.</p>
+        )}
         {!error && outcome && view.status !== 'failed_critical' && <Feedback outcome={outcome} />}
       </div>
 
       {prompt?.kind === 'info' && (
         <div>
           <p>{prompt.text}</p>
-          <button type="button" className="btn btn-primary mt-3" disabled={busy} onClick={() => void send({ type: 'acknowledge', stepId: prompt.stepId })}>
+          <button
+            type="button"
+            className="btn btn-primary mt-3"
+            disabled={busy}
+            onClick={() => void send({ type: 'acknowledge', stepId: prompt.stepId })}
+          >
             Continuar
           </button>
         </div>
@@ -77,6 +86,17 @@ export function StepPanel() {
         <p className="text-muted">Elige la herramienta y realiza el siguiente paso.</p>
       )}
 
+      {view.status === 'in_progress' && view.advice && (
+        <details className="border-t border-line pt-3">
+          <summary className="min-h-6 cursor-pointer font-medium">Errores frecuentes en esta fase</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {view.advice.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {view.status !== 'in_progress' && <Ending restart={restart} />}
     </div>
   );
@@ -85,7 +105,9 @@ export function StepPanel() {
 function Feedback({ outcome }: { outcome: Outcome }) {
   if (outcome.kind === 'correct') return <p className="font-medium text-accent">Correcto.</p>;
   if (outcome.kind === 'wrong_order') {
-    return <p className="font-medium text-danger">Ese no es el siguiente paso. Quedó registrado como error de orden.</p>;
+    return (
+      <p className="font-medium text-danger">Ese no es el siguiente paso. Quedó registrado como error de orden.</p>
+    );
   }
   if (outcome.kind !== 'answered') return null;
   return (
@@ -114,8 +136,17 @@ function Decision({ stepId, question, options }: { stepId: string; question: str
         <legend className="mb-3 text-lg font-semibold">{question}</legend>
         <div className="space-y-2">
           {options.map((option, i) => (
-            <label key={i} className="flex min-h-11 items-center gap-3 rounded-md border border-line p-3 has-checked:border-accent">
-              <input type="radio" name="option" className="size-5 shrink-0 accent-accent" checked={choice === i} onChange={() => setChoice(i)} />
+            <label
+              key={i}
+              className="flex min-h-11 items-center gap-3 rounded-md border border-line p-3 has-checked:border-accent"
+            >
+              <input
+                type="radio"
+                name="option"
+                className="size-5 shrink-0 accent-accent"
+                checked={choice === i}
+                onChange={() => setChoice(i)}
+              />
               {option}
             </label>
           ))}

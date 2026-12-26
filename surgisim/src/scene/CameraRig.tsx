@@ -9,8 +9,8 @@ import type { View } from './registry';
 
 /** `width`: scene units that must fit across the screen, so phones step back. */
 const SHOTS: Record<View, { target: Vector3; distance: number; width: number }> = {
-  laparoscopic: { target: new Vector3(0.1, 0.35, 0), distance: 6.2, width: 4.6 },
-  external: { target: new Vector3(-0.4, 0.4, -0.3), distance: 8.5, width: 5.6 },
+  laparoscopic: { target: new Vector3(0.1, 0.35, 0), distance: 6.2, width: 6.4 },
+  external: { target: new Vector3(-0.4, 0.4, -0.3), distance: 8.5, width: 8.8 },
 };
 const FOV = 45;
 

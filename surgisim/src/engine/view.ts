@@ -1,5 +1,5 @@
 import type { Procedure } from '../content/schema';
-import type { AttemptState, Mode, Status } from './engine';
+import { openSteps, type AttemptState, type Mode, type Status } from './engine';
 
 /** The part of an attempt the browser may see at this moment. */
 export interface AttemptView {
@@ -13,6 +13,8 @@ export interface AttemptView {
   slips: number;
   wrongDecisions: number;
   failure: AttemptState['failure'];
+  /** Common errors of the phase, only in guided mode. */
+  advice?: string[];
   prompt:
     | { kind: 'info'; stepId: string; text: string }
     | { kind: 'decision'; stepId: string; question: string; options: string[] }
@@ -31,12 +33,13 @@ export function toView(p: Procedure, state: AttemptState, meta: { seq: number; e
     slips: state.slips.length,
     wrongDecisions: state.results.filter((r) => !r.correct).length,
     failure: state.failure,
+    ...(state.mode === 'guided' && { advice: p.phases[state.phase].commonErrors }),
     prompt: state.status === 'in_progress' ? prompt(p, state) : null,
   };
 }
 
 function prompt(p: Procedure, state: AttemptState): AttemptView['prompt'] {
-  const step = p.phases[state.phase].steps[state.step];
+  const [step] = openSteps(p, state);
   if (step.type === 'info') return { kind: 'info', stepId: step.id, text: step.hint! };
   if (step.decision) {
     const { question, options } = step.decision;

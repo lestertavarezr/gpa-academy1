@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../fixtures/demo-procedure.json';
 import { splitProcedure } from '../../src/content/publish';
+import { catalogue } from '../../src/content/catalogue';
+import { procedures } from '../../src/server/procedures';
 import { checkTargets } from '../../src/scene/registry';
 import { procedureSchema, type ProcedureInput } from '../../src/content/schema';
 
@@ -62,6 +64,48 @@ describe('procedureSchema', () => {
   });
 });
 
+describe('groups', () => {
+  const base = (): ProcedureInput => {
+    const p = copy();
+    p.phases[0].steps.push(
+      { id: 'clip-one', type: 'clip', target: 'cystic-artery-clip-1', hint: 'Pista', group: 'clips' },
+      { id: 'clip-two', type: 'clip', target: 'cystic-artery-clip-2', hint: 'Pista', group: 'clips' },
+    );
+    return p;
+  };
+
+  it('accepts neighbours', () => expect(messages(base())).toEqual([]));
+
+  it('rejects a split group and a repeated action', () => {
+    const p = base();
+    p.phases[0].steps.splice(3, 0, { id: 'between', type: 'info', hint: 'Texto' });
+    expect(messages(p)).toContain('steps of a group must be together');
+    const q = base();
+    q.phases[0].steps[3].target = 'cystic-artery-clip-1';
+    expect(messages(q)).toContain('an earlier step already does this');
+  });
+
+  it('rejects a member that needs a flag set inside its own group', () => {
+    const p = base();
+    p.phases[0].steps[2].sets = ['first-clip'];
+    p.hazards!.push({ id: 'h', action: 'clip', target: 'cystic-artery-clip-2', unless: ['first-clip'], consequence: 'x', rationale: 'x' });
+    expect(messages(p).join()).toContain('would trigger hazard "h"');
+  });
+});
+
+describe('catalogue', () => {
+  const items = catalogue.flatMap((g) => g.items);
+  it('lists 21 different procedures', () => {
+    expect(new Set(items.map((i) => i.id)).size).toBe(21);
+    expect(new Set(items.map((i) => i.title)).size).toBe(21);
+  });
+  it('agrees with the content files', () => {
+    for (const p of procedures().values()) {
+      if (p.id !== 'practica-de-gestos') expect(items).toContainEqual({ id: p.id, title: p.title });
+    }
+  });
+});
+
 describe('splitProcedure', () => {
   const { definition, answerKey } = splitProcedure(procedureSchema.parse(demo));
 
@@ -74,6 +118,11 @@ describe('splitProcedure', () => {
     }
   });
 
+  it('names only the scene nodes that are not used', () => {
+    expect(definition.hidden).toContain('cystic-artery-line');
+    expect(definition.hidden).not.toContain('main-bile-duct-line');
+  });
+
   it('keeps them in the answer key', () => {
     expect(answerKey.hazards).toHaveLength(2);
     expect(procedureSchema.parse(answerKey)).toEqual(answerKey);
@@ -83,6 +132,12 @@ describe('splitProcedure', () => {
 describe('checkTargets', () => {
   it('accepts the demo', () => {
     expect(checkTargets(procedureSchema.parse(demo))).toEqual([]);
+  });
+
+  it('reports a decoy that does not exist', () => {
+    const p = procedureSchema.parse(demo);
+    p.decoys = ['nope'];
+    expect(checkTargets(p)).toHaveLength(1);
   });
 
   it('reports nodes that are missing or in the other view', () => {

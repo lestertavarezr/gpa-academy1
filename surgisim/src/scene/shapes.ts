@@ -157,3 +157,18 @@ export function liverShape(): BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
+
+/** Right posterior part of the liver, with the sulcus of Rouvière on its near face. */
+export function rightLobe(): BufferGeometry {
+  const g = new SphereGeometry(1, 120, 100);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const line = y + 0.35 - 0.25 * (x - 0.3) - 0.03 * noise(x * 6, 2);
+    const groove = Math.exp(-(line ** 2) / 0.0035) * smoothstep(-0.35, 0.05, x) * smoothstep(0.1, 0.5, z);
+    const r = 1 + 0.05 * noise(x * 2.4, y * 2.4, z * 2.4 + 9) - 0.16 * groove;
+    p.setXYZ(i, x * r, y * r, z * r);
+  }
+  g.computeVertexNormals();
+  return g;
+}

@@ -8,6 +8,9 @@ import type { Gesture, Procedure } from '../content/schema';
 export type Vec3 = [number, number, number];
 export type View = Procedure['phases'][number]['view'];
 
+/** Gestures done by dragging along a guide. */
+export type TraceGesture = Extract<Gesture, 'cut' | 'suture' | 'retract'>;
+
 export interface Layer {
   id: string;
   label: string;
@@ -37,12 +40,21 @@ export interface Guide {
   id: string;
   label: string;
   view: View;
-  gestures: Extract<Gesture, 'cut' | 'suture'>[];
+  gestures: TraceGesture[];
   path: { tube: string; at: number } | { points: Vec3[] };
+}
+/** Spot to point out. Its label says where it is, not what it is. */
+export interface Landmark {
+  id: string;
+  label: string;
+  view: View;
+  position: Vec3;
 }
 export interface Port {
   id: string;
   label: string;
+  /** Shown instead of its number. */
+  mark?: string;
   position: Vec3;
 }
 export interface SceneData {
@@ -52,6 +64,7 @@ export interface SceneData {
   tubes: Record<string, Tube>;
   markers: Marker[];
   guides: Guide[];
+  landmarks: Landmark[];
   ports: Port[];
 }
 
@@ -89,6 +102,14 @@ export const hepatobiliary: SceneData = {
       layer: 'liver',
       anchor: [-0.2, 2.2, 0.5],
       description: 'Su borde inferior es el límite superior del triángulo hepatocístico.',
+    },
+    {
+      id: 'rouviere-sulcus',
+      label: 'Surco de Rouvière',
+      layer: 'liver',
+      anchor: [-2.75, 0.3, 0.3],
+      description:
+        'Hendidura del lóbulo hepático derecho, a la derecha del hilio. Es una referencia para disecar por encima de la vía biliar. No está en todas las personas.',
     },
     {
       id: 'gallbladder',
@@ -183,6 +204,110 @@ export const hepatobiliary: SceneData = {
       },
     },
     {
+      id: 'posterior-peritoneum-line',
+      label: 'Peritoneo posterior',
+      view: 'laparoscopic',
+      gestures: ['cut'],
+      path: {
+        points: [
+          [-0.95, -0.35, 0.8],
+          [-0.55, -0.72, 0.7],
+          [-0.05, -0.92, 0.6],
+        ],
+      },
+    },
+    {
+      id: 'low-peritoneum-line',
+      label: 'Peritoneo junto a la vía biliar',
+      view: 'laparoscopic',
+      gestures: ['cut'],
+      path: {
+        points: [
+          [1.05, -1.25, 0.5],
+          [1.5, -1.4, 0.5],
+          [1.95, -1.3, 0.5],
+        ],
+      },
+    },
+    {
+      id: 'lower-bed-line',
+      label: 'Tercio inferior de la vesícula',
+      view: 'laparoscopic',
+      gestures: ['cut'],
+      path: {
+        points: [
+          [-0.5, 0.35, 0.75],
+          [-0.62, 0.7, 0.75],
+          [-0.85, 1.02, 0.75],
+        ],
+      },
+    },
+    {
+      id: 'last-bridge-line',
+      label: 'Último puente del fondo',
+      view: 'laparoscopic',
+      gestures: ['cut'],
+      path: {
+        points: [
+          [-1.7, 2.1, 0.75],
+          [-2.05, 2.32, 0.75],
+          [-2.5, 2.3, 0.75],
+        ],
+      },
+    },
+    {
+      id: 'fundus-retract',
+      label: 'Fondo, hacia arriba y el hombro derecho',
+      view: 'laparoscopic',
+      gestures: ['retract'],
+      path: {
+        points: [
+          [-2.5, 1.0, 0.9],
+          [-2.4, 1.55, 0.9],
+          [-2.1, 2.05, 0.9],
+        ],
+      },
+    },
+    {
+      id: 'neck-retract',
+      label: 'Infundíbulo, hacia fuera y abajo',
+      view: 'laparoscopic',
+      gestures: ['retract'],
+      path: {
+        points: [
+          [-0.95, -0.05, 0.9],
+          [-1.3, -0.3, 0.9],
+          [-1.7, -0.5, 0.9],
+        ],
+      },
+    },
+    {
+      id: 'neck-retract-up',
+      label: 'Infundíbulo, hacia arriba',
+      view: 'laparoscopic',
+      gestures: ['retract'],
+      path: {
+        points: [
+          [-0.72, 0.3, 0.9],
+          [-0.62, 0.7, 0.9],
+          [-0.6, 1.1, 0.9],
+        ],
+      },
+    },
+    {
+      id: 'umbilical-incision',
+      label: 'Incisión umbilical',
+      view: 'external',
+      gestures: ['cut'],
+      path: {
+        points: [
+          [-0.32, -0.62, 0.06],
+          [0, -0.78, 0.06],
+          [0.32, -0.62, 0.06],
+        ],
+      },
+    },
+    {
       id: 'cystic-duct-line',
       label: 'Conducto cístico',
       view: 'laparoscopic',
@@ -230,13 +355,93 @@ export const hepatobiliary: SceneData = {
       },
     },
   ],
+  landmarks: [
+    {
+      id: 'rouviere',
+      label: 'Hendidura a la izquierda de la pantalla',
+      view: 'laparoscopic',
+      position: [-2.75, 0.3, 0.3],
+    },
+    {
+      id: 'segment-four',
+      label: 'Borde del hígado, a la derecha de la vesícula',
+      view: 'laparoscopic',
+      position: [0.15, 1.95, 0.6],
+    },
+    {
+      id: 'lower-bowel',
+      label: 'Asa inferior derecha de la pantalla',
+      view: 'laparoscopic',
+      position: [2.2, -1.65, 0.85],
+    },
+    {
+      id: 'triangle-window',
+      label: 'Espacio entre el conducto y la arteria',
+      view: 'laparoscopic',
+      position: [0.55, 0.02, 0.2],
+    },
+    {
+      id: 'lower-plate',
+      label: 'Unión del tercio inferior de la vesícula con el lecho',
+      view: 'laparoscopic',
+      position: [-0.55, 0.85, 0.6],
+    },
+    {
+      id: 'neck-entry',
+      label: 'Estructuras que llegan al cuello de la vesícula',
+      view: 'laparoscopic',
+      position: [-0.5, 0.12, 0.7],
+    },
+    {
+      id: 'bed',
+      label: 'Superficie del hígado detrás de la vesícula',
+      view: 'laparoscopic',
+      position: [-1.25, 1.75, 0.6],
+    },
+    { id: 'stumps', label: 'Extremos seccionados', view: 'laparoscopic', position: [0.35, -0.5, 0.5] },
+  ],
   ports: [
     { id: 'port-umbilical', label: 'Puerto umbilical', position: [0, -0.78, 0] },
     { id: 'port-epigastric', label: 'Puerto epigástrico', position: [0.1, 1.9, 0.03] },
     { id: 'port-midclavicular', label: 'Puerto subcostal medioclavicular', position: [-1.15, 1.1, -0.05] },
     { id: 'port-axillary', label: 'Puerto subcostal axilar anterior', position: [-2.05, 0.35, -0.38] },
+    { id: 'instrument-table', label: 'Mesa de instrumental', mark: 'M', position: [3.3, -0.7, 0.35] },
   ],
 };
+
+/** Every node a step can act on, with the actions it takes. */
+function nodesOf(scene: SceneData): { id: string; view: View; actions: string[] }[] {
+  return [
+    ...scene.markers.map((m) => ({ id: m.id, view: 'laparoscopic' as const, actions: ['clip'] })),
+    ...scene.guides.map((g) => ({ id: g.id, view: g.view, actions: g.gestures as string[] })),
+    ...scene.landmarks.map((l) => ({ id: l.id, view: l.view, actions: ['identify'] })),
+    ...scene.ports.map((x) => ({ id: x.id, view: 'external' as const, actions: ['select_instrument'] })),
+  ];
+}
+
+/** Nodes of the scene that a procedure neither uses nor names as a decoy. */
+export function hiddenNodes(p: Procedure): string[] {
+  const offered = new Set([
+    ...p.phases.flatMap((x) => x.steps.map((s) => s.target)),
+    ...p.hazards.map((h) => h.target),
+    ...p.decoys,
+  ]);
+  return nodesOf(scenes[p.scene])
+    .map((n) => n.id)
+    .filter((id) => !offered.has(id));
+}
+
+/** The scene as the controls see it, with only the nodes on offer. */
+export function offeredScene(scene: SceneData, hidden: string[]): SceneData {
+  const on = (n: { id: string }) => !hidden.includes(n.id);
+  return {
+    ...scene,
+    markers: scene.markers.filter(on),
+    guides: scene.guides.filter(on),
+    landmarks: scene.landmarks.filter(on),
+    ports: scene.ports.filter(on),
+  };
+}
 
 export const scenes: Record<string, SceneData> = { [hepatobiliary.id]: hepatobiliary };
 
@@ -245,11 +450,8 @@ export function checkTargets(p: Procedure): string[] {
   const scene = scenes[p.scene];
   if (!scene) return [`unknown scene "${p.scene}"`];
 
-  const viewOf = (type: string, target: string): View | undefined => {
-    if (type === 'clip') return scene.markers.some((m) => m.id === target) ? 'laparoscopic' : undefined;
-    if (type === 'select_instrument') return scene.ports.some((x) => x.id === target) ? 'external' : undefined;
-    return scene.guides.find((g) => g.id === target && (g.gestures as string[]).includes(type))?.view;
-  };
+  const nodes = nodesOf(scene);
+  const viewOf = (type: string, target: string) => nodes.find((n) => n.id === target && n.actions.includes(type))?.view;
 
   const problems: string[] = [];
   for (const phase of p.phases) {
@@ -263,6 +465,9 @@ export function checkTargets(p: Procedure): string[] {
   }
   for (const h of p.hazards) {
     if (!viewOf(h.action, h.target)) problems.push(`hazard "${h.id}": the scene has no "${h.target}" for ${h.action}`);
+  }
+  for (const id of p.decoys) {
+    if (!nodes.some((n) => n.id === id)) problems.push(`decoy "${id}": the scene has no such node`);
   }
   return problems;
 }

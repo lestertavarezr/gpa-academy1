@@ -1,26 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { apply, initialState, replay, type Action, type Mode } from '../../src/engine/engine';
+import { apply, initialState, openSteps, replay, type Action, type Mode } from '../../src/engine/engine';
 import { toView } from '../../src/engine/view';
 import { parseProcedure } from '../../src/server/procedures';
+import { solve } from '../solve';
 import { recordAction, startAttempt } from '../../src/server/attempts';
 
 const file = 'content/practice/practica-de-gestos.json';
 const p = parseProcedure(readFileSync(file, 'utf8'), file);
 
-/** The perfect run, derived from the content. */
-const solution: Action[] = p.phases.flatMap((phase) => phase.steps).map((s): Action => {
-  switch (s.type) {
-    case 'info':
-      return { type: 'acknowledge', stepId: s.id };
-    case 'decision':
-      return { type: 'decide', stepId: s.id, option: s.decision!.correct };
-    case 'select_instrument':
-      return { type: s.type, target: s.target!, instrument: s.instrument! };
-    default:
-      return { type: s.type, target: s.target!, precision: 0.9 };
-  }
-});
+const solution = solve(p);
 const before = (stepId: string) =>
   solution.slice(0, p.phases.flatMap((x) => x.steps).findIndex((s) => s.id === stepId));
 const cut = (target: string): Action => ({ type: 'cut', target, precision: 1 });
@@ -75,12 +64,42 @@ describe('engine', () => {
   });
 });
 
+describe('groups', () => {
+  const grouped = structuredClone(p);
+  for (const step of grouped.phases[1].steps.slice(1, 4)) step.group = 'clips';
+  const clip = (n: number): Action => ({ type: 'clip', target: `cystic-duct-clip-${n}`, precision: null });
+  const start = before('clip-1');
+
+  it('takes the steps of a group in any order and then goes on', () => {
+    const two = replay(grouped, 'evaluation', [...start, clip(3), clip(1)]);
+    expect(two.slips).toEqual([]);
+    expect(openSteps(grouped, two).map((s) => s.id)).toEqual(['clip-2']);
+    const three = apply(grouped, two, clip(2)).state;
+    expect(openSteps(grouped, three).map((s) => s.id)).toEqual(['pregunta-critica']);
+    expect(three.results.slice(-3).map((r) => r.stepId)).toEqual(['clip-3', 'clip-1', 'clip-2']);
+    expect(three.flags).toContain('conducto-clipado');
+  });
+
+  it('still counts what is outside the group, and hints at what is left', () => {
+    const state = replay(grouped, 'guided', [...start, clip(1), { type: 'clip', target: 'cystic-artery-clip-1', precision: null }]);
+    expect(state.slips).toHaveLength(1);
+    expect(toView(grouped, state, { seq: 0, elapsedSec: 0 }).prompt).toMatchObject({ help: { target: 'cystic-duct-clip-2' } });
+  });
+
+  it('ends the case when the group is the last thing in it', () => {
+    const last = { ...grouped, phases: [{ ...grouped.phases[1], steps: grouped.phases[1].steps.slice(1, 4) }] };
+    expect(replay(last, 'guided', [clip(2), clip(3), clip(1)]).status).toBe('completed');
+  });
+});
+
 describe('view', () => {
   const at = (mode: Mode, step: string) => toView(p, replay(p, mode, before(step)), { seq: 0, elapsedSec: 0 });
 
   it('helps in guided mode only', () => {
     expect(at('guided', 'clip-1').prompt).toMatchObject({ help: { target: 'cystic-duct-clip-1' } });
     expect(at('evaluation', 'clip-1').prompt).toEqual({ kind: 'action' });
+    expect(at('guided', 'clip-1').advice).toEqual(p.phases[1].commonErrors);
+    expect(at('evaluation', 'clip-1')).not.toHaveProperty('advice');
   });
 
   it('shows a question without its answer', () => {

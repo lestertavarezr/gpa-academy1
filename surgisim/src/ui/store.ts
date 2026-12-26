@@ -4,10 +4,10 @@ import type { Action, Outcome } from '../engine/engine';
 import { emptyTrace, isComplete, precisionOf, type Trace } from '../engine/trace';
 import type { AttemptView } from '../engine/view';
 import { prefersDetail } from '../scene/quality';
-import type { Guide, SceneData, View } from '../scene/registry';
+import type { Guide, SceneData, TraceGesture, View } from '../scene/registry';
 import type { ActionResponse, StartResponse } from '../server/attempts';
 
-export type Tool = 'explore' | 'cut' | 'clip' | 'suture' | 'instruments';
+export type Tool = 'explore' | 'cut' | 'clip' | 'suture' | 'retract' | 'identify' | 'instruments';
 export type SimulatorMode = 'guided' | 'evaluation' | 'anatomy';
 export type CameraCommand = 'left' | 'right' | 'up' | 'down' | 'in' | 'out' | 'reset';
 
@@ -42,7 +42,7 @@ interface State {
   set: (patch: Partial<State>) => void;
   start: (definition: PublicDefinition, mode: SimulatorMode) => Promise<void>;
   send: (action: Action) => Promise<void>;
-  setTrace: (guide: string, gesture: 'cut' | 'suture', trace: Trace) => void;
+  setTrace: (guide: string, gesture: TraceGesture, trace: Trace) => void;
   toggleLayer: (id: string) => void;
   moveCamera: (name: CameraCommand) => void;
 }
@@ -107,7 +107,10 @@ export const useSim = create<State>((set, get) => ({
     const current = session;
     set({ busy: true, error: null });
     try {
-      const { status, data } = await post<ActionResponse>(`/api/attempts/${attemptId}/actions`, { seq: view.seq, action });
+      const { status, data } = await post<ActionResponse>(`/api/attempts/${attemptId}/actions`, {
+        seq: view.seq,
+        action,
+      });
       if (current !== session) return;
       const phaseChanged = data.view.phase !== view.phase;
       set({
@@ -149,7 +152,9 @@ export function visibleView(s: State): View {
 /** Node to highlight; the server only names it in guided mode. */
 export const helpTarget = (s: State) => (s.view?.prompt?.kind === 'action' ? s.view.prompt.help?.target : undefined);
 
+export const isTrace = (tool: Tool): tool is TraceGesture => tool === 'cut' || tool === 'suture' || tool === 'retract';
+
 export function activeGuides(scene: SceneData, view: View, tool: Tool, done: string[] = []): Guide[] {
-  if (tool !== 'cut' && tool !== 'suture') return [];
+  if (!isTrace(tool)) return [];
   return scene.guides.filter((g) => g.view === view && g.gestures.includes(tool) && !done.includes(`${tool}:${g.id}`));
 }
