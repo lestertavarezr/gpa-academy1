@@ -1,0 +1,8 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+# Authored procedures contain the answer key: keep them out of this public repository.
+content/private/

@@ -1,0 +1,32 @@
+name: SurgiSim
+
+on:
+  push:
+    paths: ["surgisim/**", ".github/workflows/surgisim.yml"]
+  pull_request:
+    paths: ["surgisim/**", ".github/workflows/surgisim.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: surgisim
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: surgisim/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pruebas de RLS (Postgres temporal)
+        run: |
+          sudo chmod o+x "$HOME" || true
+          sudo -E env "PATH=$PATH" npm run test:db
+      - run: npm run build
